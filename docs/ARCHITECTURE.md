@@ -17,13 +17,13 @@ C4Context
   System(aayama, "Aayama", "Workspaces, modules, projects, dashboards")
   System_Ext(supa_auth, "Supabase Auth", "Magic link + Google OAuth, issues JWTs")
   System_Ext(google, "Google", "OAuth identity provider")
-  System_Ext(email, "Email delivery", "Supabase Auth mailer (magic links)")
+  System_Ext(email, "Email delivery", "Supabase Auth mailer (confirmation and password-reset emails)")
   System_Ext(sentry, "Sentry", "Error reporting (API only today)")
 
   Rel(user, aayama, "Uses", "HTTPS")
   Rel(user, supa_auth, "Signs in", "HTTPS")
   Rel(supa_auth, google, "Delegates sign-in", "OAuth 2")
-  Rel(supa_auth, email, "Sends magic links")
+  Rel(supa_auth, email, "Sends confirmation and password-reset emails")
   Rel(aayama, supa_auth, "Verifies JWTs (HS256 secret or JWKS)")
   Rel(aayama, sentry, "Reports errors", "if SENTRY_DSN set")
 ```

@@ -57,3 +57,12 @@ calling Supabase on every request.
 | Own auth (passwords, sessions table) | Security burden; spec wants passwordless. |
 | Calling Supabase `/auth/v1/user` per request | Adds a network hop and a dependency on Auth availability for every API call. |
 | Server-side session cookies + Next.js middleware | More moving parts; the app is client-rendered and the API is the security boundary. |
+
+## Update — simplified sign-in (email + password)
+
+Magic links proved fragile in practice (PKCE verifier cookie must exist in the same browser that requested
+the link) and slow for first-time users. Sign-in is now **email + password** (`signUp` / `signInWithPassword`)
+on a single screen with a Sign in / Create account toggle; first-time sign-up asks only for name, email and
+password, and with "Confirm email" off in Supabase the user lands in onboarding immediately. Google OAuth is
+kept as an optional second path. Organisation **invitations are unchanged**: they are matched by email after
+sign-in (`GET /me` → `invitations`), so an invitee simply creates an account with the invited address.

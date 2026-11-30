@@ -44,7 +44,7 @@ PITR, Supabase daily backups give an RPO of up to 24 h; record that decision her
 - [ ] `/readyz` returns 200 and `outbox_lag_seconds` drains to near 0.
 - [ ] `select count(*) from core.users, core.workspaces, core.projects` roughly matches pre-incident numbers.
 - [ ] Latest `core.audit_log.created_at` is just before the recovery point.
-- [ ] Sign in with magic link and Google on a test account; `/api/v1/me` lists workspaces.
+- [ ] Sign in with email+password and Google on a test account; `/api/v1/me` lists workspaces.
 - [ ] Open a workspace dashboard, a project, and the Activity page.
 - [ ] `python -m aayama_api.cli list-jobs` runs; `select * from core.job_runs` looks sane.
 - [ ] `select count(*) from core.outbox where dead_lettered_at is not null` — investigate any.

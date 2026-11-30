@@ -16,6 +16,7 @@ import {
 } from "@/lib/module-selection";
 import { canManageOrg } from "@/lib/org-types";
 import type { DashLayout } from "@/components/dashboard/dashboard";
+import { InvitationsBanner } from "./invitations-banner";
 import { DoneStep, InviteStep, LayoutStep, ModulesStep, NameStep, OrgStep, TemplateStep } from "./steps";
 import {
   EMPTY, STEP_TITLES, defaultName, nextStep, orgUsable, prevStep, restore, resumeStep, visibleSteps, workspaceType,
@@ -257,6 +258,8 @@ function Wizard({ me }: { me: Me }) {
           <Button variant="ghost" size="sm" onClick={() => supabase().auth.signOut()} aria-label="Sign out"><LogOut /></Button>
         </span>
       </div>
+
+      {step === 2 && <InvitationsBanner invitations={me.invitations} />}
 
       <nav aria-label="Setup progress" className="grid gap-2">
         <div className="flex items-center justify-between text-xs text-[var(--muted)]">
