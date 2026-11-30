@@ -1,0 +1,30 @@
+key: people
+version: 1.0.0
+name: People
+category: work
+icon: users
+description: A shared contacts directory with tags, notes and CSV import.
+system: false
+requires: []
+optional_with: []
+scopes: [workspace]
+workspace_types: [organisation]
+recommended_for: [office]
+capabilities_provided:
+  - linkable:person
+  - search:provider
+events_emitted:
+  - person.created@1
+  - person.updated@1
+events_consumed: []
+nav:
+  - { label: People, path: people, icon: users, order: 50 }
+widgets:
+  - { id: people.recent, title: Recently added people, description: Contacts added to the directory most recently, default_size: [4, 4], min_size: [3, 3], max_size: [8, 8], capabilities_required: [person.read] }
+permissions:
+  - person.read
+  - person.create
+  - person.update
+  - person.delete
+database_schema: people
+phase: 7
