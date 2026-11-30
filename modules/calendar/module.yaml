@@ -1,0 +1,34 @@
+key: calendar
+version: 1.0.0
+name: Calendar
+category: work
+icon: calendar
+description: Events and meetings with agendas, attendees and action items.
+system: false
+requires: []
+optional_with: [projects, tasks]
+scopes: [workspace, project]
+workspace_types: [personal, organisation]
+recommended_for: [personal, office, freelance]
+capabilities_provided:
+  - linkable:event
+  - search:provider
+  - timeline:source
+events_emitted:
+  - event.created@1
+  - event.updated@1
+  - event.deleted@1
+  - meeting.action_item_created@1
+events_consumed: []
+nav:
+  - { label: Calendar, path: calendar, icon: calendar, order: 30 }
+widgets:
+  - { id: calendar.today, title: Today's schedule, description: Events and meetings happening today, default_size: [4, 4], min_size: [3, 3], max_size: [8, 8], capabilities_required: [event.read] }
+  - { id: calendar.upcoming, title: Upcoming events, description: The next events and meetings in this workspace, default_size: [4, 5], min_size: [3, 3], max_size: [8, 10], capabilities_required: [event.read] }
+permissions:
+  - event.read
+  - event.create
+  - event.update
+  - event.delete
+database_schema: calendar
+phase: 5
