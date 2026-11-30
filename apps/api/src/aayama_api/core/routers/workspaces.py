@@ -10,7 +10,7 @@ from sqlalchemy.ext.asyncio import AsyncConnection
 
 from aayama_api.core.auth import Actor, current_actor
 from aayama_api.core.db import fetch_all, get_conn
-from aayama_api.core.errors import NotFound
+from aayama_api.core.errors import Forbidden, NotFound
 from aayama_api.core.permissions.authorizer import Authorizer, Resource, get_authorizer, require
 from aayama_api.core.registry import get_registry
 from aayama_api.core.schemas import (
@@ -81,8 +81,9 @@ async def archive(workspace_id: uuid.UUID, actor: Actor = Depends(current_actor)
                   authz: Authorizer = Depends(get_authorizer)) -> dict[str, Any]:
     # Archiving itself is allowed on an archived workspace (to unarchive), so check role directly.
     rs = await authz.roles(actor.id, Resource(workspace_id=workspace_id))
+    if rs.workspace_role is None:
+        raise NotFound("Workspace not found")
     if rs.workspace_role != "manager":
-        from aayama_api.core.errors import Forbidden
         raise Forbidden("Only workspace managers can archive")
     await svc.set_archived(conn, actor, workspace_id, True)
     return await svc.get_workspace(conn, workspace_id, actor.id)
@@ -93,8 +94,9 @@ async def unarchive(workspace_id: uuid.UUID, actor: Actor = Depends(current_acto
                     conn: AsyncConnection = Depends(get_conn),
                     authz: Authorizer = Depends(get_authorizer)) -> dict[str, Any]:
     rs = await authz.roles(actor.id, Resource(workspace_id=workspace_id))
+    if rs.workspace_role is None:
+        raise NotFound("Workspace not found")
     if rs.workspace_role != "manager":
-        from aayama_api.core.errors import Forbidden
         raise Forbidden("Only workspace managers can unarchive")
     await svc.set_archived(conn, actor, workspace_id, False)
     return await svc.get_workspace(conn, workspace_id, actor.id)
@@ -202,8 +204,11 @@ async def my_permissions(workspace_id: uuid.UUID, project_id: uuid.UUID | None =
     from aayama_api.core.permissions.policies import POLICIES, decide
     rs = await authz.roles(actor.id, Resource(workspace_id=workspace_id, project_id=project_id))
     if rs.workspace_role is None and rs.project_role is None:
-        # guests may still hold project roles elsewhere in the workspace; they see per-project caps
-        pass
+        from aayama_api.core.db import fetch_val
+        guest = await fetch_val(authz.conn, """select exists (select 1 from core.projects p where p.workspace_id = :w
+                                              and core.has_project_role(p.id, 'viewer', :u))""", w=workspace_id, u=actor.id)
+        if not guest:
+            raise NotFound("Workspace not found")
     caps = [c.key for c in POLICIES.all() if c.scope != "org" and decide(c, rs)]
     return {"workspace_role": rs.workspace_role, "project_role": rs.project_role, "org_role": rs.org_role,
             "archived": rs.workspace_archived, "capabilities": caps}

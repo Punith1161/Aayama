@@ -73,7 +73,7 @@ async def create_workspace(conn: AsyncConnection, registry: ModuleRegistry, acto
     if dup:
         raise Conflict("You already have a workspace with that name")
     if slug:
-        if not is_valid_slug(slug) or await fetch_val(conn, "select 1 from core.workspaces where slug = :s", s=slug):
+        if not is_valid_slug(slug) or await _slug_taken(conn, slug):
             raise Conflict("That URL is taken or not allowed")
     else:
         slug = await unique_global_slug(conn, "core.workspaces", name)
@@ -102,6 +102,17 @@ async def create_workspace(conn: AsyncConnection, registry: ModuleRegistry, acto
     return await get_workspace(conn, ws["id"], actor.id)
 
 
+async def _slug_taken(conn: AsyncConnection, slug: str, own_id: uuid.UUID | None = None) -> bool:
+    """A slug is taken if a live workspace uses it or another workspace's old URL redirects from it."""
+    return bool(await fetch_val(
+        conn,
+        """select exists (select 1 from core.workspaces where slug = :s)
+              or exists (select 1 from core.slug_redirects where entity_type = 'workspace' and old_slug = :s
+                         and parent_id is null and entity_id is distinct from cast(:own as uuid))""",
+        s=slug, own=own_id,
+    ))
+
+
 def recommended_modules(registry: ModuleRegistry, template: str, ws_type: str) -> list[str]:
     return [m.key for m in registry.manifests()
             if template in m.recommended_for and m.allowed_in(ws_type) and not m.system]
@@ -123,8 +134,7 @@ async def update_workspace(conn: AsyncConnection, actor: Actor, ws_id: uuid.UUID
     if "slug" in changes and changes["slug"] != ws["slug"]:
         if ws["slug_changed"]:
             raise Conflict("The workspace URL can only be changed once")
-        if not is_valid_slug(changes["slug"]) or await fetch_val(
-                conn, "select 1 from core.workspaces where slug = :s", s=changes["slug"]):
+        if not is_valid_slug(changes["slug"]) or await _slug_taken(conn, changes["slug"], ws_id):
             raise Conflict("That URL is taken or not allowed")
         await record_redirect(conn, "workspace", ws_id, ws["slug"])
         changes["slug_changed"] = True
@@ -346,8 +356,15 @@ async def request_module_change(conn: AsyncConnection, registry: ModuleRegistry,
     )
     assert row is not None
     from aayama_api.core.audit import notify
-    managers = await fetch_all(conn, "select user_id from core.workspace_members where workspace_id = :w "
-                                     "and role = 'manager'", w=ws_id)
+    managers = await fetch_all(
+        conn,
+        """select u.id as user_id from core.users u
+           where core.workspace_role(:w, u.id) = 'manager'
+             and (u.id in (select user_id from core.workspace_members where workspace_id = :w)
+                  or u.id in (select m.user_id from core.organisation_members m
+                              join core.workspaces w on w.org_id = m.org_id where w.id = :w))""",
+        w=ws_id,
+    )
     for m in managers:
         await notify(conn, user_id=m["user_id"], workspace_id=ws_id, type="module.change_requested",
                      title=f"Module change requested: {'enable' if enable else 'disable'} {key}", body=actor.email)
