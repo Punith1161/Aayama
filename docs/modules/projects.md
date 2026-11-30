@@ -35,7 +35,7 @@ Web (`modules/projects/frontend`, via the catch-all route):
 
 | URL | View |
 |---|---|
-| `/w/[ws]/projects` | list: status filter, owner avatar, member stack (4 + count), progress bar, create dialog (`project.create`), Pico empty state |
+| `/w/[ws]/projects` | list: status filter, owner avatar, member stack (4 + count), progress bar, create dialog (`project.create`), Kiri empty state |
 | `/w/[ws]/projects/[slug]` | detail: Overview (linked items, activity), module-contributed tabs (`projectTabs` from enabled modules), Members, Settings (`project.update`, sends `If-Match`) |
 | `/w/[ws]/projects/[slug]/<tab>` | tab deep link |
 

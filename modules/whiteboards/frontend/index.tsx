@@ -8,7 +8,7 @@ import {
   Badge, Button, Card, Dialog, DialogContent, DialogFooter, Field, Input, Popover, PopoverContent, PopoverTrigger,
 } from "@aayama/ui";
 import {
-  ErrorState, Icon, LinkedItemsPanel, LoadingRows, PageHeader, PicoEmpty, defineModule, newIdempotencyKey, toast,
+  ErrorState, Icon, LinkedItemsPanel, LoadingRows, PageHeader, KiriEmpty, defineModule, newIdempotencyKey, toast,
   useNavigate, usePermission, type ModulePageProps, type ProjectTabProps, type WorkspaceInfo,
 } from "@aayama/sdk";
 import { boardsApi, svgDataUrl, type BoardSummary } from "./api";
@@ -86,7 +86,7 @@ function BoardGrid({ workspace: ws, projectId }: { workspace: WorkspaceInfo; pro
         {canCreate && <Button onClick={() => setCreating(true)}><Icon name="plus" /> New board</Button>}
       </div>
       {query.isLoading ? <LoadingRows rows={4} /> : query.error ? <ErrorState error={query.error} retry={query.refetch} /> : items.length === 0 ? (
-        <PicoEmpty icon="pen-tool" title={q ? "No boards match" : "No whiteboards yet"}
+        <KiriEmpty icon="pen-tool" title={q ? "No boards match" : "No whiteboards yet"}
           description={q ? "Try a different search." : canCreate ? "Sketch ideas, diagrams and plans together." : "Boards your team creates will appear here."}
           action={!q && canCreate ? <Button onClick={() => setCreating(true)}><Icon name="plus" /> Create a board</Button> : undefined} />
       ) : (

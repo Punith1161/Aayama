@@ -12,7 +12,7 @@ import { Button, Card, CardContent, CardHeader, CardTitle, Dialog, DialogContent
 import { useOrg, orgKey } from "@/components/org/org-context";
 import { api } from "@/sdk/api";
 import { qk } from "@/sdk/hooks";
-import { ErrorState, LoadingRows, PageHeader, PicoEmpty } from "@/sdk/components";
+import { ErrorState, LoadingRows, PageHeader, KiriEmpty } from "@/sdk/components";
 import { canManageOrg, type AuditEntry, type OrgDetail, type OrgMember } from "@/lib/org-types";
 import { RESERVED_SLUGS } from "@/lib/slug";
 import { errorMessage, useDocumentTitle, useFocusMainHeading } from "@/lib/a11y";
@@ -185,7 +185,7 @@ export default function OrgSettingsPage() {
     <div className="grid gap-6">
       <PageHeader title="Organisation settings" icon="settings" />
       {!admin ? (
-        <PicoEmpty title="Only owners and admins can change settings" description="Ask an admin if something needs to change." />
+        <KiriEmpty title="Only owners and admins can change settings" description="Ask an admin if something needs to change." />
       ) : (
         <>
           <GeneralForm />

@@ -78,7 +78,7 @@ function Profile({ user, announce }: { user: UserInfo; announce: (m: string) => 
 }
 
 function Appearance() {
-  const { theme, setTheme, picoEnabled, setPico } = useUi();
+  const { theme, setTheme, kiriEnabled, setKiri } = useUi();
   return (
     <Card>
       <CardHeader><CardTitle>Appearance</CardTitle></CardHeader>
@@ -94,8 +94,8 @@ function Appearance() {
           </div>
         </fieldset>
         <label className="flex items-center justify-between gap-3 text-sm">
-          <span><span className="font-medium">Show Pico</span><span className="block text-xs text-[var(--muted)]">The rabbit in empty states, onboarding and tours.</span></span>
-          <Switch checked={picoEnabled} onCheckedChange={setPico} aria-label="Show Pico" />
+          <span><span className="font-medium">Show Kiri</span><span className="block text-xs text-[var(--muted)]">Kiri the kingfisher keeps you company in empty states, onboarding and tours.</span></span>
+          <Switch checked={kiriEnabled} onCheckedChange={setKiri} aria-label="Show Kiri" />
         </label>
       </CardContent>
     </Card>

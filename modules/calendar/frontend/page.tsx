@@ -5,7 +5,7 @@ import { useQuery } from "@tanstack/react-query";
 import { addDays, eachDayOfInterval, format, isSameMonth, isToday } from "date-fns";
 import { ChevronLeft, ChevronRight, Plus } from "lucide-react";
 import { Button, Card, cn } from "@aayama/ui";
-import { ErrorState, LoadingRows, PageHeader, PicoEmpty, usePermission, type ModulePageProps, type WorkspaceInfo } from "@aayama/sdk";
+import { ErrorState, LoadingRows, PageHeader, KiriEmpty, usePermission, type ModulePageProps, type WorkspaceInfo } from "@aayama/sdk";
 import { calKeys, calendarApi, type CalendarEvent } from "./api";
 import {
   VIEWS, browserTimeZone, eventsOn, parseDateParam, parseView, rangeFor, step, timeLabel, titleFor, toDateParam, type View,
@@ -169,7 +169,7 @@ export function CalendarPage({ workspace: ws, searchParams }: ModulePageProps) {
         view === "month" ? <MonthView anchor={anchor} events={events} onOpen={open} onNew={newOn} />
           : view === "week" ? <WeekView anchor={anchor} events={events} onOpen={open} onNew={newOn} />
             : <AgendaList anchor={anchor} events={events} onOpen={open} empty={
-              <PicoEmpty icon="calendar" title="Nothing scheduled in the next 30 days"
+              <KiriEmpty icon="calendar" title="Nothing scheduled in the next 30 days"
                 description={canCreate ? "Add an event or a meeting, or type “Meeting with Ravi tomorrow 3pm” in the command palette (Ctrl K)." : "Events you're invited to will show up here."}
                 action={canCreate ? <Button onClick={() => setDraft({})}><Plus /> New event</Button> : undefined} />
             } />

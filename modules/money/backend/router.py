@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import uuid
+from datetime import date
 from typing import Any, Literal
 
 from fastapi import APIRouter, Depends, Query, Request, Response
@@ -16,8 +17,10 @@ from .schemas import (
     BudgetUpsert,
     Category,
     CategoryCreate,
+    ExpenseStats,
     Export,
     Meta,
+    PaymentMethod,
     Summary,
     Transaction,
     TransactionCreate,
@@ -40,10 +43,25 @@ async def list_transactions(
     month: str | None = Query(None, pattern=r"^\d{4}-\d{2}$"), category: str | None = None,
     kind: Literal["income", "expense", "transfer"] | None = None, project_id: uuid.UUID | None = None,
     q: str | None = Query(None, max_length=100), limit: int | None = Query(None, ge=1, le=200),
-    cursor: str | None = None, ctx: ModuleContext = Depends(ctx_dep),
+    cursor: str | None = None, date_from: date | None = Query(None, alias="from"),
+    date_to: date | None = Query(None, alias="to"), payment_method: PaymentMethod | None = None,
+    ctx: ModuleContext = Depends(ctx_dep),
 ) -> TransactionPage:
     return await service.list_transactions(ctx, month=month, category=category, kind=kind, project_id=project_id,
-                                           q=q, limit=limit, cursor=cursor)
+                                           q=q, limit=limit, cursor=cursor, date_from=date_from, date_to=date_to,
+                                           payment_method=payment_method)
+
+
+@router.get("/money/expenses/stats", response_model=ExpenseStats)
+async def expense_stats(
+    date_from: date | None = Query(None, alias="from"), date_to: date | None = Query(None, alias="to"),
+    category: str | None = Query(None, max_length=40), payment_method: PaymentMethod | None = None,
+    months: int = Query(6, ge=6, le=12), ctx: ModuleContext = Depends(ctx_dep),
+) -> ExpenseStats:
+    """Expense analytics in the workspace currency: totals, by day/week/category/payment method, monthly trend."""
+    await ctx.ensure("money.read")
+    return await service.expense_stats(ctx, date_from=date_from, date_to=date_to, category=category,
+                                       payment_method=payment_method, months=months)
 
 
 @router.post("/money/transactions", status_code=201)

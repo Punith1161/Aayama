@@ -9,7 +9,7 @@ import type { WorkspaceInfo } from "@/sdk/types";
 
 function Swatch({ ws, size = 22 }: { ws: Pick<WorkspaceInfo, "color" | "name">; size?: number }) {
   return (
-    <span className="inline-flex shrink-0 items-center justify-center rounded-md text-[11px] font-bold text-white"
+    <span className="inline-flex shrink-0 items-center justify-center rounded-[var(--radius-sm)] text-[11px] font-bold text-white shadow-[inset_0_0_0_1px_rgb(0_0_0/0.08)]"
       style={{ width: size, height: size, background: ws.color }} aria-hidden>
       {ws.name.slice(0, 1).toUpperCase()}
     </span>
@@ -34,13 +34,13 @@ export function WorkspaceSwitcher({ current, collapsed }: { current: WorkspaceIn
 
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger className={cn("flex w-full items-center gap-2 rounded-md p-1.5 text-left hover:bg-[var(--surface-2)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)]", collapsed && "justify-center")}
+      <DropdownMenuTrigger className={cn("flex w-full items-center gap-2.5 rounded-[var(--radius-md)] border border-transparent p-1.5 text-left transition-colors duration-150 hover:border-[var(--border)] hover:bg-[var(--surface-2)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)] data-[state=open]:border-[var(--border)] data-[state=open]:bg-[var(--surface-2)] motion-reduce:transition-none", collapsed && "justify-center")}
         aria-label={`Switch workspace (current: ${current?.name ?? "none"})`}>
         {current ? <Swatch ws={current} /> : <User className="size-5" />}
         {!collapsed && (
           <>
             <span className="min-w-0 flex-1">
-              <span className="block truncate text-sm font-semibold">{current?.name ?? "Choose a workspace"}</span>
+              <span className="block truncate text-[13px] font-semibold tracking-[-0.005em]">{current?.name ?? "Choose a workspace"}</span>
               {current && <span className="block truncate text-xs text-[var(--muted)]">{current.org_name ?? "Personal"}</span>}
             </span>
             <ChevronsUpDown className="size-4 text-[var(--muted)]" aria-hidden />

@@ -8,7 +8,7 @@ import {
   Badge, Button, Card, Dialog, DialogContent, DialogFooter, Field, Input, NativeSelect, ProgressBar, Textarea,
 } from "@aayama/ui";
 import {
-  ApiError, ErrorState, LoadingRows, MemberStack, OwnerAvatar, PageHeader, PicoEmpty, newIdempotencyKey, toast,
+  ApiError, ErrorState, LoadingRows, MemberStack, OwnerAvatar, PageHeader, KiriEmpty, newIdempotencyKey, toast,
   usePermission, type ModulePageProps, type Project, type WorkspaceInfo,
 } from "@aayama/sdk";
 import { STATUS_LABEL, STATUS_TONE, projectsApi } from "./api";
@@ -103,7 +103,7 @@ export function ProjectList({ workspace: ws, searchParams }: ModulePageProps) {
           {canCreate && <Button onClick={() => setOpen(true)}><Plus /> New project</Button>}
         </>} />
       {isLoading ? <LoadingRows rows={5} /> : error ? <ErrorState error={error} retry={refetch} /> : data!.length === 0 ? (
-        <PicoEmpty title="No projects yet — Pico is waiting for your first one" icon="folder-kanban"
+        <KiriEmpty title="No projects yet — Kiri is waiting for your first one" icon="folder-kanban"
           description={canCreate ? "Projects have one owner and a team, so everyone knows who's accountable." : "You'll see projects here once someone adds you."}
           action={canCreate ? <Button onClick={() => setOpen(true)}><Plus /> Create a project</Button> : undefined} />
       ) : (

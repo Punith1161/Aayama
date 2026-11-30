@@ -5,7 +5,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/lib/supabase";
 import { useMe } from "@/sdk/hooks";
 import { ApiError } from "@/sdk/api";
-import { Pico } from "@/sdk/components";
+import { Kiri } from "@/sdk/components";
 
 /** Paths an account without a workspace may still visit. */
 const ONBOARDING_FREE = ["/onboarding", "/join", "/account", "/o/"];
@@ -44,17 +44,18 @@ export function AuthGate({ children, redirectToOnboarding = false }: { children:
   }, [redirectToOnboarding, me.data, free, router]);
 
   if (session !== "in" || me.isLoading) {
-    return <div className="grid min-h-dvh place-items-center" aria-busy="true"><Pico size={56} /><span className="sr-only">Loading</span></div>;
+    return <div className="grid min-h-dvh place-items-center" aria-busy="true"><div className="flex flex-col items-center gap-3 animate-fade-in"><Kiri size={56} /><span className="h-1 w-16 overflow-hidden rounded-full bg-[var(--surface-3)]" aria-hidden><span className="block h-full w-1/2 rounded-full bg-[var(--accent)] motion-safe:animate-pulse" /></span></div><span className="sr-only">Loading</span></div>;
   }
   if (me.error) {
     const msg = me.error instanceof ApiError && me.error.status === 401 ? "Your session expired." : "We couldn't reach Aayama.";
     return (
-      <main id="main" className="grid min-h-dvh place-items-center text-center">
-        <div className="grid gap-2">
+      <main id="main" className="grid min-h-dvh place-items-center px-4 text-center">
+        <div className="grid justify-items-center gap-3">
+          <Kiri size={56} mood="waiting" />
           <h1 className="text-lg font-semibold">{msg}</h1>
-          <div className="flex justify-center gap-3">
-            <button className="underline" onClick={() => me.refetch()}>Try again</button>
-            <button className="underline" onClick={() => supabase().auth.signOut()}>Sign in again</button>
+          <div className="flex justify-center gap-4 text-sm">
+            <button className="font-medium text-[var(--accent)] underline-offset-4 hover:underline" onClick={() => me.refetch()}>Try again</button>
+            <button className="font-medium text-[var(--fg-2)] underline-offset-4 hover:underline" onClick={() => supabase().auth.signOut()}>Sign in again</button>
           </div>
         </div>
       </main>

@@ -221,6 +221,7 @@ async def storage_paths(conn: AsyncConnection, workspace_id: uuid.UUID) -> list[
 async def purge(conn: AsyncConnection, workspace_id: uuid.UUID) -> None:
     await execute(conn, "delete from documents.documents where workspace_id = :w", w=workspace_id)
     await execute(conn, "delete from documents.folders where workspace_id = :w", w=workspace_id)
+    await execute(conn, "delete from documents.onedrive_folders where workspace_id = :w", w=workspace_id)
 
 
 async def take_expired(conn: AsyncConnection, *, trash_days: int, pending_hours: int,
@@ -241,3 +242,27 @@ async def take_expired(conn: AsyncConnection, *, trash_days: int, pending_hours:
         td=trash_days, ph=pending_hours, n=limit,
     )
     return [r["storage_path"] for r in rows]
+
+
+# --------------------------------------------------------------------------- OneDrive project folders
+async def project_name(conn: AsyncConnection, workspace_id: uuid.UUID, project_id: uuid.UUID) -> str | None:
+    v = await fetch_val(conn, "select name from core.projects where id = :p and workspace_id = :w",
+                        p=project_id, w=workspace_id)
+    return str(v) if v is not None else None
+
+
+async def get_onedrive_folder(conn: AsyncConnection, project_id: uuid.UUID) -> dict[str, Any] | None:
+    return await fetch_one(conn, "select * from documents.onedrive_folders where project_id = :p", p=project_id)
+
+
+async def upsert_onedrive_folder(conn: AsyncConnection, *, workspace_id: uuid.UUID, project_id: uuid.UUID,
+                                 drive_id: str, item_id: str, path: str, web_url: str | None,
+                                 created_by: uuid.UUID) -> dict[str, Any]:
+    row = await fetch_one(conn, """
+        insert into documents.onedrive_folders (workspace_id, project_id, drive_id, item_id, path, web_url, created_by)
+        values (:w, :p, :d, :i, :path, :url, :by)
+        on conflict (project_id) do update set drive_id = excluded.drive_id, item_id = excluded.item_id,
+            path = excluded.path, web_url = excluded.web_url
+        returning *""", w=workspace_id, p=project_id, d=drive_id, i=item_id, path=path, url=web_url, by=created_by)
+    assert row is not None
+    return row

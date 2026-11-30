@@ -1,13 +1,13 @@
 "use client";
 import * as React from "react";
 import Link from "next/link";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { motion, useReducedMotion } from "framer-motion";
 import { AlertCircle, Briefcase, Building2, Home, Laptop, Sparkles, Users } from "lucide-react";
 import { Button, Card, Field, Input, NativeSelect, Skeleton, Textarea, cn } from "@aayama/ui";
 import { ApiError, api } from "@/sdk/api";
 import { qk } from "@/sdk/hooks";
-import { Pico, RoleChip } from "@/sdk/components";
+import { Kiri, RoleChip } from "@/sdk/components";
 import type { Me, OrgRole } from "@/sdk/types";
 import { useUi } from "@/sdk/ui-store";
 import { errorMessage } from "@/lib/a11y";
@@ -15,12 +15,10 @@ import { previewSlug } from "@/lib/slug";
 import type { CatalogueModule, Template } from "@/lib/module-selection";
 import type { CreatedOrg } from "@/lib/org-types";
 import { canManageOrg } from "@/lib/org-types";
-import type { DashLayout } from "@/components/dashboard/dashboard";
 import { JoinPanel } from "@/components/org/join-panel";
 import { OneTimeCode, CopyButton } from "@/components/org/join-widgets";
-import { LayoutThumbnail } from "./layout-thumbnail";
 import { ModulePicker } from "./module-picker";
-import { parseEmails, type WizardData, type WizardOrg } from "./wizard-state";
+import { parseEmails, type WizardOrg } from "./wizard-state";
 
 // ------------------------------------------------------------------ step 2
 const TEMPLATES: { id: Template; title: string; body: string; icon: React.ComponentType<{ className?: string }> }[] = [
@@ -54,7 +52,7 @@ export function TemplateStep({ value, onChange }: { value: Template | null; onCh
           );
         })}
       </div>
-      <p className="mt-3 text-xs text-[var(--muted)]">This only pre-selects modules and a starting layout. Nothing is locked.</p>
+      <p className="mt-3 text-xs text-[var(--muted)]">This only pre-selects modules. Nothing is locked.</p>
     </fieldset>
   );
 }
@@ -229,20 +227,12 @@ export function InviteStep({ org, isOwner, code, invited, onInvited }: {
   );
 }
 
-// ------------------------------------------------------------------ step 7
-interface Preset { id: string; name: string; builtin: boolean; layout: DashLayout }
-const SHOWN_PRESETS = ["overview", "focus", "money-heavy"];
-
-export function LayoutStep({ data, creating, createError, onRetry, onRename, selected, onSelect, widgetTitles }: {
-  data: WizardData; creating: boolean; createError: unknown; onRetry: () => void; onRename: () => void;
-  selected: string | null; onSelect: (p: Preset) => void; widgetTitles: Map<string, string>;
+// ------------------------------------------------------------------ step 7 (final): creates the workspace
+export function DoneStep({ name, ready, creating, createError, onRetry, onRename }: {
+  name: string; ready: boolean; creating: boolean; createError: unknown; onRetry: () => void; onRename: () => void;
 }) {
-  const ws = data.workspace;
-  const presets = useQuery({
-    queryKey: ["workspace", ws?.id, "dashboard", "presets"],
-    queryFn: () => api.get<Preset[]>(`/workspaces/${ws!.id}/dashboard/presets`),
-    enabled: !!ws,
-  });
+  const reduce = useReducedMotion();
+  const kiri = useUi((s) => s.kiriEnabled);
   if (createError) {
     const conflict = createError instanceof ApiError && createError.status === 409;
     return (
@@ -255,50 +245,24 @@ export function LayoutStep({ data, creating, createError, onRetry, onRename, sel
       </div>
     );
   }
-  if (creating || !ws || presets.isLoading) {
+  if (creating || !ready) {
     return (
-      <div className="grid gap-3" aria-busy="true">
-        <p className="text-sm text-[var(--muted)]">{creating || !ws ? "Creating your workspace…" : "Preparing layouts…"}</p>
-        <div className="grid gap-3 sm:grid-cols-3">{[0, 1, 2].map((i) => <Skeleton key={i} className="h-40" />)}</div>
+      <div className="grid justify-items-center gap-3 py-8 text-center" aria-busy="true">
+        <Skeleton className="size-16 rounded-full" />
+        <p className="text-sm text-[var(--muted)]">Creating your workspace…</p>
       </div>
     );
   }
-  if (presets.error) return <p role="alert" className="text-sm text-[var(--danger)]">{errorMessage(presets.error)} <button className="underline" onClick={() => presets.refetch()}>Try again</button></p>;
-  const shown = (presets.data ?? []).filter((p) => SHOWN_PRESETS.includes(p.id));
-  return (
-    <fieldset className="grid gap-3">
-      <legend className="mb-2 text-sm text-[var(--muted)]">Built from the modules you chose. You can rearrange everything later.</legend>
-      <div className="grid gap-3 sm:grid-cols-3">
-        {shown.map((p) => {
-          const on = selected === p.id;
-          return (
-            <label key={p.id} className={cn("grid cursor-pointer gap-2 rounded-[var(--radius-lg)] border bg-[var(--surface)] p-3 transition-shadow hover:shadow-[var(--shadow-lg)] has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-[var(--ring)] motion-reduce:transition-none",
-              on ? "border-[var(--accent)] ring-1 ring-[var(--accent)]" : "border-[var(--border)]")}>
-              <input type="radio" name="preset" value={p.id} checked={on} onChange={() => onSelect(p)} className="sr-only" />
-              <LayoutThumbnail items={p.layout.items} titles={widgetTitles} />
-              <span className="text-sm font-medium">{p.name}</span>
-            </label>
-          );
-        })}
-      </div>
-    </fieldset>
-  );
-}
-
-// ------------------------------------------------------------------ step 8
-export function DoneStep({ name }: { name: string }) {
-  const reduce = useReducedMotion();
-  const pico = useUi((s) => s.picoEnabled);
   return (
     <div className="grid justify-items-center gap-4 py-4 text-center">
-      {pico ? (
+      {kiri ? (
         <motion.div initial={reduce ? { opacity: 0 } : { y: 20, opacity: 0, rotate: -8 }}
           animate={reduce ? { opacity: 1 } : { y: [20, -12, 0], opacity: 1, rotate: [-8, 6, 0] }}
           transition={{ duration: reduce ? 0.15 : 0.8, ease: "easeOut" }}>
-          <Pico size={120} mood="high-five" />
+          <Kiri size={120} mood="high-five" />
         </motion.div>
       ) : <Briefcase className="size-12 text-[var(--accent)]" aria-hidden />}
-      <p className="max-w-sm text-[var(--muted)]"><strong className="text-[var(--fg)]">{name}</strong> is ready. {pico ? "Pico will show you three things worth knowing." : "We'll show you three things worth knowing."}</p>
+      <p className="max-w-sm text-[var(--muted)]"><strong className="text-[var(--fg)]">{name}</strong> is ready. {kiri ? "Kiri will show you three things worth knowing." : "We'll show you three things worth knowing."}</p>
     </div>
   );
 }

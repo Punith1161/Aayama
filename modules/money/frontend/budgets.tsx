@@ -4,7 +4,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { AlertTriangle, Plus, Trash2 } from "lucide-react";
 import { Badge, Button, Card, Dialog, DialogContent, DialogFooter, Field, NativeSelect } from "@aayama/ui";
 import {
-  ApiError, ErrorState, LoadingRows, PicoEmpty, formatMoney, parseMoney, toast, usePermission, type WorkspaceInfo,
+  ApiError, ErrorState, LoadingRows, KiriEmpty, formatMoney, parseMoney, toast, usePermission, type WorkspaceInfo,
 } from "@aayama/sdk";
 import { keys, monthLabel, moneyApi, useMoneyMeta, type Budget } from "./api";
 import { MoneyInput } from "./tx-dialog";
@@ -66,7 +66,7 @@ export function BudgetsView({ ws, month }: { ws: WorkspaceInfo; month: string })
         </div>
       )}
       {q.isLoading ? <LoadingRows rows={4} /> : q.error ? <ErrorState error={q.error} retry={q.refetch} /> : q.data!.length === 0 ? (
-        <PicoEmpty icon="wallet" title="No budgets this month" description={canManage ? "Set a monthly limit for a category and we'll warn you before you go over." : "Budgets set by editors appear here."}
+        <KiriEmpty icon="wallet" title="No budgets this month" description={canManage ? "Set a monthly limit for a category and we'll warn you before you go over." : "Budgets set by editors appear here."}
           action={canManage ? <Button onClick={() => setOpen("new")}><Plus /> Set a budget</Button> : undefined} />
       ) : (
         <div className="grid gap-3 md:grid-cols-2">

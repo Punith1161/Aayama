@@ -3,332 +3,416 @@ import * as React from "react";
 import { Responsive, WidthProvider, type Layout } from "react-grid-layout";
 import "react-grid-layout/css/styles.css";
 import "react-resizable/css/styles.css";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
-import {
-  ArrowDown, ArrowUp, Check, EyeOff, GripVertical, LayoutTemplate, Lock, Move, Pencil, Plus, Redo2, RotateCcw, Save, Undo2, X,
-} from "lucide-react";
-import {
-  Button, Card, Dialog, DialogContent, DialogFooter, DropdownMenu, DropdownMenuContent, DropdownMenuItem,
-  DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger, Input, cn,
-} from "@aayama/ui";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useReducedMotion } from "framer-motion";
+import { ArrowDown, ArrowUp, Check, LayoutGrid, Lock, Plus, RotateCcw, X } from "lucide-react";
+import { Button, Card, Dialog, DialogContent, DialogFooter, Skeleton, cn } from "@aayama/ui";
 import { toast } from "sonner";
-import { ApiError, request } from "@/sdk/api";
-import { api } from "@/sdk/api";
-import { PicoEmpty, LoadingRows } from "@/sdk/components";
+import { ApiError, api, request } from "@/sdk/api";
+import { ErrorState, LoadingRows, KiriEmpty } from "@/sdk/components";
 import { usePermissions } from "@/sdk/hooks";
 import type { FrontendModule, WidgetSpec, WorkspaceInfo } from "@/sdk/types";
 import { MODULE_MANIFESTS } from "@/generated/modules";
 import { useEnabledFrontendModules } from "@/lib/modules";
+import { LiveRegion, errorMessage, useAnnouncer } from "@/lib/a11y";
+import {
+  DESKTOP_COLS, TABLET_COLS, addWidget, applyGrid, deriveMd, moveInStack, phoneOrder, removeWidget, sameLayout, visibleIds,
+  type DashLayout,
+} from "./layout";
+import { createLatestQueue } from "./save-queue";
+
+export type { DashLayout, GridItem } from "./layout";
 
 const Grid = WidthProvider(Responsive);
 
-export interface GridItem { i: string; x: number; y: number; w: number; h: number }
-export interface DashLayout { items: GridItem[]; md: GridItem[] | null; sm_order: string[]; hidden: string[] }
 interface LayoutResponse { schema_version: number; revision: number; layout: DashLayout; is_default: boolean; migrated_from: number | null }
 interface Preset { id: string; name: string; builtin: boolean; layout: DashLayout }
+type Spec = WidgetSpec & { module: string };
+type WidgetComponent = NonNullable<FrontendModule["widgets"]>[string];
 
-const HISTORY_LIMIT = 20;
 const ROW_HEIGHT = 56;
+const MARGIN = 16;
+const SAVE_DELAY = 600;
 
-/** Derive the 8-column tablet layout when the user never arranged one. */
-export function deriveMd(items: GridItem[]): GridItem[] {
-  return items.map((it) => {
-    const w = Math.max(2, Math.min(8, Math.round((it.w * 8) / 12)));
-    return { ...it, w, x: Math.min(8 - w, Math.round((it.x * 8) / 12)) };
-  });
-}
-
-function useHistory(initial: DashLayout | null) {
-  const [state, setState] = React.useState<{ past: DashLayout[]; present: DashLayout | null; future: DashLayout[] }>({ past: [], present: initial, future: [] });
-  const set = React.useCallback((next: DashLayout) => setState((s) => (
-    s.present && JSON.stringify(s.present) === JSON.stringify(next) ? s
-      : { past: s.present ? [...s.past, s.present].slice(-HISTORY_LIMIT) : s.past, present: next, future: [] })), []);
-  const reset = React.useCallback((l: DashLayout | null) => setState({ past: [], present: l, future: [] }), []);
-  const undo = () => setState((s) => s.past.length ? { past: s.past.slice(0, -1), present: s.past.at(-1)!, future: [s.present!, ...s.future] } : s);
-  const redo = () => setState((s) => s.future.length ? { past: [...s.past, s.present!], present: s.future[0]!, future: s.future.slice(1) } : s);
-  return { ...state, set, reset, undo, redo, canUndo: state.past.length > 0, canRedo: state.future.length > 0 };
-}
+/** Copy for the server's built-in presets, shown as one-click templates. */
+const TEMPLATE_COPY: Record<string, { name: string; description: string }> = {
+  overview: { name: "Overview", description: "Every widget from your modules in a tidy grid." },
+  focus: { name: "Focus", description: "A few large work widgets and nothing else." },
+  "money-heavy": { name: "Money first", description: "Money widgets at the top, everything else below." },
+  blank: { name: "Blank", description: "Start empty and add only what you need." },
+};
 
 function useWidgetCatalogue(ws: WorkspaceInfo) {
   const { data: modules } = useEnabledFrontendModules(ws);
   return React.useMemo(() => {
-    const specs = new Map<string, WidgetSpec & { module: string }>();
+    const specs = new Map<string, Spec>();
     for (const m of MODULE_MANIFESTS) if (ws.modules.includes(m.key)) for (const w of m.widgets) specs.set(w.id, { ...w, module: m.key });
-    const components = new Map<string, NonNullable<FrontendModule["widgets"]>[string]>();
+    const components = new Map<string, WidgetComponent>();
     for (const m of modules ?? []) for (const [id, C] of Object.entries(m.widgets ?? {})) components.set(id, C);
-    return { specs, components, ready: !!modules };
+    return { specs, components };
   }, [modules, ws.modules]);
 }
 
-function WidgetFrame({ ws, spec, Component, editing, size, onHide, keyboard }: {
-  ws: WorkspaceInfo; spec: WidgetSpec; Component?: NonNullable<FrontendModule["widgets"]>[string]; editing: boolean;
-  size: { w: number; h: number }; onHide: () => void; keyboard?: React.ReactNode;
+function useBreakpoint() {
+  const [bp, setBp] = React.useState<"lg" | "md" | "sm" | null>(null);
+  React.useEffect(() => {
+    const lg = window.matchMedia("(min-width: 1024px)");
+    const md = window.matchMedia("(min-width: 640px)");
+    const update = () => setBp(lg.matches ? "lg" : md.matches ? "md" : "sm");
+    update();
+    lg.addEventListener("change", update);
+    md.addEventListener("change", update);
+    return () => { lg.removeEventListener("change", update); md.removeEventListener("change", update); };
+  }, []);
+  return bp;
+}
+
+/**
+ * Autosave: the screen updates at once (optimistic cache write); drags are coalesced into one PUT
+ * after SAVE_DELAY, writes run one at a time with the latest revision, and anything pending is
+ * flushed when the page is hidden or the dashboard unmounts. A 412 (changed in another tab)
+ * reloads the server copy; other failures keep the change on screen and offer a retry.
+ */
+function useLayoutAutosave(wsId: string, key: readonly unknown[]) {
+  const qc = useQueryClient();
+  const timer = React.useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const pending = React.useRef<DashLayout | null>(null);
+
+  const [queue] = React.useState(() => createLatestQueue<DashLayout>(
+    async (layout) => {
+      const current = qc.getQueryData<LayoutResponse>(key);
+      const r = await request<LayoutResponse>("PUT", `/workspaces/${wsId}/dashboard/layout`,
+        { body: layout, etag: `"layout-${current?.revision ?? 0}"` });
+      qc.setQueryData<LayoutResponse>(key, (old) => {
+        // A newer edit may already be on screen: keep it, take only the new revision.
+        const newer = pending.current || (old && !sameLayout(old.layout, layout));
+        return newer && old ? { ...old, revision: r.data.revision, is_default: false } : r.data;
+      });
+    },
+    (error, layout) => {
+      if (error instanceof ApiError && error.status === 412) {
+        clearTimeout(timer.current);
+        pending.current = null;
+        queue.clear();
+        toast.error("Your dashboard was changed in another tab. Showing the latest version.");
+        void qc.invalidateQueries({ queryKey: key });
+        return;
+      }
+      toast.error(`Couldn't save your dashboard. ${errorMessage(error)}`, {
+        action: { label: "Retry", onClick: () => void queue.push(qc.getQueryData<LayoutResponse>(key)?.layout ?? layout) },
+      });
+    },
+  ));
+
+  const flush = React.useCallback(() => {
+    clearTimeout(timer.current);
+    const next = pending.current;
+    pending.current = null;
+    if (next) void queue.push(next);
+  }, [queue]);
+
+  const persist = React.useCallback((next: DashLayout, immediate = false) => {
+    void qc.cancelQueries({ queryKey: key });
+    qc.setQueryData<LayoutResponse>(key, (old) => old && { ...old, layout: next });
+    pending.current = next;
+    clearTimeout(timer.current);
+    if (immediate) flush();
+    else timer.current = setTimeout(flush, SAVE_DELAY);
+  }, [qc, key, flush]);
+
+  /** Abandon unsaved edits and wait for in-flight writes (before a reset). */
+  const discard = React.useCallback(async () => {
+    clearTimeout(timer.current);
+    pending.current = null;
+    queue.clear();
+    await queue.settled();
+  }, [queue]);
+
+  React.useEffect(() => {
+    const onPageHide = () => flush();
+    const onBeforeUnload = (e: BeforeUnloadEvent) => {
+      flush();
+      if (queue.busy) e.preventDefault();
+    };
+    window.addEventListener("pagehide", onPageHide);
+    window.addEventListener("beforeunload", onBeforeUnload);
+    return () => {
+      window.removeEventListener("pagehide", onPageHide);
+      window.removeEventListener("beforeunload", onBeforeUnload);
+      flush();
+    };
+  }, [flush, queue]);
+
+  return { persist, flush, discard };
+}
+
+function WidgetFrame({ ws, spec, Component, editing, size, onRemove, controls }: {
+  ws: WorkspaceInfo; spec: WidgetSpec; Component?: WidgetComponent; editing: boolean;
+  size: { w: number; h: number }; onRemove: () => void; controls?: React.ReactNode;
 }) {
   const { data: perms } = usePermissions(ws.id);
   const allowed = spec.capabilities_required.every((c) => perms?.capabilities.includes(c));
   return (
-    <Card className={cn("flex h-full flex-col overflow-hidden", editing && "ring-1 ring-[var(--accent)]/40")} aria-label={spec.title}>
-      <div className="flex items-center gap-1 border-b border-[var(--border)] px-3 py-2">
-        {editing && <GripVertical className="drag-handle size-4 cursor-grab text-[var(--muted)]" aria-hidden />}
-        <h2 className="flex-1 truncate text-sm font-semibold">{spec.title}</h2>
-        {editing && keyboard}
-        {editing && <Button variant="ghost" size="icon-sm" onClick={onHide} aria-label={`Hide ${spec.title}`}><EyeOff /></Button>}
+    <Card className={cn("flex h-full flex-col overflow-hidden", editing && "ring-2 ring-[var(--accent)]/30")} role="region" aria-label={spec.title}>
+      <div className={cn("flex items-center gap-1 border-b border-[var(--border)] px-3 py-2", editing && "drag-handle cursor-grab select-none active:cursor-grabbing")}>
+        <h2 className="min-w-0 flex-1 truncate text-sm font-semibold">{spec.title}</h2>
+        {editing && controls}
+        {editing && (
+          <Button variant="ghost" size="icon-sm" className="no-drag" onClick={onRemove} aria-label={`Remove ${spec.title}`} title="Remove">
+            <X />
+          </Button>
+        )}
       </div>
-      <div className={cn("min-h-0 flex-1 overflow-auto p-3", editing && "pointer-events-none select-none opacity-80")}>
+      <div className={cn("min-h-0 flex-1 overflow-auto p-3", editing && "pointer-events-none select-none opacity-80")} aria-hidden={editing || undefined}>
         {perms && !allowed ? (
-          <div className="flex h-full flex-col items-center justify-center gap-1 text-center text-sm text-[var(--muted)]"><Lock className="size-5" /> Not available with your role</div>
+          <div className="flex h-full flex-col items-center justify-center gap-1 text-center text-sm text-[var(--muted)]"><Lock className="size-5" aria-hidden /> Not available with your role</div>
         ) : Component ? <Component workspace={ws} widgetId={spec.id} size={size} /> : <LoadingRows rows={2} />}
       </div>
     </Card>
   );
 }
 
-export function Dashboard({ workspace: ws }: { workspace: WorkspaceInfo }) {
-  const qc = useQueryClient();
-  const key = ["workspace", ws.id, "dashboard", "layout"];
-  const { data, isLoading } = useQuery({
-    queryKey: key,
-    queryFn: async () => {
-      const r = await request<LayoutResponse>("GET", `/workspaces/${ws.id}/dashboard/layout`);
-      return r.data;
-    },
-  });
+function AddWidgetDialog({ ws, open, onOpenChange, specs, shown, onAdd, onTemplate }: {
+  ws: WorkspaceInfo; open: boolean; onOpenChange: (open: boolean) => void; specs: Spec[]; shown: Set<string>;
+  onAdd: (spec: Spec) => void; onTemplate: (preset: Preset) => void;
+}) {
   const presets = useQuery({
     queryKey: ["workspace", ws.id, "dashboard", "presets"],
     queryFn: () => api.get<Preset[]>(`/workspaces/${ws.id}/dashboard/presets`),
+    enabled: open,
   });
-  const { specs, components } = useWidgetCatalogue(ws);
-  const [editing, setEditing] = React.useState(false);
-  const history = useHistory(null);
-  const [announce, setAnnounce] = React.useState("");
-  const [grabbed, setGrabbed] = React.useState<string | null>(null);
-  const [presetName, setPresetName] = React.useState<string | null>(null);
-  const [bp, setBp] = React.useState<"lg" | "md" | "sm">("lg");
-  const reduced = useReducedMotion();
-
-  React.useEffect(() => { if (data && !editing) history.reset(data.layout); }, [data, editing]); // eslint-disable-line react-hooks/exhaustive-deps
-  React.useEffect(() => { if (data?.migrated_from) toast.info("Your dashboard layout was upgraded to the latest format."); }, [data?.migrated_from]);
-  React.useEffect(() => {
-    const mq = (q: string) => window.matchMedia(q).matches;
-    const update = () => setBp(mq("(min-width: 1024px)") ? "lg" : mq("(min-width: 640px)") ? "md" : "sm");
-    update();
-    window.addEventListener("resize", update);
-    return () => window.removeEventListener("resize", update);
-  }, []);
-
-  const save = useMutation({
-    mutationFn: (layout: DashLayout) => request<LayoutResponse>("PUT", `/workspaces/${ws.id}/dashboard/layout`,
-      { body: layout, etag: `"layout-${data?.revision ?? 0}"` }),
-    onMutate: async (layout) => {
-      await qc.cancelQueries({ queryKey: key });
-      const prev = qc.getQueryData<LayoutResponse>(key);
-      if (prev) qc.setQueryData(key, { ...prev, layout });
-      return { prev };
-    },
-    onSuccess: (r) => qc.setQueryData(key, r.data),
-    onError: (e, _l, ctx) => {
-      if (ctx?.prev) qc.setQueryData(key, ctx.prev);
-      toast.error(e instanceof ApiError && e.status === 412 ? e.message : "Couldn't save your layout");
-      qc.invalidateQueries({ queryKey: key });
-    },
-  });
-  const reset = useMutation({
-    mutationFn: () => api.del(`/workspaces/${ws.id}/dashboard/layout`),
-    onSuccess: () => qc.invalidateQueries({ queryKey: key }),
-  });
-  const savePreset = useMutation({
-    mutationFn: (name: string) => api.post(`/workspaces/${ws.id}/dashboard/presets`, { name, layout: history.present }),
-    onSuccess: () => { toast.success("Preset saved"); setPresetName(null); presets.refetch(); },
-  });
-
-  if (isLoading || !history.present) return <LoadingRows rows={6} />;
-  const layout = history.present;
-  const visibleItems = layout.items.filter((i) => specs.has(i.i) && !layout.hidden.includes(i.i));
-  const drawer = [...specs.values()].filter((s) => !visibleItems.some((v) => v.i === s.id));
-  const mdItems = (layout.md ?? deriveMd(layout.items)).filter((i) => visibleItems.some((v) => v.i === i.i));
-  const smOrder = [...layout.sm_order.filter((id) => visibleItems.some((v) => v.i === id)), ...visibleItems.map((v) => v.i).filter((id) => !layout.sm_order.includes(id))];
-
-  const update = (patch: Partial<DashLayout>) => history.set({ ...layout, ...patch });
-  const hide = (id: string) => { update({ hidden: [...new Set([...layout.hidden, id])] }); setAnnounce(`${specs.get(id)?.title} hidden`); };
-  const show = (spec: WidgetSpec) => {
-    const bottom = layout.items.reduce((m, i) => Math.max(m, i.y + i.h), 0);
-    const items = layout.items.some((i) => i.i === spec.id) ? layout.items
-      : [...layout.items, { i: spec.id, x: 0, y: bottom, w: spec.default_size[0], h: spec.default_size[1] }];
-    update({ items, hidden: layout.hidden.filter((h) => h !== spec.id), md: null });
-    setAnnounce(`${spec.title} added`);
-  };
-  const onLayoutChange = (current: Layout[]) => {
-    if (!editing) return;
-    const toItems = (l: Layout[]) => l.map(({ i, x, y, w, h }) => ({ i, x, y, w, h }));
-    if (bp === "lg") {
-      const others = layout.items.filter((i) => !current.some((c) => c.i === i.i));
-      update({ items: [...toItems(current), ...others] });
-    } else if (bp === "md") update({ md: toItems(current) });
-  };
-  /** Keyboard alternative to drag (§18): arrows move, Shift+arrows resize, Enter/Escape finish. */
-  const keyMove = (id: string, e: React.KeyboardEvent) => {
-    if (grabbed !== id) return;
-    const cols = bp === "md" ? 8 : 12;
-    const source = bp === "md" ? mdItems : layout.items;
-    const it = source.find((i) => i.i === id);
-    const spec = specs.get(id);
-    if (!it || !spec) return;
-    const n = { ...it };
-    const d = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
-    if (d) {
-      e.preventDefault();
-      if (e.shiftKey) {
-        n.w = Math.max(spec.min_size[0], Math.min(spec.max_size[0], cols - n.x, n.w + d[0]!));
-        n.h = Math.max(spec.min_size[1], Math.min(spec.max_size[1], n.h + d[1]!));
-      } else {
-        n.x = Math.max(0, Math.min(cols - n.w, n.x + d[0]!));
-        n.y = Math.max(0, n.y + d[1]!);
-      }
-      const next = source.map((i) => (i.i === id ? n : i));
-      update(bp === "md" ? { md: next } : { items: [...next, ...layout.items.filter((i) => !next.some((x) => x.i === i.i))] });
-      setAnnounce(`${spec.title}: column ${n.x + 1}, row ${n.y + 1}, ${n.w} wide, ${n.h} tall`);
-    } else if (e.key === "Enter" || e.key === "Escape" || e.key === " ") {
-      e.preventDefault();
-      setGrabbed(null);
-      setAnnounce(`${spec.title} dropped`);
-    }
-  };
-  const moveSm = (id: string, dir: -1 | 1) => {
-    const order = [...smOrder];
-    const i = order.indexOf(id);
-    const j = i + dir;
-    if (j < 0 || j >= order.length) return;
-    [order[i], order[j]] = [order[j]!, order[i]!];
-    update({ sm_order: order });
-  };
-  const finish = () => { save.mutate(layout); setEditing(false); setGrabbed(null); setAnnounce("Layout saved"); };
-  const cancel = () => { history.reset(data!.layout); setEditing(false); setGrabbed(null); };
-
-  const keyboardHandle = (id: string) => (
-    <Button variant={grabbed === id ? "primary" : "ghost"} size="icon-sm" aria-pressed={grabbed === id}
-      aria-label={grabbed === id ? `Moving ${specs.get(id)?.title}. Arrow keys move, Shift+arrows resize, Enter to drop` : `Move ${specs.get(id)?.title} with keyboard`}
-      onClick={() => { setGrabbed(grabbed === id ? null : id); setAnnounce(grabbed === id ? "Dropped" : `Picked up ${specs.get(id)?.title}. Use arrow keys.`); }}
-      onKeyDown={(e) => keyMove(id, e)}>
-      <Move />
-    </Button>
-  );
-
-  const toolbar = (
-    <div className="mb-4 flex flex-wrap items-center gap-2">
-      {!editing ? (
-        <>
-          <Button variant="secondary" size="sm" onClick={() => setEditing(true)}><Pencil /> Edit layout</Button>
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild><Button variant="ghost" size="sm"><LayoutTemplate /> Presets</Button></DropdownMenuTrigger>
-            <DropdownMenuContent>
-              <DropdownMenuLabel>Apply a preset</DropdownMenuLabel>
-              {(presets.data ?? []).map((p) => (
-                <DropdownMenuItem key={p.id} onSelect={() => { save.mutate(p.layout); toast.success(`Applied “${p.name}”`); }}>{p.name}{!p.builtin && " ★"}</DropdownMenuItem>
-              ))}
-              <DropdownMenuSeparator />
-              <DropdownMenuItem onSelect={() => reset.mutate()}><RotateCcw /> Reset to default</DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
-        </>
-      ) : (
-        <>
-          <Button size="sm" onClick={finish} loading={save.isPending}><Check /> Done</Button>
-          <Button variant="ghost" size="sm" onClick={cancel}><X /> Cancel</Button>
-          <span className="mx-1 h-5 w-px bg-[var(--border)]" aria-hidden />
-          <Button variant="ghost" size="icon-sm" onClick={history.undo} disabled={!history.canUndo} aria-label="Undo"><Undo2 /></Button>
-          <Button variant="ghost" size="icon-sm" onClick={history.redo} disabled={!history.canRedo} aria-label="Redo"><Redo2 /></Button>
-          <Button variant="ghost" size="sm" onClick={() => setPresetName("")}><Save /> Save as preset</Button>
-          <span className="text-xs text-[var(--muted)]">Drag to move, drag the corner to resize, or use <Move className="inline size-3" /> with the keyboard.</span>
-        </>
-      )}
-    </div>
-  );
-
+  const templates = (presets.data ?? []).filter((p) => p.builtin);
+  const card = "rounded-[var(--radius-lg)] border border-[var(--border)] p-3 text-left transition-colors hover:border-[var(--accent)] hover:bg-[var(--accent-soft)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)] disabled:cursor-default disabled:opacity-60 disabled:hover:border-[var(--border)] disabled:hover:bg-transparent";
   return (
-    <div>
-      <div className="sr-only" aria-live="assertive">{announce}</div>
-      {toolbar}
-      <div className={cn("flex gap-4", editing && "flex-col lg:flex-row")}>
-        <div className="min-w-0 flex-1">
-          {visibleItems.length === 0 ? (
-            <PicoEmpty title="Your dashboard is empty" description="Add widgets from your modules to see what matters at a glance."
-              action={!editing ? <Button size="sm" onClick={() => setEditing(true)}><Plus /> Add widgets</Button> : undefined} />
-          ) : bp === "sm" ? (
-            <ol className="grid gap-3">
-              {smOrder.map((id, idx) => {
-                const spec = specs.get(id)!;
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent wide title="Add to your dashboard" description="Pick a template to rearrange everything at once, or add single widgets.">
+        <section aria-labelledby="dash-templates" className="grid gap-2">
+          <h3 id="dash-templates" className="text-xs font-semibold uppercase tracking-wide text-[var(--muted)]">Templates</h3>
+          {presets.isLoading ? (
+            <div className="grid gap-2 sm:grid-cols-2">{[0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-16" />)}</div>
+          ) : presets.error ? (
+            <p className="text-sm text-[var(--muted)]">{errorMessage(presets.error)} <button type="button" className="underline" onClick={() => presets.refetch()}>Try again</button></p>
+          ) : (
+            <ul className="grid gap-2 sm:grid-cols-2">
+              {templates.map((p) => (
+                <li key={p.id}>
+                  <button type="button" className={cn(card, "w-full")} onClick={() => onTemplate(p)}>
+                    <span className="block text-sm font-semibold">{TEMPLATE_COPY[p.id]?.name ?? p.name}</span>
+                    <span className="block text-xs text-[var(--muted)]">{TEMPLATE_COPY[p.id]?.description ?? `${p.layout.items.length} widgets`}</span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+        <section aria-labelledby="dash-widgets" className="grid gap-2">
+          <h3 id="dash-widgets" className="text-xs font-semibold uppercase tracking-wide text-[var(--muted)]">Widgets</h3>
+          {specs.length === 0 ? (
+            <p className="text-sm text-[var(--muted)]">Your enabled modules don't offer any widgets yet. Turn on more modules in workspace settings.</p>
+          ) : (
+            <ul className="grid gap-2 sm:grid-cols-2">
+              {specs.map((s) => {
+                const on = shown.has(s.id);
                 return (
-                  <li key={id} className="h-72">
-                    <WidgetFrame ws={ws} spec={spec} Component={components.get(id)} editing={editing} size={{ w: 1, h: 4 }} onHide={() => hide(id)}
-                      keyboard={<>
-                        <Button variant="ghost" size="icon-sm" aria-label={`Move ${spec.title} up`} disabled={idx === 0} onClick={() => moveSm(id, -1)}><ArrowUp /></Button>
-                        <Button variant="ghost" size="icon-sm" aria-label={`Move ${spec.title} down`} disabled={idx === smOrder.length - 1} onClick={() => moveSm(id, 1)}><ArrowDown /></Button>
-                      </>} />
+                  <li key={s.id}>
+                    <button type="button" className={cn(card, "flex w-full items-start gap-2")} disabled={on} onClick={() => onAdd(s)}
+                      aria-label={on ? `${s.title} (already on your dashboard)` : `Add ${s.title}`}>
+                      {on ? <Check className="mt-0.5 size-4 shrink-0 text-[var(--muted)]" aria-hidden /> : <Plus className="mt-0.5 size-4 shrink-0 text-[var(--accent)]" aria-hidden />}
+                      <span className="min-w-0">
+                        <span className="block text-sm font-medium">{s.title}{on && <span className="font-normal text-[var(--muted)]"> · on your dashboard</span>}</span>
+                        <span className="block text-xs text-[var(--muted)]">{s.description}</span>
+                      </span>
+                    </button>
                   </li>
                 );
               })}
-            </ol>
-          ) : (
-            <Grid
-              className={cn("dash-grid", editing && "editing")}
-              layouts={{
-                lg: visibleItems.map((i) => { const s = specs.get(i.i)!; return { ...i, minW: s.min_size[0], minH: s.min_size[1], maxW: s.max_size[0], maxH: s.max_size[1] }; }),
-                md: mdItems.map((i) => { const s = specs.get(i.i)!; return { ...i, minW: Math.min(8, s.min_size[0]), minH: s.min_size[1], maxW: 8, maxH: s.max_size[1] }; }),
-              }}
-              breakpoints={{ lg: 1024, md: 0 }}
-              cols={{ lg: 12, md: 8 }}
-              rowHeight={ROW_HEIGHT}
-              margin={[16, 16]}
-              containerPadding={[0, 0]}
-              isDraggable={editing}
-              isResizable={editing}
-              draggableHandle=".drag-handle"
-              onLayoutChange={onLayoutChange}
-              useCSSTransforms={!reduced}
-              measureBeforeMount
-            >
-              {visibleItems.map((it) => (
-                <div key={it.i}>
-                  <WidgetFrame ws={ws} spec={specs.get(it.i)!} Component={components.get(it.i)} editing={editing} size={{ w: it.w, h: it.h }}
-                    onHide={() => hide(it.i)} keyboard={keyboardHandle(it.i)} />
-                </div>
-              ))}
-            </Grid>
+            </ul>
           )}
-        </div>
+        </section>
+      </DialogContent>
+    </Dialog>
+  );
+}
 
-        <AnimatePresence>
-          {editing && (
-            <motion.aside initial={reduced ? { opacity: 0 } : { opacity: 0, x: 24 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: reduced ? 0 : 24 }}
-              className="w-full shrink-0 lg:w-72" aria-label="Widgets drawer">
-              <Card className="p-3">
-                <h2 className="mb-2 text-sm font-semibold">Widgets</h2>
-                {drawer.length === 0 ? <p className="text-sm text-[var(--muted)]">All widgets are on your dashboard.</p> : (
-                  <ul className="grid gap-2">
-                    {drawer.map((s) => (
-                      <li key={s.id}>
-                        <button onClick={() => show(s)} className="flex w-full items-start gap-2 rounded-md border border-dashed border-[var(--border-strong)] p-2 text-left hover:border-[var(--accent)] hover:bg-[var(--accent-soft)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)]">
-                          <Plus className="mt-0.5 size-4 text-[var(--accent)]" aria-hidden />
-                          <span><span className="block text-sm font-medium">{s.title}</span><span className="block text-xs text-[var(--muted)]">{s.description}</span></span>
-                        </button>
-                      </li>
-                    ))}
-                  </ul>
-                )}
-              </Card>
-            </motion.aside>
-          )}
-        </AnimatePresence>
+export function Dashboard({ workspace: ws }: { workspace: WorkspaceInfo }) {
+  const qc = useQueryClient();
+  const key = React.useMemo(() => ["workspace", ws.id, "dashboard", "layout"] as const, [ws.id]);
+  const query = useQuery({
+    queryKey: key,
+    queryFn: async () => (await request<LayoutResponse>("GET", `/workspaces/${ws.id}/dashboard/layout`)).data,
+    // Our own edits are the freshest copy; other tabs are caught by the revision check (412).
+    staleTime: Infinity,
+  });
+  const { specs, components } = useWidgetCatalogue(ws);
+  const { persist, flush, discard } = useLayoutAutosave(ws.id, key);
+  const [editing, setEditing] = React.useState(false);
+  const [gallery, setGallery] = React.useState(false);
+  const [confirmReset, setConfirmReset] = React.useState(false);
+  const [resetting, setResetting] = React.useState(false);
+  const [msg, announce] = useAnnouncer();
+  const bp = useBreakpoint();
+  const reduced = useReducedMotion();
+
+  const migratedFrom = query.data?.migrated_from;
+  React.useEffect(() => { if (migratedFrom) toast.info("Your dashboard layout was upgraded to the latest format."); }, [migratedFrom]);
+
+  if (query.error && !query.data) return <ErrorState error={query.error} retry={() => query.refetch()} />;
+  if (!query.data || !bp) {
+    return (
+      <div className="grid gap-4 md:grid-cols-2" aria-busy="true" aria-label="Loading dashboard">
+        <Skeleton className="h-28 md:col-span-2" />
+        <Skeleton className="h-64" />
+        <Skeleton className="h-64" />
+      </div>
+    );
+  }
+
+  const { layout, is_default: isDefault } = query.data;
+  const visible = visibleIds(layout, (id) => specs.has(id));
+  const shown = new Set(visible);
+  const byId = new Map(layout.items.map((i) => [i.i, i]));
+  const order = phoneOrder(layout, visible);
+
+  // A saved tablet arrangement may predate a widget; derive positions for any it doesn't mention.
+  const savedMd = (layout.md ?? []).filter((i) => shown.has(i.i));
+  const tabletItems = [...savedMd, ...deriveMd(layout.items).filter((i) => shown.has(i.i) && !savedMd.some((m) => m.i === i.i))];
+  const gridLayouts = {
+    lg: visible.map((id) => {
+      const it = byId.get(id)!; const s = specs.get(id)!;
+      return { ...it, minW: s.min_size[0], minH: s.min_size[1], maxW: s.max_size[0], maxH: s.max_size[1] };
+    }),
+    md: tabletItems.map((it) => {
+      const s = specs.get(it.i)!;
+      return { ...it, minW: Math.min(TABLET_COLS, s.min_size[0]), minH: s.min_size[1], maxW: TABLET_COLS, maxH: s.max_size[1] };
+    }),
+  };
+
+  const add = (spec: Spec) => {
+    persist(addWidget(layout, spec), true);
+    setGallery(false);
+    announce(`${spec.title} added to the bottom of your dashboard.`);
+    toast.success(`${spec.title} added`);
+  };
+  const remove = (spec: WidgetSpec) => {
+    persist(removeWidget(layout, spec.id), true);
+    announce(`${spec.title} removed. Add it back any time from Add widget.`);
+  };
+  const applyTemplate = (p: Preset) => {
+    const before = layout;
+    persist(p.layout, true);
+    setGallery(false);
+    const name = TEMPLATE_COPY[p.id]?.name ?? p.name;
+    announce(`${name} template applied.`);
+    toast.success(`Applied the ${name} template`, { action: { label: "Undo", onClick: () => persist(before, true) } });
+  };
+  const move = (spec: WidgetSpec, dir: -1 | 1) => {
+    persist(moveInStack(layout, order, spec.id, dir), true);
+    const at = order.indexOf(spec.id) + dir + 1;
+    announce(`${spec.title} moved to position ${at} of ${order.length}.`);
+  };
+  const onLayoutChange = (current: Layout[]) => {
+    if (!editing || bp === "sm") return;
+    const before = new Map(gridLayouts[bp].map((i) => [i.i, i]));
+    const moved = current.some((c) => {
+      const b = before.get(c.i);
+      return !b || b.x !== c.x || b.y !== c.y || b.w !== c.w || b.h !== c.h;
+    });
+    if (moved) persist(applyGrid(layout, bp, current));
+  };
+  const done = () => { flush(); setEditing(false); setGallery(false); announce("Customizing finished. Your dashboard is saved."); };
+  const reset = async () => {
+    setResetting(true);
+    try {
+      await discard();
+      await api.del(`/workspaces/${ws.id}/dashboard/layout`);
+      await qc.invalidateQueries({ queryKey: key });
+      setConfirmReset(false);
+      announce("Dashboard reset to the default layout.");
+      toast.success("Dashboard reset");
+    } catch (e) {
+      toast.error(`Couldn't reset your dashboard. ${errorMessage(e)}`);
+    } finally {
+      setResetting(false);
+    }
+  };
+
+  return (
+    <div>
+      <LiveRegion message={msg} />
+      <div className="mb-4 flex flex-wrap items-center justify-end gap-2">
+        {editing ? (
+          <>
+            <p className="mr-auto text-xs text-[var(--muted)]">
+              {bp === "sm" ? "Use the arrows to reorder. Changes save automatically." : "Drag widgets by their title, resize from the corner. Changes save automatically."}
+            </p>
+            <Button size="sm" variant="secondary" onClick={() => setGallery(true)}><Plus /> Add widget</Button>
+            {!isDefault && <Button size="sm" variant="ghost" onClick={() => setConfirmReset(true)}><RotateCcw /> Reset</Button>}
+            <Button size="sm" onClick={done}><Check /> Done</Button>
+          </>
+        ) : (
+          <Button size="sm" variant="ghost" onClick={() => { setEditing(true); announce("Customizing your dashboard."); }}><LayoutGrid /> Customize</Button>
+        )}
       </div>
 
-      <Dialog open={presetName !== null} onOpenChange={(o) => !o && setPresetName(null)}>
-        <DialogContent title="Save as preset" description="Reuse this arrangement later from the Presets menu.">
-          <form onSubmit={(e) => { e.preventDefault(); if (presetName?.trim()) savePreset.mutate(presetName.trim()); }} className="grid gap-4">
-            <label htmlFor="preset-name" className="sr-only">Preset name</label>
-            <Input id="preset-name" autoFocus value={presetName ?? ""} onChange={(e) => setPresetName(e.target.value)} placeholder="e.g. Month-end" maxLength={60} />
-            <DialogFooter><Button type="submit" loading={savePreset.isPending}>Save preset</Button></DialogFooter>
-          </form>
+      {visible.length === 0 ? (
+        <KiriEmpty title="Your dashboard is empty" description="Add widgets from your modules to see what matters at a glance."
+          action={<Button size="sm" onClick={() => { setEditing(true); setGallery(true); }}><Plus /> Add widgets</Button>} />
+      ) : bp === "sm" ? (
+        <ol className="grid gap-3" aria-label="Dashboard widgets">
+          {order.map((id, idx) => {
+            const spec = specs.get(id)!;
+            const it = byId.get(id)!;
+            return (
+              <li key={id} style={{ height: Math.max(4, it.h) * ROW_HEIGHT + (Math.max(4, it.h) - 1) * MARGIN }}>
+                <WidgetFrame ws={ws} spec={spec} Component={components.get(id)} editing={editing} size={{ w: 1, h: Math.max(4, it.h) }} onRemove={() => remove(spec)}
+                  controls={<>
+                    <Button variant="ghost" size="icon-sm" aria-label={`Move ${spec.title} up`} disabled={idx === 0} onClick={() => move(spec, -1)}><ArrowUp /></Button>
+                    <Button variant="ghost" size="icon-sm" aria-label={`Move ${spec.title} down`} disabled={idx === order.length - 1} onClick={() => move(spec, 1)}><ArrowDown /></Button>
+                  </>} />
+              </li>
+            );
+          })}
+        </ol>
+      ) : (
+        <Grid
+          className={cn("dash-grid", editing && "editing")}
+          layouts={gridLayouts}
+          breakpoints={{ lg: 1024, md: 0 }}
+          cols={{ lg: DESKTOP_COLS, md: TABLET_COLS }}
+          rowHeight={ROW_HEIGHT}
+          margin={[MARGIN, MARGIN]}
+          containerPadding={[0, 0]}
+          isDraggable={editing}
+          isResizable={editing}
+          resizeHandles={["se"]}
+          draggableHandle=".drag-handle"
+          draggableCancel=".no-drag"
+          onLayoutChange={onLayoutChange}
+          useCSSTransforms={!reduced}
+          measureBeforeMount
+        >
+          {visible.map((id) => {
+            const it = byId.get(id)!;
+            const spec = specs.get(id)!;
+            return (
+              <div key={id}>
+                <WidgetFrame ws={ws} spec={spec} Component={components.get(id)} editing={editing}
+                  size={{ w: it.w, h: it.h }} onRemove={() => remove(spec)} />
+              </div>
+            );
+          })}
+        </Grid>
+      )}
+
+      <AddWidgetDialog ws={ws} open={gallery} onOpenChange={setGallery} specs={[...specs.values()]} shown={shown}
+        onAdd={add} onTemplate={applyTemplate} />
+
+      <Dialog open={confirmReset} onOpenChange={(o) => !resetting && setConfirmReset(o)}>
+        <DialogContent title="Reset your dashboard?" description="It goes back to the default arrangement for this workspace. Only your own view changes.">
+          <DialogFooter>
+            <Button variant="ghost" onClick={() => setConfirmReset(false)} disabled={resetting}>Cancel</Button>
+            <Button onClick={() => void reset()} loading={resetting}>Reset</Button>
+          </DialogFooter>
         </DialogContent>
       </Dialog>
     </div>

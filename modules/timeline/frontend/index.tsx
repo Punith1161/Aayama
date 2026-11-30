@@ -5,7 +5,7 @@ import { useInfiniteQuery } from "@tanstack/react-query";
 import { formatDistanceToNow } from "date-fns";
 import { Avatar, Button, Card } from "@aayama/ui";
 import {
-  ActivityFeed, ErrorState, Icon, LoadingRows, PageHeader, PicoEmpty, api, defineModule,
+  ActivityFeed, ErrorState, Icon, LoadingRows, PageHeader, KiriEmpty, api, defineModule,
   type ModulePageProps, type WidgetProps,
 } from "@aayama/sdk";
 
@@ -23,7 +23,7 @@ function ActivityPage({ workspace: ws }: ModulePageProps) {
     <>
       <PageHeader title="Activity" icon="activity" description="Everything that changed in this workspace, newest first." />
       {q.isLoading ? <LoadingRows rows={8} /> : q.error ? <ErrorState error={q.error} retry={q.refetch} /> : items.length === 0 ? (
-        <PicoEmpty title="Nothing has happened yet" description="Activity appears here as you and your team create and complete things." icon="activity" />
+        <KiriEmpty title="Nothing has happened yet" description="Activity appears here as you and your team create and complete things." icon="activity" />
       ) : (
         <Card>
           <ol className="divide-y divide-[var(--border)]">

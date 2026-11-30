@@ -7,7 +7,7 @@ import { formatDistanceToNow } from "date-fns";
 import { Plus, Search, Star } from "lucide-react";
 import { Badge, Button, Card, Input, cn } from "@aayama/ui";
 import {
-  ApiError, ErrorState, LoadingRows, PageHeader, PicoEmpty, toast, usePermission, type ModulePageProps, type WorkspaceInfo,
+  ApiError, ErrorState, LoadingRows, PageHeader, KiriEmpty, toast, usePermission, type ModulePageProps, type WorkspaceInfo,
 } from "@aayama/sdk";
 import { displayTitle, noteKeys, notesApi, type NoteFilters, type NoteSummary } from "./api";
 
@@ -63,7 +63,7 @@ export function NotesList({ ws, filters, emptyAction }: { ws: WorkspaceInfo; fil
   if (q.error) return <ErrorState error={q.error} retry={q.refetch} />;
   if (!items.length) {
     const filtered = !!(filters.q || filters.tag || filters.favourites);
-    return <PicoEmpty icon="notebook" title={filtered ? "No notes match" : "No notes yet"}
+    return <KiriEmpty icon="notebook" title={filtered ? "No notes match" : "No notes yet"}
       description={filtered ? "Try different words or clear the filters." : "Capture ideas, meeting notes and plans. Type “note: …” in the command palette (Ctrl K) to jot one down fast."}
       action={filtered ? undefined : emptyAction} />;
   }

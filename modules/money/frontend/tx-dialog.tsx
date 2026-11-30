@@ -3,7 +3,7 @@ import * as React from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Button, Dialog, DialogContent, DialogFooter, Field, Input, NativeSelect } from "@aayama/ui";
 import { ApiError, formatMoney, newIdempotencyKey, parseMoney, toast, type WorkspaceInfo } from "@aayama/sdk";
-import { keys, localToday, moneyApi, useMoneyMeta, type Kind, type Transaction } from "./api";
+import { PAYMENT_METHODS, keys, localToday, moneyApi, useMoneyMeta, type Kind, type PaymentMethod, type Transaction } from "./api";
 
 /** Money input: the user types "1,234.50"; we keep integer minor units (parseMoney), never floats. */
 export function MoneyInput({ id, value, onChange, currency, ...rest }: {
@@ -37,6 +37,7 @@ export function TransactionDialog({ ws, open, onOpenChange, tx, etag }: {
     to_account_id: tx?.to_account_id ?? "",
     occurred_on: tx?.occurred_on ?? meta.data?.today ?? localToday(),
     note: tx?.note ?? "",
+    payment_method: (tx?.payment_method ?? "other") as PaymentMethod,
   }), [tx, meta.data?.today]);
   const [form, setForm] = React.useState(blank);
   const [idem, setIdem] = React.useState(newIdempotencyKey);
@@ -51,6 +52,7 @@ export function TransactionDialog({ ws, open, onOpenChange, tx, etag }: {
         account_id: form.account_id || null, to_account_id: form.kind === "transfer" ? form.to_account_id || null : null,
         occurred_on: form.occurred_on, note: form.note.trim(),
       };
+      if (form.kind !== "transfer") body.payment_method = form.payment_method;
       if (tx) return (await moneyApi.update(ws.id, tx.id, body, etag)).data;
       return moneyApi.create(ws.id, { ...body, currency }, idem);
     },
@@ -82,13 +84,20 @@ export function TransactionDialog({ ws, open, onOpenChange, tx, etag }: {
               onChange={(text) => setForm({ ...form, amount: text })} />
           </Field>
           {form.kind !== "transfer" && (
-            <Field id="tx-category" label="Category">
-              <NativeSelect value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value })}>
-                <option value="">Uncategorised</option>
-                {cats.map((c) => <option key={c.id} value={c.name}>{c.name}</option>)}
-                {form.category && !cats.some((c) => c.name === form.category) && <option value={form.category}>{form.category}</option>}
-              </NativeSelect>
-            </Field>
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <Field id="tx-category" label="Category">
+                <NativeSelect value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value })}>
+                  <option value="">Uncategorised</option>
+                  {cats.map((c) => <option key={c.id} value={c.name}>{c.name}</option>)}
+                  {form.category && !cats.some((c) => c.name === form.category) && <option value={form.category}>{form.category}</option>}
+                </NativeSelect>
+              </Field>
+              <Field id="tx-payment" label={form.kind === "income" ? "Received via" : "Paid with"}>
+                <NativeSelect value={form.payment_method} onChange={(e) => setForm({ ...form, payment_method: e.target.value as PaymentMethod })}>
+                  {PAYMENT_METHODS.map((p) => <option key={p.value} value={p.value}>{p.label}</option>)}
+                </NativeSelect>
+              </Field>
+            </div>
           )}
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <Field id="tx-account" label={form.kind === "transfer" ? "From account" : "Account"}>

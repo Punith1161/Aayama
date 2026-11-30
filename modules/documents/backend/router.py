@@ -8,6 +8,7 @@ from fastapi import APIRouter, Depends, Query, Request, Response
 from aayama_api.sdk import ModuleContext, idempotent, module_context, set_etag
 
 from . import service
+from .onedrive_router import router as onedrive_router
 from .schemas import (
     Document,
     DocumentPage,
@@ -21,6 +22,7 @@ from .schemas import (
 )
 
 router = APIRouter()
+router.include_router(onedrive_router)   # registered first: its paths never overlap the routes below
 ctx_dep = module_context("documents")
 
 

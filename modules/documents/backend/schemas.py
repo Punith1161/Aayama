@@ -86,3 +86,74 @@ class DownloadLink(BaseModel):
 class DocumentPage(BaseModel):
     items: list[Document]
     next_cursor: str | None = None
+
+
+# --------------------------------------------------------------------------- OneDrive (project files)
+class OneDriveFolderRef(BaseModel):
+    path: str
+    web_url: str | None
+
+
+class OneDriveStatus(BaseModel):
+    connected: bool
+    account: str | None = None
+    message: str | None = None
+    folder: OneDriveFolderRef | None = None
+
+
+class DriveItem(BaseModel):
+    id: str
+    name: str
+    kind: Literal["folder", "file"]
+    size: int | None = None
+    mime_type: str | None = None
+    child_count: int | None = None
+    modified_at: datetime | None = None
+    modified_by: str | None = None
+    web_url: str | None = None
+
+
+class Crumb(BaseModel):
+    id: str
+    name: str
+
+
+class DriveListing(BaseModel):
+    folder: Crumb
+    breadcrumbs: list[Crumb]
+    items: list[DriveItem]
+    root: OneDriveFolderRef
+
+
+class DriveFolderCreate(Strict):
+    name: str = Field(min_length=1, max_length=200)
+    parent_id: str | None = Field(None, max_length=200)
+
+
+class DriveUploadRequest(Strict):
+    name: str = Field(min_length=1, max_length=255)
+    mime_type: str = Field(min_length=1, max_length=200)
+    size_bytes: int
+    parent_id: str | None = Field(None, max_length=200)
+
+
+class DriveReplaceRequest(Strict):
+    mime_type: str = Field(min_length=1, max_length=200)
+    size_bytes: int
+
+
+class DriveUploadSession(BaseModel):
+    """Pre-authenticated, single-file OneDrive upload URL. The browser PUTs byte ranges to it."""
+
+    upload_url: str
+    expires_at: datetime | None
+    chunk_size: int
+
+
+class DriveRename(Strict):
+    name: str = Field(min_length=1, max_length=255)
+
+
+class DriveLink(BaseModel):
+    url: str
+    kind: Literal["image", "embed", "download", "none"] = "download"

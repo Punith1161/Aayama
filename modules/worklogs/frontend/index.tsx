@@ -6,7 +6,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ChevronLeft, ChevronRight, Pencil, Plus, Trash2 } from "lucide-react";
 import { Avatar, Badge, Button, Card, CardContent, CardHeader, CardTitle, NativeSelect, cn } from "@aayama/ui";
 import {
-  ApiError, ErrorState, LoadingRows, PageHeader, PicoEmpty, defineModule, toast, useMe, usePermission,
+  ApiError, ErrorState, LoadingRows, PageHeader, KiriEmpty, defineModule, toast, useMe, usePermission,
   type ModulePageProps, type ProjectTabProps, type WidgetProps, type WorkspaceInfo,
 } from "@aayama/sdk";
 import { addDays, fmtMinutes, isoDate, parseIso, weekStart, wk, worklogsApi, type Worklog } from "./api";
@@ -181,7 +181,7 @@ function ProjectTime({ workspace: ws, project }: ProjectTabProps) {
         {canLog && <Button className="ml-auto" onClick={() => setOpen(true)}><Plus /> Log time</Button>}
       </div>
       {t.members.length === 0 ? (
-        <PicoEmpty icon="timer" title="No time logged on this project yet"
+        <KiriEmpty icon="timer" title="No time logged on this project yet"
           description={canLog ? "Log time against the project or one of its tasks." : "Time logged by the team will show here."}
           action={canLog ? <Button onClick={() => setOpen(true)}><Plus /> Log time</Button> : undefined} />
       ) : (

@@ -8,7 +8,7 @@ import {
   Badge, Button, Card, Dialog, DialogContent, DialogFooter, Field, Input, Textarea,
 } from "@aayama/ui";
 import {
-  ApiError, ErrorState, LoadingRows, OwnerAvatar, PageHeader, PicoEmpty, formatMoney, newIdempotencyKey, parseMoney,
+  ApiError, ErrorState, LoadingRows, OwnerAvatar, PageHeader, KiriEmpty, formatMoney, newIdempotencyKey, parseMoney,
   toast, useMe, usePermission, type ModulePageProps, type WorkspaceInfo,
 } from "@aayama/sdk";
 import { STATUS_LABEL, STATUS_TONE, claimKeys, claimsApi, uploadReceipt, type Claim, type Scope } from "./api";
@@ -63,7 +63,7 @@ function ClaimList({ ws, scope, onNew }: { ws: WorkspaceInfo; scope: Scope; onNe
       approvals: { title: "Nothing waiting for you", description: "Claims you can approve show up here once they're submitted." },
       payable: { title: "Nothing to pay", description: "Approved claims appear here, ready to be paid." },
     }[scope];
-    return <PicoEmpty icon="banknote" {...empty} action={scope === "mine" && onNew ? <Button onClick={onNew}><Plus /> New claim</Button> : undefined} />;
+    return <KiriEmpty icon="banknote" {...empty} action={scope === "mine" && onNew ? <Button onClick={onNew}><Plus /> New claim</Button> : undefined} />;
   }
   return (
     <Card>

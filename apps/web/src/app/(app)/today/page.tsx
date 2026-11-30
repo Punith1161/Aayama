@@ -4,7 +4,7 @@ import Link from "next/link";
 import { format } from "date-fns";
 import { Card, CardContent, CardHeader, CardTitle } from "@aayama/ui";
 import { AppShell } from "@/components/shell/app-shell";
-import { PageHeader, PicoEmpty } from "@/sdk/components";
+import { PageHeader, KiriEmpty } from "@/sdk/components";
 import { useMe } from "@/sdk/hooks";
 import type { WorkspaceInfo } from "@/sdk/types";
 import { useEnabledFrontendModules } from "@/lib/modules";
@@ -36,7 +36,7 @@ export default function TodayPage() {
     <AppShell workspace={null}>
       <PageHeader title={`${greeting}, ${me?.user.display_name.split(" ")[0] ?? ""}`} description={format(new Date(), "EEEE, d MMMM")} icon="sparkles" />
       {active.length === 0 ? (
-        <PicoEmpty title="No workspaces yet" description="Create your first workspace to start planning your day." action={<Link className="underline" href="/onboarding">Create a workspace</Link>} />
+        <KiriEmpty title="No workspaces yet" description="Create your first workspace to start planning your day." action={<Link className="underline" href="/onboarding">Create a workspace</Link>} />
       ) : (
         <div className="grid gap-4 lg:grid-cols-2">{active.map((w) => <WorkspaceToday key={w.id} ws={w} />)}</div>
       )}

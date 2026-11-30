@@ -39,7 +39,7 @@ outside the Next.js app directory.
    another module; `@aayama/ui` may not import app, sdk or modules. The SDK exports API client
    (`api`, `ApiError`, `newIdempotencyKey`, money helpers), hooks (`useMe`, `useWorkspace`,
    `usePermission(s)`, `qk`, …), shared components (§9.4: `EntityPicker`, `LinkedItemsPanel`,
-   `ActivityFeed`, `CommentThread`, `OwnerAvatar`, `MemberStack`, `RoleChip`, `PicoEmpty`, …), `useUi`
+   `ActivityFeed`, `CommentThread`, `OwnerAvatar`, `MemberStack`, `RoleChip`, `KiriEmpty`, …), `useUi`
    and `toast`.
 7. **Workspace context from the URL.** `useWorkspace()` reads `wsSlug` from route params and finds it in
    `/me`; no global current-workspace state.

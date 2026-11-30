@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import uuid
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 from typing import Any
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
@@ -31,8 +31,12 @@ from .schemas import (
     Category,
     CategoryCreate,
     CategorySpend,
+    ExpenseSnapshot,
+    ExpenseStats,
     Export,
     Meta,
+    MonthOverMonth,
+    MonthSpend,
     Summary,
     Totals,
     Transaction,
@@ -66,13 +70,15 @@ async def record(conn: AsyncConnection, *, workspace_id: uuid.UUID, actor_id: uu
                  amount_minor: int, currency: str, category: str, occurred_on: date, note: str,
                  source_ref: str | None = None, project_id: uuid.UUID | None = None,
                  account_id: uuid.UUID | None = None, to_account_id: uuid.UUID | None = None,
-                 trace_id: str | None = None) -> tuple[uuid.UUID, bool]:
+                 trace_id: str | None = None, payment_method: str = "other") -> tuple[uuid.UUID, bool]:
     """Insert a transaction, publish transaction.recorded@1 and check the budget. Idempotent on
     `source_ref`: a repeat returns (existing_id, False) and has no side effects."""
     if kind not in domain.KINDS:
         raise ValidationFailed(f"kind must be one of {', '.join(domain.KINDS)}")
     if isinstance(amount_minor, bool) or not isinstance(amount_minor, int) or amount_minor <= 0:
         raise ValidationFailed("amount_minor must be a positive integer (minor units)")
+    if payment_method not in domain.PAYMENT_METHODS:
+        raise ValidationFailed(f"payment_method must be one of {', '.join(domain.PAYMENT_METHODS)}")
     try:
         currency = domain.normalise_currency(currency)
     except ValueError as exc:
@@ -83,6 +89,7 @@ async def record(conn: AsyncConnection, *, workspace_id: uuid.UUID, actor_id: uu
         conn, workspace_id=workspace_id, project_id=project_id, kind=kind, amount_minor=amount_minor,
         currency=currency, category=category.strip(), account_id=account_id, to_account_id=to_account_id,
         occurred_on=occurred_on, note=note.strip(), source_ref=source_ref, created_by=actor_id,
+        payment_method=payment_method,
     )
     if new_id is None:
         assert source_ref is not None
@@ -94,6 +101,7 @@ async def record(conn: AsyncConnection, *, workspace_id: uuid.UUID, actor_id: uu
         "transaction_id": str(tx_id), "title": domain.describe(kind, category, note), "amount_minor": amount_minor,
         "currency": currency, "kind": kind, "category": category, "occurred_on": occurred_on.isoformat(),
         "project_id": str(project_id) if project_id else None, "source_ref": source_ref, "path": tx_path(tx_id),
+        "payment_method": payment_method,
     }, workspace_id=workspace_id, actor_id=actor_id, trace_id=trace_id)
     if kind == "expense":
         await check_budget(conn, workspace_id, actor_id, category, occurred_on, currency, trace_id)
@@ -128,14 +136,30 @@ async def meta(ctx: ModuleContext) -> Meta:
 
 
 # ------------------------------------------------------------------ transactions
+def _date_range(month_start: date | None, month_end: date | None, date_from: date | None,
+                date_to: date | None) -> tuple[date | None, date | None]:
+    """Intersect an optional month with an optional inclusive [from, to] range → half-open [start, end)."""
+    if date_from and date_to and date_from > date_to:
+        raise ValidationFailed("from must be on or before to")
+    start, end = month_start, month_end
+    if date_from:
+        start = max(start, date_from) if start else date_from
+    if date_to:
+        upto = date_to + timedelta(days=1)
+        end = min(end, upto) if end else upto
+    return start, end
+
+
 async def list_transactions(ctx: ModuleContext, *, month: str | None, category: str | None, kind: str | None,
                             project_id: uuid.UUID | None, q: str | None, limit: int | None,
-                            cursor: str | None) -> TransactionPage:
+                            cursor: str | None, date_from: date | None = None, date_to: date | None = None,
+                            payment_method: str | None = None) -> TransactionPage:
     await ctx.ensure("money.read", project_id=project_id)
-    start = end = None
+    m0 = m1 = None
     if month:
-        start = _month(month, today_in(ctx.workspace.timezone))
-        end = domain.next_month(start)
+        m0 = _month(month, today_in(ctx.workspace.timezone))
+        m1 = domain.next_month(m0)
+    start, end = _date_range(m0, m1, date_from, date_to)
     n = clamp_limit(limit, default=50, maximum=200)
     raw = decode_cursor(cursor)
     try:
@@ -143,7 +167,7 @@ async def list_transactions(ctx: ModuleContext, *, month: str | None, category: 
     except (ValueError, IndexError) as exc:
         raise ValidationFailed("Invalid cursor") from exc
     filters: dict[str, Any] = {"start": start, "end": end, "category": category, "kind": kind,
-                               "project_id": project_id, "q": q}
+                               "project_id": project_id, "q": q, "payment_method": payment_method}
     rows = await repository.list_transactions(ctx.conn, workspace_id=ctx.workspace.id, viewer_id=ctx.actor.id,
                                               before=before, limit=n + 1, **filters)
     items = [Transaction.model_validate(r) for r in rows[:n]]
@@ -198,6 +222,7 @@ async def create_transaction(ctx: ModuleContext, body: TransactionCreate) -> Tra
         amount_minor=body.amount_minor, currency=currency, category=body.category,
         occurred_on=body.occurred_on or today_in(ctx.workspace.timezone), note=body.note, project_id=body.project_id,
         account_id=body.account_id, to_account_id=body.to_account_id, trace_id=ctx.trace_id,
+        payment_method=body.payment_method,
     )
     return await get_transaction(ctx, tx_id)
 
@@ -210,7 +235,7 @@ async def update_transaction(ctx: ModuleContext, tx_id: uuid.UUID, body: Transac
     row = await _load(ctx, tx_id)
     await ctx.ensure("money.update", project_id=row["project_id"])
     changes = body.model_dump(exclude_unset=True)
-    for required in ("kind", "amount_minor", "currency", "occurred_on"):
+    for required in ("kind", "amount_minor", "currency", "occurred_on", "payment_method"):
         if required in changes and changes[required] is None:
             raise ValidationFailed(f"{required} cannot be empty")
     if "category" in changes:
@@ -368,6 +393,72 @@ async def export_month(ctx: ModuleContext, month: str | None) -> Export:
     for r in rows:
         r["currency"] = r["currency"].strip()
     return Export(filename=f"money-{start:%Y-%m}.csv", content=domain.to_csv(rows))
+
+
+# ------------------------------------------------------------------ expense tracker
+async def expense_stats(ctx: ModuleContext, *, date_from: date | None, date_to: date | None,
+                        category: str | None, payment_method: str | None, months: int = 6) -> ExpenseStats:
+    """Spending analytics in the workspace currency over an inclusive date range (default: this month to today)."""
+    await ctx.ensure("money.read")
+    today = today_in(ctx.workspace.timezone)
+    start = date_from or domain.month_start(date_to or today)
+    last = date_to or (today if start <= today else domain.next_month(start) - timedelta(days=1))
+    if start > last:
+        raise ValidationFailed("from must be on or before to")
+    if domain.days_between(start, last) > domain.STATS_MAX_DAYS:
+        raise ValidationFailed(f"The range can span at most {domain.STATS_MAX_DAYS} days")
+    cur = ctx.workspace.currency
+    ws, viewer = ctx.workspace.id, ctx.actor.id
+    flt: dict[str, Any] = {"category": category or None, "payment_method": payment_method or None}
+    end = last + timedelta(days=1)
+
+    agg = domain.aggregate_expenses(
+        await repository.expense_breakdown(ctx.conn, ws, viewer, start, end, cur, **flt), start, last)
+    colors = {c["name"]: c["color"] for c in await repository.list_categories(ctx.conn, ws, viewer)
+              if c["kind"] == "expense"}
+    for c in agg["by_category"]:
+        c["color"] = colors.get(c["category"])
+
+    # Trend: `months` calendar months ending with the month of `last`, plus one before it for the first change.
+    anchor = domain.month_start(last)
+    n = max(6, min(months, 12))
+    trend_start = domain.months_back(anchor, n)
+    by_month = {r["month"]: r for r in await repository.expense_by_month(
+        ctx.conn, ws, viewer, trend_start, domain.next_month(anchor), cur, **flt)}
+    trend: list[MonthSpend] = []
+    m, prev = trend_start, 0
+    while m <= anchor:
+        r = by_month.get(m)
+        amt, cnt = (int(r["amount_minor"]), int(r["count"])) if r else (0, 0)
+        if m > trend_start:
+            trend.append(MonthSpend(month=m, amount_minor=amt, count=cnt,
+                                    change_percent=domain.change_percent(amt, prev)))
+        m, prev = domain.next_month(m), amt
+    cur_pt, prev_pt = trend[-1], trend[-2]
+    mom = MonthOverMonth(month=cur_pt.month, amount_minor=cur_pt.amount_minor, previous_month=prev_pt.month,
+                         previous_amount_minor=prev_pt.amount_minor,
+                         change_minor=cur_pt.amount_minor - prev_pt.amount_minor,
+                         change_percent=domain.change_percent(cur_pt.amount_minor, prev_pt.amount_minor))
+
+    # Snapshot relative to today: today, this week, this month, and last month for comparison.
+    this_month = domain.month_start(today)
+    last_month = domain.months_back(this_month, 1)
+    week0 = domain.week_start(today)
+    snap_from = min(last_month, week0)
+    daily = await repository.expense_by_day(ctx.conn, ws, viewer, snap_from, today + timedelta(days=1), cur, **flt)
+    month_days = today.day
+    prev_to_date_end = min(last_month + timedelta(days=month_days), this_month)
+    month_minor = sum(v for d, v in daily.items() if d >= this_month)
+    prev_to_date = sum(v for d, v in daily.items() if last_month <= d < prev_to_date_end)
+    snapshot = ExpenseSnapshot(
+        today_minor=daily.get(today, 0), week_minor=sum(v for d, v in daily.items() if d >= week0),
+        month_minor=month_minor, month_days=month_days, avg_per_day_minor=month_minor // month_days,
+        previous_month_minor=sum(v for d, v in daily.items() if last_month <= d < this_month),
+        previous_month_to_date_minor=prev_to_date, change_percent=domain.change_percent(month_minor, prev_to_date),
+    )
+    others = await repository.expense_other_currency_count(ctx.conn, ws, viewer, start, end, cur, **flt)
+    return ExpenseStats(currency=cur, date_from=start, date_to=last, today=today, trend=trend,
+                        month_over_month=mom, snapshot=snapshot, other_currency_count=others, **agg)
 
 
 # ------------------------------------------------------------------ linkables, search, lifecycle

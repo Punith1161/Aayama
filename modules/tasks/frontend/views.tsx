@@ -4,7 +4,7 @@ import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tansta
 import { KanbanSquare, List, Plus } from "lucide-react";
 import { Button, Card, Checkbox, Dialog, DialogContent, DialogFooter, Field, Input, NativeSelect, Textarea, cn } from "@aayama/ui";
 import {
-  ApiError, ErrorState, LoadingRows, PicoEmpty, newIdempotencyKey, toast, usePermission, usePermissions,
+  ApiError, ErrorState, LoadingRows, KiriEmpty, newIdempotencyKey, toast, usePermission, usePermissions,
   type WorkspaceInfo,
 } from "@aayama/sdk";
 import { Board } from "./board";
@@ -188,7 +188,7 @@ export function TasksView({ ws, projectId, showProject }: { ws: WorkspaceInfo; p
     <>
       <Toolbar ws={ws} projectId={projectId} view={view} onNew={() => setOpen(true)} canCreate={canCreate} />
       {q.isLoading ? <LoadingRows rows={6} /> : q.error ? <ErrorState error={q.error} retry={() => q.refetch()} /> : items.length === 0 && (filtered || view === "list") ? (
-        <PicoEmpty title={filtered ? "No tasks match these filters" : "No tasks yet"} icon="check-square"
+        <KiriEmpty title={filtered ? "No tasks match these filters" : "No tasks yet"} icon="check-square"
           description={filtered ? "Try clearing a filter." : canCreate ? "Capture the first thing that needs doing." : "Tasks will appear here when someone adds them."}
           action={!filtered && canCreate ? <Button onClick={() => setOpen(true)}><Plus /> New task</Button> : undefined} />
       ) : view === "board" ? (

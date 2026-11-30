@@ -44,7 +44,7 @@ test.describe("accessibility", () => {
       const slug = process.env.E2E_WORKSPACE_SLUG ?? (await onboard(page, { template: "Personal", name: unique("A11y Home") })).slug;
       await page.goto(`/w/${slug}`);
       await dismissTour(page);
-      await expect(page.getByRole("button", { name: /Edit layout|Add widgets/ })).toBeVisible();
+      await expect(page.getByRole("button", { name: "Customize" })).toBeVisible();
       await audit(page);
     });
   });

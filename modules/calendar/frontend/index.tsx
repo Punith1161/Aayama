@@ -6,7 +6,7 @@ import { addDays, startOfDay } from "date-fns";
 import { Plus } from "lucide-react";
 import { Button } from "@aayama/ui";
 import {
-  ErrorState, LoadingRows, PicoEmpty, defineModule, usePermission,
+  ErrorState, LoadingRows, KiriEmpty, defineModule, usePermission,
   type ProjectTabProps, type QuickCaptureProvider, type WidgetProps, type WorkspaceInfo,
 } from "@aayama/sdk";
 import { calendarApi } from "./api";
@@ -73,7 +73,7 @@ function ProjectCalendar({ workspace: ws, project }: ProjectTabProps) {
       </div>
       {isLoading ? <LoadingRows rows={4} /> : error ? <ErrorState error={error} retry={refetch} /> : (
         <AgendaList anchor={start} days={90} events={data ?? []} onOpen={setOpenId} empty={
-          <PicoEmpty icon="calendar" title="No upcoming events for this project"
+          <KiriEmpty icon="calendar" title="No upcoming events for this project"
             description={canCreate ? "Schedule a kickoff, a review or a deadline. Only project members will see it." : "Project events will show up here."}
             action={canCreate ? <Button onClick={() => setCreating(true)}><Plus /> New event</Button> : undefined} />
         } />

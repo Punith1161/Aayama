@@ -78,7 +78,7 @@ Found while writing these docs; none were fixed here (docs-only branch).
 2. **Join-code approval default (spec open question 2).** Should `requires_approval` be on by default for
    organisations? Today it defaults to **off** (the code created with a new organisation joins
    immediately as `member`).
-3. **Mascot (spec open question 3).** Confirm Pico (original rabbit) as the mascot. It is implemented and
+3. **Mascot (spec open question 3).** Mascot is Kiri, an original kingfisher (replaced the earlier rabbit, Pico). It is implemented and
    can be switched off per user.
 4. **RPO 15 min / RTO 1 h** — confirm, and confirm buying Supabase PITR (runbook-restore.md).
 5. **Storage buckets** — `documents` and `receipts` private buckets are assumed; Storage is not covered

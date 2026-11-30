@@ -6,16 +6,18 @@ import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tansta
 import { ChevronLeft, ChevronRight, Download, Pencil, Plus, Trash2 } from "lucide-react";
 import { Badge, Button, Card, Input, NativeSelect } from "@aayama/ui";
 import {
-  ErrorState, LoadingRows, PageHeader, PicoEmpty, formatMoney, toast, usePermission,
+  ErrorState, LoadingRows, PageHeader, KiriEmpty, formatMoney, toast, usePermission,
   type ModulePageProps, type WorkspaceInfo,
 } from "@aayama/sdk";
-import { keys, monthLabel, monthOf, moneyApi, shiftMonth, useMoneyMeta, type Transaction, type TxFilters } from "./api";
+import { keys, monthLabel, monthOf, moneyApi, paymentLabel, shiftMonth, useMoneyMeta, type Transaction, type TxFilters } from "./api";
 import { TransactionDialog } from "./tx-dialog";
 import { BudgetsView } from "./budgets";
 import { InsightsView } from "./insights";
+import { ExpensesView } from "./expenses";
 
 const TABS = [
   { key: "", label: "Transactions" },
+  { key: "expenses", label: "Expenses" },
   { key: "budgets", label: "Budgets" },
   { key: "insights", label: "Insights" },
 ] as const;
@@ -40,18 +42,19 @@ export function MoneyPage({ workspace: ws, segments, searchParams }: ModulePageP
   return (
     <>
       <PageHeader title="Money" icon="wallet" description="Income, spending and budgets — exact to the paisa."
-        actions={<MonthPicker month={month} onChange={(m) => router.replace(href(tab, m))} />} />
-      <nav aria-label="Money sections" className="mb-4 flex gap-1 border-b border-[var(--border)]">
+        actions={tab === "expenses" ? undefined : <MonthPicker month={month} onChange={(m) => router.replace(href(tab, m))} />} />
+      <nav aria-label="Money sections" className="mb-4 flex gap-1 overflow-x-auto border-b border-[var(--border)]">
         {TABS.map((t) => (
           <Link key={t.key} href={href(t.key)} aria-current={tab === t.key ? "page" : undefined}
-            className={`-mb-px border-b-2 px-3 py-2 text-sm ${tab === t.key ? "border-[var(--accent)] font-medium" : "border-transparent text-[var(--muted)] hover:text-[var(--fg)]"}`}>
+            className={`-mb-px shrink-0 border-b-2 px-3 py-2 text-sm ${tab === t.key ? "border-[var(--accent)] font-medium" : "border-transparent text-[var(--muted)] hover:text-[var(--fg)]"}`}>
             {t.label}
           </Link>
         ))}
       </nav>
       {meta.error ? <ErrorState error={meta.error} retry={meta.refetch} /> : !canRead && !meta.isLoading && !meta.data ? (
-        <PicoEmpty title="Not available" description="You don't have access to money in this workspace." icon="wallet" />
-      ) : tab === "budgets" ? <BudgetsView ws={ws} month={month} />
+        <KiriEmpty title="Not available" description="You don't have access to money in this workspace." icon="wallet" />
+      ) : tab === "expenses" ? <ExpensesView ws={ws} />
+        : tab === "budgets" ? <BudgetsView ws={ws} month={month} />
         : tab === "insights" ? <InsightsView ws={ws} month={month} />
         : <TransactionsView ws={ws} month={month} searchParams={searchParams} />}
     </>
@@ -135,7 +138,7 @@ function TransactionsView({ ws, month, searchParams }: { ws: WorkspaceInfo; mont
       {totals.length > 1 && <p className="mb-3 text-xs text-[var(--muted)]">Also: {totals.slice(1).map((t) => `${formatMoney(t.net_minor, t.currency)} net in ${t.currency}`).join(", ")}</p>}
 
       {q.isLoading ? <LoadingRows rows={6} /> : q.error ? <ErrorState error={q.error} retry={q.refetch} /> : items.length === 0 ? (
-        <PicoEmpty icon="wallet" title={filtered ? "Nothing matches these filters" : `No transactions in ${monthLabel(month)}`}
+        <KiriEmpty icon="wallet" title={filtered ? "Nothing matches these filters" : `No transactions in ${monthLabel(month)}`}
           description={filtered ? "Try clearing a filter." : canCreate ? "Add one here, or press ⌘K and type “₹450 lunch”." : "Transactions will appear here."}
           action={filtered ? <Button variant="secondary" onClick={() => setFilters({})}>Clear filters</Button>
             : canCreate ? <Button onClick={() => setCreating(true)}><Plus /> Add a transaction</Button> : undefined} />
@@ -190,6 +193,7 @@ function Row({ ws, t, month, canEdit, canDelete, onDelete }: { ws: WorkspaceInfo
         <div className="flex flex-wrap items-center gap-1 text-xs text-[var(--muted)]">
           {t.category && t.note && <Badge>{t.category}</Badge>}
           {t.kind === "transfer" && <Badge tone="accent">Transfer</Badge>}
+          {t.kind !== "transfer" && t.payment_method !== "other" && <Badge>{paymentLabel(t.payment_method)}</Badge>}
           {t.account_name && <span>{t.account_name}</span>}
           {t.source_ref?.startsWith("invoice:") && <Badge tone="success">From invoice</Badge>}
           {t.source_ref?.startsWith("reimbursement:") && <Badge tone="warning">Reimbursement</Badge>}

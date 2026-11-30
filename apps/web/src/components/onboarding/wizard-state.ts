@@ -3,7 +3,9 @@ import type { OrgRole } from "@/sdk/types";
 import { canManageOrg } from "@/lib/org-types";
 import { TEMPLATE_DEFAULT_NAME, type Template, type WorkspaceType } from "@/lib/module-selection";
 
-export type StepId = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8;
+/** 7 is the final "all set" step, which also creates the workspace. */
+export type StepId = 1 | 2 | 3 | 4 | 5 | 6 | 7;
+export const LAST_STEP: StepId = 7;
 
 export interface WizardOrg {
   mode: "create" | "join" | "existing";
@@ -28,13 +30,12 @@ export interface WizardData {
   orgSkipped: boolean;
   invited: number;
   workspace: { id: string; slug: string; name: string } | null;
-  layout: string | null;
   createKey: string | null;
 }
 
 export const EMPTY: WizardData = {
   template: null, name: "", nameTouched: false, modules: null, modulesTouched: false,
-  org: null, orgSkipped: false, invited: 0, workspace: null, layout: null, createKey: null,
+  org: null, orgSkipped: false, invited: 0, workspace: null, createKey: null,
 };
 
 export const STEP_TITLES: Record<StepId, string> = {
@@ -44,8 +45,7 @@ export const STEP_TITLES: Record<StepId, string> = {
   4: "Choose modules",
   5: "Organisation",
   6: "Invite people",
-  7: "Pick a starting layout",
-  8: "You're all set",
+  7: "You're all set",
 };
 
 /** Restore persisted data defensively: unknown or malformed fields fall back to defaults. */
@@ -64,7 +64,6 @@ export function restore(raw: unknown): WizardData {
     orgSkipped: !!r.orgSkipped,
     invited: typeof r.invited === "number" ? r.invited : 0,
     workspace: r.workspace && typeof r.workspace === "object" && typeof r.workspace.id === "string" ? r.workspace : null,
-    layout: typeof r.layout === "string" ? r.layout : null,
     createKey: typeof r.createKey === "string" ? r.createKey : null,
   };
 }
@@ -89,13 +88,13 @@ export function visibleSteps(d: WizardData, opts: { fixedOrg?: boolean } = {}): 
     if (!opts.fixedOrg) steps.push(5);
     if (d.org === null ? !opts.fixedOrg && !d.orgSkipped : orgUsable(d.org)) steps.push(6);
   }
-  steps.push(7, 8);
+  steps.push(LAST_STEP);
   return steps;
 }
 
 export function nextStep(current: StepId, d: WizardData, opts?: { fixedOrg?: boolean }): StepId {
   const steps = visibleSteps(d, opts);
-  return steps.find((s) => s > current) ?? 8;
+  return steps.find((s) => s > current) ?? LAST_STEP;
 }
 
 export function prevStep(current: StepId, d: WizardData, opts?: { fixedOrg?: boolean }): StepId | null {
@@ -106,11 +105,11 @@ export function prevStep(current: StepId, d: WizardData, opts?: { fixedOrg?: boo
 /** Clamp a resumed step to one that is visible and reachable with the data we have. */
 export function resumeStep(step: number, d: WizardData, opts?: { fixedOrg?: boolean }): StepId {
   const steps = visibleSteps(d, opts);
+  step = Math.min(step, LAST_STEP); // older saves used 7 = layout picker, 8 = done
   let s = (steps.includes(step as StepId) ? step : steps.find((x) => x >= step) ?? 2) as StepId;
   if (!d.template) s = 2;
   else if (s > 3 && !d.name.trim()) s = 3;
   else if (s > 4 && !(d.modules?.length)) s = 4;
-  if (s === 8 && !d.workspace) s = 7;
   return s;
 }
 

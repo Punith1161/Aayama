@@ -74,14 +74,22 @@ test.describe("core journeys", () => {
     const { ctx, page } = await asUser(browser, USER_A!);
     await page.goto(`/w/${state.personalSlug}`);
     await dismissTour(page);
-    await page.getByRole("button", { name: "Edit layout" }).click();
-    const hide = page.getByRole("button", { name: /^Hide / }).first();
-    const widget = ((await hide.getAttribute("aria-label")) ?? "").replace(/^Hide /, "");
-    await hide.click();
+    await page.getByRole("button", { name: "Customize" }).click();
+    const remove = page.getByRole("button", { name: /^Remove / }).first();
+    const widget = ((await remove.getAttribute("aria-label")) ?? "").replace(/^Remove /, "");
+    await remove.click();
     await page.getByRole("button", { name: "Done" }).click();
     await page.reload();
-    await expect(page.getByRole("button", { name: "Edit layout" })).toBeVisible();
-    await expect(page.locator(`[aria-label="${widget}"]`)).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "Customize" })).toBeVisible();
+    await expect(page.getByRole("region", { name: widget, exact: true })).toHaveCount(0);
+
+    // Add it back from the Add widget dialog; autosave keeps it across a reload.
+    await page.getByRole("button", { name: "Customize" }).click();
+    await page.getByRole("button", { name: "Add widget" }).click();
+    await page.getByRole("button", { name: `Add ${widget}`, exact: true }).click();
+    await page.getByRole("button", { name: "Done" }).click();
+    await page.reload();
+    await expect(page.getByRole("region", { name: widget, exact: true })).toHaveCount(1);
     await ctx.close();
   });
 

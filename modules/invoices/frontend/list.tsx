@@ -6,7 +6,7 @@ import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { Plus } from "lucide-react";
 import { Badge, Button, Card, NativeSelect, cn } from "@aayama/ui";
 import {
-  ErrorState, LoadingRows, PageHeader, PicoEmpty, formatMoney, usePermissions, type ModulePageProps, type WorkspaceInfo,
+  ErrorState, LoadingRows, PageHeader, KiriEmpty, formatMoney, usePermissions, type ModulePageProps, type WorkspaceInfo,
 } from "@aayama/sdk";
 import { STATUS_LABEL, STATUS_TONE, formatDate, invoiceKeys, invoicesApi, type Invoice, type InvoiceStatus } from "./api";
 
@@ -70,10 +70,10 @@ export function InvoiceList({ workspace: ws, searchParams }: ModulePageProps) {
 
   let body: React.ReactNode;
   if (caps.loading || (caps.read && q.isLoading)) body = <LoadingRows rows={6} />;
-  else if (!caps.read) body = <PicoEmpty title="You don't have access to invoices" description="Ask a workspace manager for access." icon="receipt" />;
+  else if (!caps.read) body = <KiriEmpty title="You don't have access to invoices" description="Ask a workspace manager for access." icon="receipt" />;
   else if (q.error) body = <ErrorState error={q.error} retry={q.refetch} />;
   else if (!items.length && !status) {
-    body = <PicoEmpty title="No invoices yet" icon="receipt"
+    body = <KiriEmpty title="No invoices yet" icon="receipt"
       description={caps.create ? "Create your first invoice — numbers, totals and due dates are worked out for you." : "Invoices will appear here once someone creates them."}
       action={caps.create ? <Button asChild><Link href={newHref}><Plus /> Create an invoice</Link></Button> : undefined} />;
   } else if (!items.length) {

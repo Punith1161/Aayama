@@ -2,6 +2,18 @@ import { useQuery } from "@tanstack/react-query";
 import { api, type WorkspaceInfo } from "@aayama/sdk";
 
 export type Kind = "income" | "expense" | "transfer";
+export type PaymentMethod = "cash" | "upi" | "debit_card" | "credit_card" | "net_banking" | "wallet" | "other";
+
+export const PAYMENT_METHODS: { value: PaymentMethod; label: string }[] = [
+  { value: "upi", label: "UPI" },
+  { value: "cash", label: "Cash" },
+  { value: "debit_card", label: "Debit card" },
+  { value: "credit_card", label: "Credit card" },
+  { value: "net_banking", label: "Net banking" },
+  { value: "wallet", label: "Wallet" },
+  { value: "other", label: "Other" },
+];
+export const paymentLabel = (m: string) => PAYMENT_METHODS.find((p) => p.value === m)?.label ?? m;
 
 export interface Transaction {
   id: string;
@@ -16,6 +28,7 @@ export interface Transaction {
   occurred_on: string;
   note: string;
   source_ref: string | null;
+  payment_method: PaymentMethod;
   created_at: string;
   updated_at: string;
   running_net_minor: number | null;
@@ -34,7 +47,28 @@ export interface Summary {
   today_expense_minor: number; by_category: { category: string; amount_minor: number }[];
   trend: { month: string; income_minor: number; expense_minor: number }[];
 }
-export interface TxFilters { month?: string; category?: string; kind?: string; q?: string }
+export interface TxFilters {
+  month?: string; category?: string; kind?: string; q?: string;
+  /** Inclusive ISO dates. */
+  from?: string; to?: string; payment_method?: PaymentMethod;
+}
+
+export interface ExpenseStats {
+  currency: string; date_from: string; date_to: string; today: string;
+  totals: { total_minor: number; count: number; days: number; avg_per_day_minor: number; avg_per_expense_minor: number };
+  by_day: { date: string; amount_minor: number; count: number }[];
+  by_week: { week_start: string; amount_minor: number; count: number }[];
+  by_category: { category: string; color: string | null; amount_minor: number; count: number; percent: number }[];
+  by_payment_method: { payment_method: PaymentMethod; amount_minor: number; count: number; percent: number }[];
+  trend: { month: string; amount_minor: number; count: number; change_percent: number | null }[];
+  month_over_month: { month: string; amount_minor: number; previous_month: string; previous_amount_minor: number; change_minor: number; change_percent: number | null };
+  snapshot: {
+    today_minor: number; week_minor: number; month_minor: number; month_days: number; avg_per_day_minor: number;
+    previous_month_minor: number; previous_month_to_date_minor: number; change_percent: number | null;
+  };
+  other_currency_count: number;
+}
+export interface StatsFilters { from?: string; to?: string; category?: string; payment_method?: PaymentMethod; months?: number }
 
 const base = (ws: string) => `/workspaces/${ws}/money`;
 
@@ -51,6 +85,7 @@ export const moneyApi = {
   budgets: (ws: string, month: string) => api.get<Budget[]>(`${base(ws)}/budgets`, { query: { month } }),
   putBudget: (ws: string, body: { category: string; month: string; amount_minor: number }) => api.put<Budget>(`${base(ws)}/budgets`, body),
   removeBudget: (ws: string, id: string) => api.del(`${base(ws)}/budgets/${id}`),
+  expenseStats: (ws: string, f: StatsFilters) => api.get<ExpenseStats>(`${base(ws)}/expenses/stats`, { query: { ...f } }),
   summary: (ws: string, month?: string) => api.get<Summary>(`${base(ws)}/summary`, { query: { month } }),
   exportMonth: (ws: string, month: string) => api.get<{ filename: string; content_type: string; content: string }>(`${base(ws)}/export`, { query: { month } }),
 };
@@ -61,6 +96,7 @@ export const keys = {
   txs: (ws: string, f: TxFilters | Record<string, unknown>) => ["workspace", ws, "money", "transactions", f] as const,
   budgets: (ws: string, month: string) => ["workspace", ws, "money", "budgets", month] as const,
   summary: (ws: string, month?: string) => ["workspace", ws, "money", "summary", month ?? "current"] as const,
+  expenseStats: (ws: string, f: StatsFilters) => ["workspace", ws, "money", "expense-stats", f] as const,
 };
 
 /** Last workspace currency we saw; quick-capture previews (which are synchronous) use it. */
@@ -98,4 +134,25 @@ export function monthLabel(month: string, style: "long" | "short" = "long"): str
 export function localToday(): string {
   const d = new Date();
   return `${monthOf(d)}-${String(d.getDate()).padStart(2, "0")}`;
+}
+
+/** ISO date helpers on "YYYY-MM-DD" strings (calendar dates, no timezone shifts). */
+export function parseDay(d: string): Date {
+  const [y, m, day] = d.split("-").map(Number) as [number, number, number];
+  return new Date(y, m - 1, day);
+}
+
+export function isoDay(d: Date): string {
+  return `${monthOf(d)}-${String(d.getDate()).padStart(2, "0")}`;
+}
+
+export function addDays(d: string, n: number): string {
+  const x = parseDay(d);
+  x.setDate(x.getDate() + n);
+  return isoDay(x);
+}
+
+/** Monday of the week containing `d`. */
+export function weekStartOf(d: string): string {
+  return addDays(d, -((parseDay(d).getDay() + 6) % 7));
 }

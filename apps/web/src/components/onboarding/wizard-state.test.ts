@@ -6,21 +6,21 @@ const owner = { mode: "create" as const, id: "o1", name: "Acme", slug: "acme", r
 
 describe("wizard steps", () => {
   it("personal templates skip organisation and invite steps", () => {
-    expect(visibleSteps(d({ template: "personal" }))).toEqual([2, 3, 4, 7, 8]);
+    expect(visibleSteps(d({ template: "personal" }))).toEqual([2, 3, 4, 7]);
   });
-  it("office shows organisation and invite (7 steps)", () => {
-    expect(visibleSteps(d({ template: "office" }))).toEqual([2, 3, 4, 5, 6, 7, 8]);
+  it("office shows organisation and invite (6 steps)", () => {
+    expect(visibleSteps(d({ template: "office" }))).toEqual([2, 3, 4, 5, 6, 7]);
   });
   it("hides invite when the user joined as a member", () => {
-    expect(visibleSteps(d({ template: "office", org: { ...owner, mode: "join", role: "member" } }))).toEqual([2, 3, 4, 5, 7, 8]);
+    expect(visibleSteps(d({ template: "office", org: { ...owner, mode: "join", role: "member" } }))).toEqual([2, 3, 4, 5, 7]);
   });
   it("drops the invite step when the organisation step was skipped", () => {
     const data = d({ template: "office", orgSkipped: true });
-    expect(visibleSteps(data)).toEqual([2, 3, 4, 5, 7, 8]);
+    expect(visibleSteps(data)).toEqual([2, 3, 4, 5, 7]);
     expect(prevStep(7, data)).toBe(5);
   });
   it("hides the organisation step when ?org= fixed it", () => {
-    expect(visibleSteps(d({ template: "office", org: owner }), { fixedOrg: true })).toEqual([2, 3, 4, 6, 7, 8]);
+    expect(visibleSteps(d({ template: "office", org: owner }), { fixedOrg: true })).toEqual([2, 3, 4, 6, 7]);
   });
   it("navigates over hidden steps", () => {
     const data = d({ template: "personal" });
@@ -32,8 +32,14 @@ describe("wizard steps", () => {
     expect(resumeStep(5, d({}))).toBe(2);
     expect(resumeStep(5, d({ template: "office", name: "" }))).toBe(3);
     expect(resumeStep(6, d({ template: "office", name: "Office", modules: [] }))).toBe(4);
-    expect(resumeStep(8, d({ template: "office", name: "Office", modules: ["tasks"] }))).toBe(7);
+    expect(resumeStep(7, d({ template: "office", name: "Office", modules: ["tasks"] }))).toBe(7);
     expect(resumeStep(5, d({ template: "personal", name: "Home", modules: ["tasks"] }))).toBe(7);
+  });
+  it("maps steps saved by the older 8-step wizard onto the final step", () => {
+    const ready = d({ template: "personal", name: "Home", modules: ["tasks"] });
+    expect(resumeStep(8, ready)).toBe(7);
+    expect(resumeStep(8, d({}))).toBe(2);
+    expect(restore({ template: "personal", layout: "focus" })).not.toHaveProperty("layout");
   });
   it("only uses an organisation the user can create workspaces in", () => {
     expect(workspaceType(d({ template: "office", org: owner }))).toBe("organisation");

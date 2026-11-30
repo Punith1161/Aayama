@@ -2,10 +2,10 @@ import * as React from "react";
 import { cn } from "./cn";
 
 const field =
-  "flex w-full rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--surface)] px-3 text-sm text-[var(--fg)] placeholder:text-[var(--muted)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)] focus-visible:border-transparent disabled:opacity-50 aria-[invalid=true]:border-[var(--danger)]";
+  "flex w-full rounded-[var(--radius-md)] border border-[var(--border-strong)]/70 bg-[var(--surface)] px-3 text-sm text-[var(--fg)] shadow-[var(--shadow-xs)] transition-[border-color,box-shadow] duration-150 ease-out placeholder:text-[var(--muted)] hover:border-[var(--border-strong)] focus-visible:border-[var(--accent)] focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-[var(--ring-soft)] disabled:cursor-not-allowed disabled:bg-[var(--surface-2)] disabled:opacity-60 aria-[invalid=true]:border-[var(--danger)] aria-[invalid=true]:focus-visible:ring-[color-mix(in_srgb,var(--danger)_22%,transparent)] motion-reduce:transition-none";
 
 export const Input = React.forwardRef<HTMLInputElement, React.InputHTMLAttributes<HTMLInputElement>>(
-  ({ className, ...props }, ref) => <input ref={ref} className={cn(field, "h-9", className)} {...props} />,
+  ({ className, ...props }, ref) => <input ref={ref} className={cn(field, "h-9 file:mr-3 file:border-0 file:bg-transparent file:text-sm file:font-medium", className)} {...props} />,
 );
 Input.displayName = "Input";
 
@@ -15,7 +15,7 @@ export const Textarea = React.forwardRef<HTMLTextAreaElement, React.TextareaHTML
 Textarea.displayName = "Textarea";
 
 export const NativeSelect = React.forwardRef<HTMLSelectElement, React.SelectHTMLAttributes<HTMLSelectElement>>(
-  ({ className, ...props }, ref) => <select ref={ref} className={cn(field, "h-9 pr-8", className)} {...props} />,
+  ({ className, ...props }, ref) => <select ref={ref} className={cn(field, "h-9 cursor-pointer pr-8", className)} {...props} />,
 );
 NativeSelect.displayName = "NativeSelect";
 
@@ -32,7 +32,7 @@ export function Field({
       <Label htmlFor={id}>{label}</Label>
       {React.cloneElement(children, { id, "aria-describedby": describedBy, "aria-invalid": error ? true : undefined })}
       {hint && !error && <p id={`${id}-hint`} className="text-xs text-[var(--muted)]">{hint}</p>}
-      {error && <p id={`${id}-error`} role="alert" className="text-xs text-[var(--danger)]">{error}</p>}
+      {error && <p id={`${id}-error`} role="alert" className="text-xs font-medium text-[var(--danger)]">{error}</p>}
     </div>
   );
 }
