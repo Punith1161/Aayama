@@ -41,11 +41,17 @@ async def notify(
     body: str = "",
     link: str | None = None,
     workspace_id: uuid.UUID | None = None,
+    actor_id: uuid.UUID | None = None,
 ) -> None:
-    """In-app notification. Delivery to other channels is a Strategy added later."""
+    """In-app notification. Delivery to other channels is a Strategy added later.
+
+    `actor_id` is who caused it; nobody is ever notified about their own action (skipped when equal).
+    """
+    if actor_id is not None and actor_id == user_id:
+        return
     await execute(
         conn,
-        """insert into core.notifications (user_id, workspace_id, type, title, body, link)
-           values (:u, :w, :t, :ti, :b, :l)""",
-        u=user_id, w=workspace_id, t=type, ti=title, b=body, l=link,
+        """insert into core.notifications (user_id, workspace_id, type, title, body, link, actor_id)
+           values (:u, :w, :t, :ti, :b, :l, :a)""",
+        u=user_id, w=workspace_id, t=type, ti=title, b=body, l=link, a=actor_id,
     )

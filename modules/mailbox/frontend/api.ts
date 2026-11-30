@@ -27,13 +27,35 @@ export interface Message {
   category: Category;
   is_read: boolean;
   is_mine: boolean;
+  source: "manual" | "gmail" | "hostinger_mail";
+  source_folder: string | null;
 }
 export interface Counts { categories: { category: Category; total: number; unread: number }[]; unread: number }
-export interface Rule { id: string; field: "from" | "subject" | "body"; contains: string; category: Category; position: number }
+export type RuleField = "from" | "subject" | "body" | "folder";
+export type MatchType = "contains" | "equals";
+export interface Rule {
+  id: string; field: RuleField; match_type: MatchType; contains: string; category: Category | null;
+  project_id: string | null; project_name: string | null; position: number;
+}
+export type RuleInput = Pick<Rule, "field" | "match_type" | "contains" | "category" | "project_id" | "position">;
+export type SyncProvider = "gmail" | "hostinger_mail";
+export interface SyncConfig {
+  enabled: boolean; owner_id: string; owner_name: string | null; is_mine: boolean; folders: string[]; lookback_days: number;
+  last_synced_at: string | null; last_status: "ok" | "error" | null; last_error: string | null; last_count: number;
+}
+export interface SyncAccount {
+  provider: SyncProvider; name: string; connected: boolean; connection_status: string | null; account_email: string | null;
+  can_manage: boolean; sync: SyncConfig | null;
+}
+export interface SyncRun { ok: boolean; message: string; fetched: number; inserted: number; routed: number; account: SyncAccount }
+export interface SyncFolder { name: string; system: boolean }
+export interface ClientEmail { client_id: string; name: string; email: string }
 export interface Account { id: string; label: string; address: string }
 export interface MessageInput {
   direction: "inbound" | "outbound"; from_address: string; to_addresses: string[]; subject: string; body_text: string;
-  received_at?: string; category?: Category; project_id?: string | null; account_id?: string | null;
+  received_at?: string; category?: Category; account_id?: string | null;
+  /** Leave out to let rules route it; `null` keeps it private. */
+  project_id?: string | null;
 }
 
 const b = (ws: string) => `/workspaces/${ws}/mailbox`;
@@ -49,8 +71,16 @@ export const mailApi = {
     api.patch<Message>(`${b(ws)}/messages/${id}`, body),
   remove: (ws: string, id: string) => api.del(`${b(ws)}/messages/${id}`),
   rules: (ws: string) => api.get<Rule[]>(`${b(ws)}/rules`),
-  addRule: (ws: string, body: Omit<Rule, "id">) => api.post<Rule>(`${b(ws)}/rules`, body, { idempotencyKey: newIdempotencyKey() }),
+  addRule: (ws: string, body: RuleInput) => api.post<Rule>(`${b(ws)}/rules`, body, { idempotencyKey: newIdempotencyKey() }),
+  updateRule: (ws: string, id: string, body: Partial<RuleInput>) => api.patch<Rule>(`${b(ws)}/rules/${id}`, body),
+  applyRules: (ws: string) => api.post<{ scanned: number; categorised: number; linked: number }>(`${b(ws)}/rules/apply`),
+  clientEmails: (ws: string) => api.get<ClientEmail[]>(`${b(ws)}/client-emails`),
+  syncAccounts: (ws: string) => api.get<SyncAccount[]>(`${b(ws)}/sync`),
+  configureSync: (ws: string, provider: SyncProvider, body: { enabled: boolean; folders: string[]; lookback_days: number }) =>
+    api.put<SyncAccount>(`${b(ws)}/sync/${provider}`, body),
+  removeSync: (ws: string, provider: SyncProvider) => api.del(`${b(ws)}/sync/${provider}`),
+  syncFolders: (ws: string, provider: SyncProvider) => api.get<SyncFolder[]>(`${b(ws)}/sync/${provider}/folders`),
+  runSync: (ws: string, provider: SyncProvider) => api.post<SyncRun>(`${b(ws)}/sync/${provider}/run`),
   removeRule: (ws: string, id: string) => api.del(`${b(ws)}/rules/${id}`),
   accounts: (ws: string) => api.get<Account[]>(`${b(ws)}/accounts`),
-  flags: (ws: string) => api.get<Record<string, boolean>>("/feature-flags", { query: { workspace_id: ws } }),
 };

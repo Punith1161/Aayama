@@ -9,15 +9,19 @@ from typing import Any
 
 from sqlalchemy.ext.asyncio import AsyncConnection
 
-from aayama_api.sdk import execute, fetch_all, fetch_one, fetch_val
+from aayama_api.sdk import as_json, execute, fetch_all, fetch_one, fetch_val
 
 _TASK_SELECT = """
 select t.id, t.workspace_id, t.project_id, t.milestone_id, t.title, t.description, t.status, t.priority,
        t.due_date, t.position, t.completed_at, t.created_by, t.created_at, t.updated_at, t.assignee_id,
+       t.assigned_by, t.assigned_at, t.accepted_at, t.started_at, t.blocked_reason,
        p.name as project_name, p.slug as project_slug, m.title as milestone_title,
        case when u.id is null then null
             else jsonb_build_object('id', u.id, 'display_name', u.display_name, 'avatar_url', u.avatar_url) end
          as assignee,
+       case when ab.id is null then null
+            else jsonb_build_object('id', ab.id, 'display_name', ab.display_name, 'avatar_url', ab.avatar_url) end
+         as assigner,
        coalesce((select jsonb_agg(jsonb_build_object('id', l.id, 'name', l.name, 'color', l.color) order by l.name)
                  from tasks.task_label_assignments a join tasks.task_labels l on l.id = a.label_id
                  where a.task_id = t.id), '[]'::jsonb) as labels,
@@ -28,6 +32,7 @@ from tasks.tasks t
 left join core.projects p on p.id = t.project_id
 left join tasks.milestones m on m.id = t.milestone_id
 left join core.users u on u.id = t.assignee_id
+left join core.users ab on ab.id = t.assigned_by
 """
 
 
@@ -35,6 +40,7 @@ left join core.users u on u.id = t.assignee_id
 class TaskFilters:
     statuses: list[str] | None = None
     assignee_id: uuid.UUID | None = None
+    assigned_by: uuid.UUID | None = None
     unassigned: bool = False
     project_id: uuid.UUID | None = None
     no_project: bool = False
@@ -73,6 +79,7 @@ async def list_tasks(conn: AsyncConnection, workspace_id: uuid.UUID, viewer_id: 
           and (cast(:statuses as text[]) is null or t.status = any(cast(:statuses as text[])))
           and (cast(:assignee as uuid) is null or t.assignee_id = :assignee)
           and (not :unassigned or t.assignee_id is null)
+          and (cast(:assigned_by as uuid) is null or t.assigned_by = :assigned_by)
           and (cast(:project as uuid) is null or t.project_id = :project)
           and (not :no_project or t.project_id is null)
           and (cast(:milestone as uuid) is null or t.milestone_id = :milestone)
@@ -90,7 +97,7 @@ async def list_tasks(conn: AsyncConnection, workspace_id: uuid.UUID, viewer_id: 
         order by {key_expr}, t.id
         limit :n""",
         w=workspace_id, viewer_id=viewer_id, statuses=f.statuses, assignee=f.assignee_id, unassigned=f.unassigned,
-        project=f.project_id, no_project=f.no_project, milestone=f.milestone_id, priority=f.priority,
+        assigned_by=f.assigned_by, project=f.project_id, no_project=f.no_project, milestone=f.milestone_id, priority=f.priority,
         label=f.label, q=f.q, due_from=f.due_from, due_to=f.due_to, no_due=f.no_due, open_only=f.open_only,
         has_after=after is not None, after_key=after[0] if after else None, after_id=after[1] if after else None,
         n=limit,
@@ -107,24 +114,29 @@ async def column_max(conn: AsyncConnection, workspace_id: uuid.UUID, status: str
 async def insert_task(conn: AsyncConnection, *, workspace_id: uuid.UUID, project_id: uuid.UUID | None,
                       milestone_id: uuid.UUID | None, title: str, description: str, status: str, priority: str,
                       due_date: date | None, assignee_id: uuid.UUID | None, created_by: uuid.UUID,
-                      completed_at: datetime | None, source_event_id: uuid.UUID | None = None) -> uuid.UUID | None:
+                      completed_at: datetime | None, source_event_id: uuid.UUID | None = None,
+                      assigned_by: uuid.UUID | None = None, assigned_at: datetime | None = None,
+                      accepted_at: datetime | None = None, started_at: datetime | None = None) -> uuid.UUID | None:
     """Returns the new id, or None when `source_event_id` was already used (idempotent replay)."""
     return await fetch_val(
         conn,
         """insert into tasks.tasks (workspace_id, project_id, milestone_id, title, description, status, priority,
-                                    due_date, assignee_id, position, completed_at, source_event_id, created_by)
+                                    due_date, assignee_id, position, completed_at, source_event_id, created_by,
+                                    assigned_by, assigned_at, accepted_at, started_at)
            values (:w, :p, :m, :title, :d, :s, :pr, :due, :a,
                    (select coalesce(max(position), 0) + 1024 from tasks.tasks where workspace_id = :w and status = :s),
-                   :c, :src, :u)
+                   :c, :src, :u, :ab, :aat, :acc, :st)
            on conflict (source_event_id) do nothing
            returning id""",
         w=workspace_id, p=project_id, m=milestone_id, title=title, d=description, s=status, pr=priority,
         due=due_date, a=assignee_id, c=completed_at, src=source_event_id, u=created_by,
+        ab=assigned_by, aat=assigned_at, acc=accepted_at, st=started_at,
     )
 
 
 _UPDATABLE = {"title", "description", "status", "priority", "due_date", "assignee_id", "milestone_id",
-              "completed_at", "position"}
+              "completed_at", "position", "assigned_by", "assigned_at", "accepted_at", "started_at",
+              "blocked_reason"}
 
 
 async def update_task(conn: AsyncConnection, task_id: uuid.UUID, fields: dict[str, Any]) -> None:
@@ -450,6 +462,145 @@ async def project_stats(conn: AsyncConnection, project_ids: list[uuid.UUID], tod
 
 
 async def purge(conn: AsyncConnection, workspace_id: uuid.UUID) -> None:
-    for table in ("task_dependencies", "task_comments", "subtasks", "task_label_assignments", "tasks",
+    for table in ("task_reminders", "task_activity", "task_dependencies", "task_comments", "subtasks", "task_label_assignments", "tasks",
                   "task_labels", "milestones"):
         await execute(conn, f"delete from tasks.{table} where workspace_id = :w", w=workspace_id)  # noqa: S608
+
+
+# --------------------------------------------------------------------------- collaboration
+async def user_name(conn: AsyncConnection, user_id: uuid.UUID | None) -> str:
+    if user_id is None:
+        return "Someone"
+    return await fetch_val(conn, "select display_name from core.users where id = :u", u=user_id) or "Someone"
+
+
+async def insert_activity(conn: AsyncConnection, *, workspace_id: uuid.UUID, task_id: uuid.UUID,
+                          project_id: uuid.UUID | None, actor_id: uuid.UUID | None, kind: str,
+                          from_value: str | None = None, to_value: str | None = None, note: str = "",
+                          data: dict[str, Any] | None = None, source_event_id: uuid.UUID | None = None) -> bool:
+    """False when `source_event_id` was already recorded (idempotent event replay)."""
+    new_id = await fetch_val(
+        conn,
+        """insert into tasks.task_activity (workspace_id, task_id, project_id, actor_id, kind, from_value, to_value,
+                                            note, data, source_event_id)
+           values (:w, :t, :p, :a, :k, :f, :to, :n, cast(:d as jsonb), :src)
+           on conflict (source_event_id) do nothing returning id""",
+        w=workspace_id, t=task_id, p=project_id, a=actor_id, k=kind, f=from_value, to=to_value, n=note[:2000],
+        d=as_json(data or {}), src=source_event_id,
+    )
+    return new_id is not None
+
+
+async def list_activity(conn: AsyncConnection, task_id: uuid.UUID, limit: int) -> list[dict[str, Any]]:
+    return await fetch_all(
+        conn,
+        """select a.id, a.kind, a.from_value, a.to_value, a.note, a.data, a.created_at,
+                  case when u.id is null then null else jsonb_build_object(
+                    'id', u.id, 'display_name', u.display_name, 'avatar_url', u.avatar_url) end as actor
+           from tasks.task_activity a left join core.users u on u.id = a.actor_id
+           where a.task_id = :t order by a.created_at desc, a.id desc limit :n""",
+        t=task_id, n=limit,
+    )
+
+
+async def status_watchers(conn: AsyncConnection, row: dict[str, Any]) -> list[uuid.UUID]:
+    """Who hears about status changes: project owner + leads, the creator, the assigner and the assignee —
+    only while they can still read the task."""
+    return [r["id"] for r in await fetch_all(
+        conn,
+        """select distinct x.id from (
+             select pm.user_id as id from core.project_members pm
+              where pm.project_id = cast(:p as uuid) and pm.role in ('owner', 'lead')
+             union select owner_id from core.projects where id = cast(:p as uuid)
+             union select cast(:c as uuid) union select cast(:ab as uuid) union select cast(:a as uuid)
+           ) x where x.id is not null and core.can_read_entity(:w, cast(:p as uuid), x.id)""",
+        p=row["project_id"], c=row["created_by"], ab=row.get("assigned_by"), a=row.get("assignee_id"),
+        w=row["workspace_id"],
+    )]
+
+
+async def readable_users(conn: AsyncConnection, workspace_id: uuid.UUID, project_id: uuid.UUID | None,
+                         user_ids: list[uuid.UUID]) -> list[uuid.UUID]:
+    if not user_ids:
+        return []
+    return [r["id"] for r in await fetch_all(
+        conn, """select u.id from core.users u where u.id = any(:ids)
+                 and core.can_read_entity(:w, cast(:p as uuid), u.id)""",
+        ids=list(set(user_ids)), w=workspace_id, p=project_id,
+    )]
+
+
+async def due_reminder_candidates(conn: AsyncConnection) -> list[dict[str, Any]]:
+    """Open, assigned tasks due tomorrow or overdue in the workspace's local date, where tasks is enabled."""
+    return await fetch_all(
+        conn,
+        """with local as (
+             select w.id as workspace_id, w.slug,
+                    (now() at time zone coalesce(nullif(w.timezone, ''), nullif(o.timezone, ''), 'UTC'))::date as today
+             from core.workspaces w
+             join core.workspace_modules m on m.workspace_id = w.id and m.module_key = 'tasks' and m.enabled
+             left join core.users o on o.id = w.owner_id)
+           select t.id, t.workspace_id, t.project_id, t.title, t.due_date, t.assignee_id, t.assigned_by,
+                  l.slug, l.today,
+                  case when t.due_date = l.today + 1 then 'due_tomorrow' else 'overdue' end as kind
+           from tasks.tasks t join local l on l.workspace_id = t.workspace_id
+           where t.status <> 'done' and t.assignee_id is not null and t.due_date is not null
+             and (t.due_date = l.today + 1 or t.due_date < l.today)
+             and core.can_read_entity(t.workspace_id, t.project_id, t.assignee_id)
+           order by t.workspace_id, t.due_date
+           limit 5000""",
+    )
+
+
+async def claim_reminder(conn: AsyncConnection, workspace_id: uuid.UUID, task_id: uuid.UUID, user_id: uuid.UUID,
+                         kind: str, day: date) -> bool:
+    """True the first time (task, user, kind, day) is claimed — the dedupe for scheduled reminders."""
+    return bool(await fetch_val(
+        conn,
+        """insert into tasks.task_reminders (workspace_id, task_id, user_id, kind, day) values (:w, :t, :u, :k, :d)
+           on conflict do nothing returning true""",
+        w=workspace_id, t=task_id, u=user_id, k=kind, d=day,
+    ))
+
+
+async def team_summary(conn: AsyncConnection, workspace_id: uuid.UUID, project_id: uuid.UUID, today: date,
+                       week_start: date, only_user: uuid.UUID | None) -> list[dict[str, Any]]:
+    """Per-person workload in a project: project members plus anyone holding a task there."""
+    return await fetch_all(
+        conn,
+        """with people as (
+             select pm.user_id from core.project_members pm where pm.project_id = :p
+             union select t.assignee_id from tasks.tasks t where t.project_id = :p and t.assignee_id is not null)
+           select u.id, u.display_name, u.avatar_url, pm.role,
+                  count(t.id) filter (where t.status = 'todo') as todo,
+                  count(t.id) filter (where t.status = 'in_progress') as in_progress,
+                  count(t.id) filter (where t.status = 'blocked') as blocked,
+                  count(t.id) filter (where t.status = 'done') as done,
+                  count(t.id) filter (where t.status = 'done' and t.completed_at >= cast(:week as date)) as done_this_week,
+                  count(t.id) filter (where t.status <> 'done' and t.due_date < :today) as overdue,
+                  count(t.id) filter (where t.status <> 'done' and t.accepted_at is null) as not_accepted,
+                  (select max(a.created_at) from tasks.task_activity a
+                    where a.project_id = :p and a.actor_id = u.id) as last_activity_at,
+                  (select jsonb_build_object('id', c.id, 'title', c.title, 'started_at', c.started_at,
+                                             'path', 'tasks?task=' || c.id)
+                     from tasks.tasks c where c.project_id = :p and c.assignee_id = u.id and c.status = 'in_progress'
+                     order by c.started_at desc nulls last, c.updated_at desc limit 1) as current_task
+           from people x join core.users u on u.id = x.user_id
+           left join core.project_members pm on pm.project_id = :p and pm.user_id = u.id
+           left join tasks.tasks t on t.project_id = :p and t.workspace_id = :w and t.assignee_id = u.id
+           where cast(:only as uuid) is null or u.id = :only
+           group by u.id, u.display_name, u.avatar_url, pm.role
+           order by count(t.id) filter (where t.status <> 'done') desc, u.display_name""",
+        p=project_id, w=workspace_id, today=today, week=week_start, only=only_user,
+    )
+
+
+async def unassigned_open(conn: AsyncConnection, project_id: uuid.UUID) -> int:
+    return int(await fetch_val(conn, """select count(*) from tasks.tasks
+                                        where project_id = :p and assignee_id is null and status <> 'done'""",
+                               p=project_id) or 0)
+
+
+async def task_project(conn: AsyncConnection, task_id: object) -> uuid.UUID | None:
+    pid: uuid.UUID | None = await fetch_val(conn, "select project_id from tasks.tasks where id = :t", t=task_id)
+    return pid

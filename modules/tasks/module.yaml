@@ -1,5 +1,5 @@
 key: tasks
-version: 1.0.0
+version: 1.1.0
 name: Tasks
 category: work
 icon: check-square
@@ -24,6 +24,7 @@ events_emitted:
   - milestone.completed@1
 events_consumed:
   - meeting.action_item_created@1
+  - worklog.logged@1
 nav:
   - { label: Tasks, path: tasks, icon: check-square, order: 20 }
 widgets:
@@ -36,6 +37,8 @@ permissions:
   - task.update
   - task.delete
   - { key: task.assign, min_project_role: contributor }
+  # Team view: everyone's workload in a project (others see only their own row).
+  - { key: task.team.read, min_workspace_role: manager, min_project_role: lead }
   - { key: milestone.manage, min_workspace_role: editor, min_project_role: lead }
 actions_provided:
   - key: tasks.create_task

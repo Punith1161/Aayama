@@ -27,7 +27,7 @@ export default function OrgMembersPage() {
       )}
       {admin && (
         <div className="grid gap-6 xl:grid-cols-2">
-          <div className="grid content-start gap-6">
+          <div className="grid min-w-0 content-start gap-6">
             <JoinRequestsPanel org={org} announce={announce} />
             <JoinCodesPanel org={org} workspaces={detail.data?.workspaces ?? []} announce={announce} />
           </div>

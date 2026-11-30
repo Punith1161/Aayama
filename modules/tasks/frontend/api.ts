@@ -19,6 +19,11 @@ export interface Task {
   priority: Priority;
   due_date: string | null;
   assignee: PersonRef | null;
+  assigner: PersonRef | null;
+  assigned_at: string | null;
+  accepted_at: string | null;
+  started_at: string | null;
+  blocked_reason: string | null;
   position: number;
   completed_at: string | null;
   created_by: string;
@@ -45,6 +50,7 @@ export interface Milestone {
 export interface TaskFilters {
   status?: string;
   assignee?: string;
+  assigned_by?: string;
   project_id?: string;
   milestone_id?: string;
   priority?: string;
@@ -66,6 +72,48 @@ export const PRIORITY_LABEL: Record<Priority, string> = { low: "Low", medium: "M
 export const PRIORITY_TONE = { low: "neutral", medium: "neutral", high: "warning", urgent: "danger" } as const;
 export const STATUS_TONE = { todo: "neutral", in_progress: "accent", blocked: "danger", done: "success" } as const;
 
+export type TaskAction = "start" | "pause" | "block" | "done" | "reopen";
+
+export type ActivityKind =
+  | "created" | "assigned" | "accepted" | "status" | "priority" | "due_date" | "title" | "milestone" | "comment" | "time_logged";
+
+export interface Activity {
+  id: string;
+  kind: ActivityKind;
+  actor: PersonRef | null;
+  from_value: string | null;
+  to_value: string | null;
+  note: string;
+  data: Record<string, unknown>;
+  created_at: string;
+}
+
+export interface TeamMember {
+  user: PersonRef;
+  role: string | null;
+  todo: number;
+  in_progress: number;
+  blocked: number;
+  done: number;
+  done_this_week: number;
+  open: number;
+  overdue: number;
+  not_accepted: number;
+  last_activity_at: string | null;
+  current_task: { id: string; title: string; started_at: string | null; path: string } | null;
+}
+
+export interface TeamSummary {
+  project_id: string;
+  can_view_all: boolean;
+  week_start: string;
+  unassigned_open: number;
+  members: TeamMember[];
+}
+
+/** Worklogs module public API (used only when that module is enabled). */
+export interface WorklogTotals { project_id: string; minutes: number; billable_minutes: number; members: { user: PersonRef; minutes: number }[] }
+
 const base = (ws: string) => `/workspaces/${ws}`;
 
 /** Query keys: ['workspace', wsId, 'tasks', ...] — invalidating ['workspace', wsId, 'tasks'] refreshes every view. */
@@ -77,6 +125,13 @@ export const tk = {
   milestones: (ws: string, projectId?: string) => ["workspace", ws, "tasks", "milestones", projectId ?? null] as const,
   assignees: (ws: string, projectId?: string | null) => ["workspace", ws, "tasks", "assignees", projectId ?? null] as const,
   labels: (ws: string) => ["workspace", ws, "tasks", "labels"] as const,
+  /** Nested under the comments key so posting a comment (CommentThread invalidates that key) refreshes history. */
+  activity: (ws: string, id: string) => ["workspace", ws, "tasks", "comments", id, "history"] as const,
+  team: (ws: string, projectId: string) => ["workspace", ws, "tasks", "team", projectId] as const,
+  mine: (ws: string) => ["workspace", ws, "tasks", "mine"] as const,
+  /** Under the worklogs key so logging time anywhere refreshes the drawer total. */
+  taskTime: (ws: string, id: string) => ["workspace", ws, "worklogs", "task-total", id] as const,
+  teamTime: (ws: string, projectId: string, from: string) => ["workspace", ws, "worklogs", "team-total", projectId, from] as const,
 };
 
 export const tasksApi = {
@@ -115,7 +170,45 @@ export const tasksApi = {
     api.post<Milestone>(`${base(ws)}/milestones`, body, { idempotencyKey }),
   updateMilestone: (ws: string, id: string, body: Record<string, unknown>) => api.patch<Milestone>(`${base(ws)}/milestones/${id}`, body),
   removeMilestone: (ws: string, id: string) => api.del(`${base(ws)}/milestones/${id}`),
+  action: (ws: string, id: string, action: TaskAction, reason = "") =>
+    api.post<Task>(`${base(ws)}/tasks/${id}/actions/${action}`, { reason }),
+  accept: (ws: string, id: string) => api.post<Task>(`${base(ws)}/tasks/${id}/accept`, {}),
+  activity: (ws: string, id: string) => api.get<Activity[]>(`${base(ws)}/tasks/${id}/activity`),
+  bulk: (ws: string, body: { task_ids: string[]; assignee_id?: string | null; status?: Status; priority?: Priority }) =>
+    api.post<{ items: Task[] }>(`${base(ws)}/tasks/bulk`, body),
+  team: (ws: string, projectId: string) => api.get<TeamSummary>(`${base(ws)}/projects/${projectId}/task-team`),
+  // Worklogs public HTTP API — read totals / log time against a task without importing that module.
+  taskMinutes: async (ws: string, id: string) =>
+    (await api.get<{ total_minutes: number }>(`${base(ws)}/worklogs`, { query: { task_id: id, limit: 1 } })).total_minutes,
+  logTime: (ws: string, body: { task_id: string; work_date: string; minutes: number; note?: string }, idempotencyKey: string) =>
+    api.post(`${base(ws)}/worklogs`, body, { idempotencyKey }),
+  teamMinutes: (ws: string, projectId: string, from: string, to: string) =>
+    api.get<WorklogTotals>(`${base(ws)}/worklog-totals`, { query: { project_id: projectId, from, to } }),
 };
+
+export const PRIORITY_RANK: Record<Priority, number> = { urgent: 0, high: 1, medium: 2, low: 3 };
+
+/** "My tasks" order: earliest due first (no due date last), then priority. */
+export function byDueThenPriority(a: Task, b: Task) {
+  const da = a.due_date ?? "9999-12-31";
+  const db = b.due_date ?? "9999-12-31";
+  return da < db ? -1 : da > db ? 1 : PRIORITY_RANK[a.priority] - PRIORITY_RANK[b.priority];
+}
+
+export function formatMinutes(min: number) {
+  const h = Math.floor(min / 60);
+  const m = min % 60;
+  return h ? (m ? `${h}h ${m}m` : `${h}h`) : `${m}m`;
+}
+
+export function timeAgo(iso: string, now = Date.now()) {
+  const s = Math.max(0, Math.round((now - new Date(iso).getTime()) / 1000));
+  if (s < 60) return "just now";
+  if (s < 3600) return `${Math.floor(s / 60)}m ago`;
+  if (s < 86400) return `${Math.floor(s / 3600)}h ago`;
+  if (s < 7 * 86400) return `${Math.floor(s / 86400)}d ago`;
+  return new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "short" });
+}
 
 export function commentsEndpoint(ws: string, id: string) {
   return `${base(ws)}/tasks/${id}/comments`;

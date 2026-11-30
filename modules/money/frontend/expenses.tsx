@@ -55,7 +55,7 @@ function Segmented<T extends string>({ label, options, value, onChange }: {
     <div role="group" aria-label={label} className="inline-flex flex-wrap gap-0.5 rounded-[var(--radius-md)] bg-[var(--surface-2)] p-0.5">
       {options.map((o) => (
         <button key={o.key} type="button" aria-pressed={value === o.key} onClick={() => onChange(o.key)}
-          className={`rounded-[var(--radius-sm)] px-2.5 py-1 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)] ${value === o.key ? "bg-[var(--surface)] font-medium shadow-sm" : "text-[var(--muted)] hover:text-[var(--fg)]"}`}>
+          className={`whitespace-nowrap rounded-[var(--radius-sm)] px-2.5 py-1 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)] ${value === o.key ? "bg-[var(--surface)] font-medium shadow-sm" : "text-[var(--muted)] hover:text-[var(--fg)]"}`}>
           {o.label}
         </button>
       ))}
@@ -111,13 +111,13 @@ export function ExpensesView({ ws }: { ws: WorkspaceInfo }) {
         )}
         <div className="flex flex-wrap gap-2 sm:ml-auto">
           <label className="sr-only" htmlFor="exp-cat">Category</label>
-          <NativeSelect id="exp-cat" className="w-40" value={category} onChange={(e) => setCategory(e.target.value)}>
+          <NativeSelect id="exp-cat" className="w-[calc(50%-0.25rem)] sm:w-40" value={category} onChange={(e) => setCategory(e.target.value)}>
             <option value="">All categories</option>
             {categories.map((c) => <option key={c.id} value={c.name}>{c.name}</option>)}
             {category && !categories.some((c) => c.name === category) && <option value={category}>{category}</option>}
           </NativeSelect>
           <label className="sr-only" htmlFor="exp-pm">Payment method</label>
-          <NativeSelect id="exp-pm" className="w-40" value={method} onChange={(e) => setMethod(e.target.value as PaymentMethod | "")}>
+          <NativeSelect id="exp-pm" className="w-[calc(50%-0.25rem)] sm:w-40" value={method} onChange={(e) => setMethod(e.target.value as PaymentMethod | "")}>
             <option value="">All methods</option>
             {PAYMENT_METHODS.map((p) => <option key={p.value} value={p.value}>{p.label}</option>)}
           </NativeSelect>
@@ -208,8 +208,8 @@ function QuickAdd({ ws, today, currency, categories }: { ws: WorkspaceInfo; toda
             const on = category === c.name;
             return (
               <button key={c.id} type="button" aria-pressed={on} onClick={() => setCategory(on ? "" : c.name)}
-                className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)] ${on ? "border-[var(--accent)] bg-[var(--accent-soft)] font-medium text-[var(--accent-strong)]" : "border-[var(--border)] text-[var(--fg-2)] hover:bg-[var(--surface-2)]"}`}>
-                <span aria-hidden className="size-2 rounded-full" style={{ background: c.color }} />{c.name}
+                title={c.name} className={`inline-flex min-w-0 max-w-[12rem] items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)] ${on ? "border-[var(--accent)] bg-[var(--accent-soft)] font-medium text-[var(--accent-strong)]" : "border-[var(--border)] text-[var(--fg-2)] hover:bg-[var(--surface-2)]"}`}>
+                <span aria-hidden className="size-2 shrink-0 rounded-full" style={{ background: c.color }} /><span className="min-w-0 truncate">{c.name}</span>
               </button>
             );
           })}
@@ -236,15 +236,15 @@ function SummaryCards({ stats, loading, error, retry, filtered }: {
   const tone = change === null || change === 0 ? "text-[var(--muted)]" : change > 0 ? "text-[var(--danger)]" : "text-[var(--success)]";
   return (
     <section aria-label={filtered ? "Spending summary (filtered)" : "Spending summary"}>
-      <dl className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-5">
+      <dl className="grid auto-rows-fr grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-5">
         <Stat label="Today" value={formatMoney(s.today_minor, c)} />
         <Stat label="This week" value={formatMoney(s.week_minor, c)} />
         <Stat label="This month" value={formatMoney(s.month_minor, c)} hint={`${s.month_days} ${s.month_days === 1 ? "day" : "days"} so far`} />
         <Stat label="Avg per day" value={formatMoney(s.avg_per_day_minor, c)} hint="This month" />
-        <Card className="col-span-2 p-4 md:col-span-1">
-          <dt className="text-xs text-[var(--muted)]">vs last month</dt>
+        <Card className="col-span-2 h-full min-w-0 p-4 md:col-span-1">
+          <dt className="truncate text-xs text-[var(--muted)]">vs last month</dt>
           <dd className={`mt-1 flex items-center gap-1 text-lg font-semibold tabular-nums ${tone}`}>
-            <Arrow className="size-4" aria-hidden />
+            <Arrow className="size-4 shrink-0" aria-hidden />
             {change === null ? "—" : `${change > 0 ? "+" : change < 0 ? "−" : ""}${Math.abs(change)}%`}
             <span className="sr-only">{change === null ? "no comparison" : change > 0 ? "more than" : "less than"} last month</span>
           </dd>
@@ -260,10 +260,10 @@ function SummaryCards({ stats, loading, error, retry, filtered }: {
 
 function Stat({ label, value, hint }: { label: string; value: string; hint?: string }) {
   return (
-    <Card className="min-w-0 p-4">
-      <dt className="text-xs text-[var(--muted)]">{label}</dt>
-      <dd className="mt-1 truncate text-lg font-semibold tabular-nums">{value}</dd>
-      {hint && <dd className="mt-0.5 text-xs text-[var(--muted)]">{hint}</dd>}
+    <Card className="h-full min-w-0 p-4">
+      <dt className="truncate text-xs text-[var(--muted)]">{label}</dt>
+      <dd title={value} className="mt-1 truncate text-lg font-semibold tabular-nums">{value}</dd>
+      {hint && <dd className="mt-0.5 truncate text-xs text-[var(--muted)]">{hint}</dd>}
     </Card>
   );
 }
@@ -280,14 +280,14 @@ function Charts({ s, view, onCategory, onMethod }: {
       <Card className="min-w-0 lg:col-span-2">
         <CardHeader className="flex-wrap">
           <CardTitle>Spending over time</CardTitle>
-          <span className="text-xs text-[var(--muted)]">
+          <span className="min-w-0 text-xs tabular-nums text-[var(--muted)]">
             {view === "monthly" ? `Last ${s.trend.length} months` : rangeLabel} · {formatMoney(s.totals.total_minor, c)} · avg {formatMoney(s.totals.avg_per_day_minor, c)}/day
           </span>
         </CardHeader>
         <CardContent><OverTimeChart s={s} view={view} /></CardContent>
       </Card>
       <Card className="min-w-0">
-        <CardHeader><CardTitle>By category</CardTitle><span className="text-xs text-[var(--muted)]">{rangeLabel}</span></CardHeader>
+        <CardHeader><CardTitle>By category</CardTitle><span className="shrink-0 whitespace-nowrap text-xs tabular-nums text-[var(--muted)]">{rangeLabel}</span></CardHeader>
         <CardContent>
           <ShareList label="Spending by category" empty="No spending in this period."
             items={s.by_category.map((x) => ({ key: x.category, label: x.category, amount: x.amount_minor, percent: x.percent, color: x.color ?? "var(--accent)" }))}
@@ -324,7 +324,7 @@ function MomLine({ s }: { s: ExpenseStats }) {
   const pct = m.change_percent;
   const tone = pct === null || pct === 0 ? "neutral" : pct > 0 ? "danger" : "success";
   return (
-    <span className="flex flex-wrap items-center gap-1.5 text-xs text-[var(--muted)]">
+    <span className="flex min-w-0 flex-wrap items-center gap-1.5 text-xs tabular-nums text-[var(--muted)]">
       {monthLabel(m.month.slice(0, 7), "short")} {formatMoney(m.amount_minor, s.currency)} vs {formatMoney(m.previous_amount_minor, s.currency)}
       <Badge tone={tone}>{pct === null ? "no data last month" : `${pct > 0 ? "+" : pct < 0 ? "−" : ""}${Math.abs(pct)}%`}</Badge>
     </span>
@@ -383,7 +383,7 @@ function TrendChart({ s }: { s: ExpenseStats }) {
           </Bar>
         </BarChart>
       </ResponsiveContainer>
-      <figcaption className="mt-2 flex gap-3 text-xs text-[var(--muted)]">
+      <figcaption className="mt-2 flex flex-wrap gap-3 text-xs text-[var(--muted)]">
         <span className="flex items-center gap-1"><span aria-hidden className="size-2 rounded-sm bg-[var(--accent)]" />{monthLabel(cur.slice(0, 7), "short")}</span>
         <span className="flex items-center gap-1"><span aria-hidden className="size-2 rounded-sm bg-[var(--highlight)]" />{monthLabel(prev.slice(0, 7), "short")}</span>
       </figcaption>
@@ -404,8 +404,8 @@ function ShareList({ label, items, currency, empty, onPick }: {
           <button type="button" onClick={() => onPick(x.key)} aria-label={`${x.label}: ${formatMoney(x.amount, currency)}, ${x.percent}%. Filter by this`}
             className="block w-full rounded-[var(--radius-sm)] text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)]">
             <span className="flex items-center justify-between gap-2 text-xs">
-              <span className="flex min-w-0 items-center gap-1.5 truncate"><span aria-hidden className="size-2 shrink-0 rounded-full" style={{ background: x.color }} />{x.label}</span>
-              <span className="shrink-0 tabular-nums text-[var(--fg-2)]">{formatMoney(x.amount, currency)} <span className="text-[var(--muted)]">· {x.percent}%</span></span>
+              <span className="flex min-w-0 items-center gap-1.5"><span aria-hidden className="size-2 shrink-0 rounded-full" style={{ background: x.color }} /><span className="min-w-0 truncate" title={x.label}>{x.label}</span></span>
+              <span className="shrink-0 whitespace-nowrap tabular-nums text-[var(--fg-2)]">{formatMoney(x.amount, currency)} <span className="text-[var(--muted)]">· {x.percent}%</span></span>
             </span>
             <span aria-hidden className="mt-1 block h-1.5 w-full overflow-hidden rounded-full bg-[var(--surface-2)]">
               <span className="block h-full rounded-full transition-[width] duration-500 motion-reduce:transition-none" style={{ width: `${(x.amount / top) * 100}%`, background: x.color }} />
@@ -456,7 +456,7 @@ function History({ ws, today, stats, filters, filtered, onClear, canCreate }: {
 
   return (
     <section aria-labelledby="exp-history" className="grid gap-2">
-      <h2 id="exp-history" className="text-sm font-semibold">History</h2>
+      <h2 id="exp-history" className="aay-section-title text-sm font-semibold">History</h2>
       {q.isLoading ? <LoadingRows rows={6} /> : q.error ? <ErrorState error={q.error} retry={q.refetch} /> : items.length === 0 ? (
         <KiriEmpty icon="wallet" title={filtered ? "No expenses match these filters" : "No expenses in this period"}
           description={filtered ? "Try clearing a filter." : canCreate ? "Type an amount in the bar above and press Enter." : "Expenses will appear here."}
@@ -469,8 +469,8 @@ function History({ ws, today, stats, filters, filtered, onClear, canCreate }: {
             return (
               <div key={g.day} role="group" aria-label={dayHeading(g.day, today)}>
                 <div className="flex items-center justify-between gap-2 bg-[var(--surface-2)] px-4 py-1.5 text-xs">
-                  <span className="font-medium">{dayHeading(g.day, today)}</span>
-                  <span className="tabular-nums text-[var(--muted)]">{formatMoney(total, cur)}</span>
+                  <span className="min-w-0 truncate font-medium">{dayHeading(g.day, today)}</span>
+                  <span className="shrink-0 whitespace-nowrap tabular-nums text-[var(--muted)]">{formatMoney(total, cur)}</span>
                 </div>
                 <ul className="divide-y divide-[var(--border)]">
                   {g.items.map((t) => (
@@ -504,15 +504,15 @@ function ExpenseRow({ t, color, canEdit, canDelete, onEdit, onDelete }: {
     <li className="flex items-center gap-3 px-4 py-2 hover:bg-[var(--surface-2)]">
       <span aria-hidden className="size-2.5 shrink-0 rounded-full" style={{ background: color ?? "var(--muted)" }} />
       <div className="min-w-0 flex-1">
-        <div className="truncate text-sm font-medium">{title}</div>
-        <div className="flex flex-wrap items-center gap-1 text-xs text-[var(--muted)]">
-          {t.category && t.note && <span>{t.category}</span>}
+        <div className="truncate text-sm font-medium" title={title}>{title}</div>
+        <div className="mt-0.5 flex min-w-0 flex-wrap items-center gap-1 text-xs text-[var(--muted)]">
+          {t.category && t.note && <span className="min-w-0 max-w-[12rem] truncate" title={t.category}>{t.category}</span>}
           <Badge>{paymentLabel(t.payment_method)}</Badge>
-          {t.account_name && <span>{t.account_name}</span>}
+          {t.account_name && <span className="min-w-0 max-w-[12rem] truncate" title={t.account_name}>{t.account_name}</span>}
           {t.source_ref?.startsWith("reimbursement:") && <Badge tone="warning">Reimbursement</Badge>}
         </div>
       </div>
-      <span className="shrink-0 text-sm font-medium tabular-nums">−{formatMoney(t.amount_minor, t.currency)}</span>
+      <span className="shrink-0 whitespace-nowrap text-sm font-medium tabular-nums">−{formatMoney(t.amount_minor, t.currency)}</span>
       <span className="flex shrink-0">
         {canEdit && <Button variant="ghost" size="icon-sm" aria-label={`Edit ${title}`} onClick={onEdit}><Pencil /></Button>}
         {canDelete && <Button variant="ghost" size="icon-sm" aria-label={`Delete ${title}`} onClick={onDelete}><Trash2 /></Button>}

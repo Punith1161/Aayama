@@ -55,7 +55,7 @@ function Members({ ws, project, canManage, canTransfer }: { ws: WorkspaceInfo; p
     <div className="grid max-w-3xl gap-4">
       {canManage && (
         <Card className="flex flex-wrap items-end gap-2 p-4">
-          <div className="grid min-w-48 flex-1 gap-1">
+          <div className="grid min-w-0 flex-[1_1_12rem] gap-1">
             <label htmlFor="pm-add" className="text-sm font-medium">Add member</label>
             <NativeSelect id="pm-add" value={pick} onChange={(e) => setPick(e.target.value)}>
               <option value="">Choose a person…</option>
@@ -74,13 +74,13 @@ function Members({ ws, project, canManage, canTransfer }: { ws: WorkspaceInfo; p
       <Card>
         <ul className="divide-y divide-[var(--border)]">
           {data!.map((m) => (
-            <li key={m.user_id} className="flex flex-wrap items-center gap-3 px-4 py-3">
+            <li key={m.user_id} className="flex flex-wrap items-center gap-3 px-4 py-3 sm:flex-nowrap">
               <Avatar name={m.display_name || m.email} src={m.avatar_url} size={32} />
-              <div className="min-w-0 flex-1"><p className="truncate text-sm font-medium">{m.display_name}</p><p className="truncate text-xs text-[var(--muted)]">{m.email}</p></div>
+              <div className="min-w-0 flex-1"><p className="truncate text-sm font-medium" title={m.display_name}>{m.display_name}</p><p className="truncate text-xs text-[var(--muted)]" title={m.email}>{m.email}</p></div>
               {m.role === "owner" || !canManage ? <RoleChip role={m.role} /> : (
                 <>
                   <label htmlFor={`role-${m.user_id}`} className="sr-only">Role for {m.display_name}</label>
-                  <NativeSelect id={`role-${m.user_id}`} className="w-36" value={m.role} onChange={(e) => changeRole.mutate({ id: m.user_id, r: e.target.value })}>
+                  <NativeSelect id={`role-${m.user_id}`} className="w-36 shrink-0" value={m.role} onChange={(e) => changeRole.mutate({ id: m.user_id, r: e.target.value })}>
                     <option value="lead">Lead</option><option value="contributor">Contributor</option><option value="viewer">Viewer</option>
                   </NativeSelect>
                 </>
@@ -183,10 +183,10 @@ export function ProjectDetail({ workspace: ws, segments }: ModulePageProps) {
 
   return (
     <>
-      <nav aria-label="Breadcrumb" className="mb-2 text-sm text-[var(--muted)]"><Link href={`/w/${ws.slug}/projects`} className="hover:underline">Projects</Link> / {project.name}</nav>
+      <nav aria-label="Breadcrumb" className="mb-2 flex min-w-0 items-center gap-1 text-sm text-[var(--muted)]"><Link href={`/w/${ws.slug}/projects`} className="shrink-0 hover:underline">Projects</Link><span aria-hidden>/</span><span className="min-w-0 truncate" title={project.name}>{project.name}</span></nav>
       <PageHeader title={project.name} description={project.description || undefined}
         actions={<>
-          <Badge tone={STATUS_TONE[project.status]}>{STATUS_LABEL[project.status]}</Badge>
+          <Badge className="shrink-0" tone={STATUS_TONE[project.status]}>{STATUS_LABEL[project.status]}</Badge>
           <OwnerAvatar person={project.owner} showName />
           <MemberStack members={members} />
           {project.my_role && <RoleChip role={project.my_role} />}
@@ -200,12 +200,12 @@ export function ProjectDetail({ workspace: ws, segments }: ModulePageProps) {
         ))}
       </nav>
       {tab === "overview" && (
-        <div className="grid gap-4 lg:grid-cols-3">
-          <div className="grid gap-4 lg:col-span-2">
+        <div className="grid items-start gap-4 lg:grid-cols-3">
+          <div className="grid min-w-0 gap-4 lg:col-span-2">
             <Card>
               <CardHeader><CardTitle>Progress</CardTitle></CardHeader>
               <CardContent className="grid gap-2 text-sm">
-                {project.target_date && <p>Target: {new Date(project.target_date).toLocaleDateString()}</p>}
+                {project.target_date && <p className="tabular-nums">Target: {new Date(project.target_date).toLocaleDateString()}</p>}
                 <ProgressBar value={project.progress?.percent ?? 0} label="Project progress" />
                 <p className="text-[var(--muted)]">Progress comes from milestones and tasks when the Tasks module is enabled.</p>
               </CardContent>

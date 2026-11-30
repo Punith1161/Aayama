@@ -1,17 +1,38 @@
 import * as React from "react";
 import { cn } from "./cn";
 
-export function Card({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {
-  return <div className={cn("rounded-[var(--radius-lg)] border border-[var(--border)] bg-[var(--surface)] text-[var(--fg)] shadow-[var(--shadow-xs)]", className)} {...props} />;
+export function Card({ className, interactive, ...props }: React.HTMLAttributes<HTMLDivElement> & {
+  /** Clickable card: subtle lift + accent border on hover (disabled under reduced motion). */
+  interactive?: boolean;
+}) {
+  return (
+    <div
+      className={cn(
+        "min-w-0 rounded-[var(--radius-lg)] border border-[var(--border)] bg-[var(--surface)] text-[var(--fg)] shadow-[var(--shadow-xs)]",
+        interactive && "aay-lift cursor-pointer",
+        className,
+      )}
+      {...props}
+    />
+  );
 }
 export function CardHeader({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {
-  return <div className={cn("flex items-center justify-between gap-2 px-4 pt-3.5 pb-2", className)} {...props} />;
+  return <div className={cn("flex min-w-0 items-center justify-between gap-2 px-4 pt-3.5 pb-2 [&>*:not(:first-child)]:max-w-[60%] [&>*:not(:first-child)]:shrink-0", className)} {...props} />;
 }
-export function CardTitle({ className, ...props }: React.HTMLAttributes<HTMLHeadingElement>) {
-  return <h3 className={cn("text-sm font-semibold tracking-[-0.005em] text-[var(--fg)]", className)} {...props} />;
+/** Single-line by default (truncates with the full text as a tooltip); pass `className="whitespace-normal"` to wrap. */
+export function CardTitle({ className, title, children, ...props }: React.HTMLAttributes<HTMLHeadingElement>) {
+  return (
+    <h3 title={title ?? (typeof children === "string" ? children : undefined)}
+      className={cn("min-w-0 flex-1 truncate text-sm font-semibold tracking-[-0.005em] text-[var(--fg)] [&>svg]:shrink-0", className)} {...props}>
+      {children}
+    </h3>
+  );
+}
+export function CardDescription({ className, ...props }: React.HTMLAttributes<HTMLParagraphElement>) {
+  return <p className={cn("line-clamp-2 text-xs text-[var(--muted)] [overflow-wrap:anywhere]", className)} {...props} />;
 }
 export function CardContent({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {
-  return <div className={cn("px-4 pb-4", className)} {...props} />;
+  return <div className={cn("min-w-0 px-4 pb-4", className)} {...props} />;
 }
 
 const badgeTones = {
@@ -24,12 +45,21 @@ const badgeTones = {
 } as const;
 export type BadgeTone = keyof typeof badgeTones;
 
-export function Badge({ tone = "neutral", className, ...props }: React.HTMLAttributes<HTMLSpanElement> & { tone?: BadgeTone }) {
-  return <span className={cn("inline-flex items-center gap-1 whitespace-nowrap rounded-full border px-2 py-0.5 text-xs font-medium leading-4", badgeTones[tone], className)} {...props} />;
+/** Never wider than its container: plain-text content truncates, with the full text as a tooltip. */
+export function Badge({ tone = "neutral", className, children, title, ...props }: React.HTMLAttributes<HTMLSpanElement> & { tone?: BadgeTone }) {
+  const plain = (c: React.ReactNode) => typeof c === "string" || typeof c === "number";
+  const text = plain(children) ? String(children)
+    : Array.isArray(children) && children.length > 0 && children.every(plain) ? children.join("") : undefined;
+  return (
+    <span title={title ?? text}
+      className={cn("inline-flex min-w-0 max-w-full items-center gap-1 overflow-hidden whitespace-nowrap rounded-full border px-2 py-0.5 text-xs font-medium leading-4 [&>svg]:shrink-0", badgeTones[tone], className)} {...props}>
+      {text !== undefined ? <span className="min-w-0 truncate">{text}</span> : children}
+    </span>
+  );
 }
 
 export function Skeleton({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {
-  return <div aria-hidden="true" className={cn("animate-pulse motion-reduce:animate-none rounded-[var(--radius-sm)] bg-[var(--surface-2)]", className)} {...props} />;
+  return <div aria-hidden="true" className={cn("aay-loop relative overflow-hidden rounded-[var(--radius-sm)] bg-[var(--surface-2)] before:absolute before:inset-0 before:animate-shimmer before:bg-[linear-gradient(90deg,transparent,color-mix(in_srgb,var(--fg)_6%,transparent),transparent)] motion-reduce:before:hidden", className)} {...props} />;
 }
 
 function initials(name: string) {
@@ -58,9 +88,9 @@ export function EmptyState({ icon, title, description, action, className }: { ic
     <div className={cn("flex flex-col items-center justify-center gap-3 rounded-[var(--radius-lg)] border border-dashed border-[var(--border-strong)] bg-[var(--surface)]/60 px-6 py-12 text-center", className)}>
       {/* Plain icons sit on a soft tile; an illustration marked data-mascot keeps its own size. */}
       {icon && <div className="text-[var(--muted)] [&>svg:not([data-mascot])]:box-content [&>svg:not([data-mascot])]:size-6 [&>svg:not([data-mascot])]:rounded-[var(--radius-md)] [&>svg:not([data-mascot])]:bg-[var(--surface-2)] [&>svg:not([data-mascot])]:p-2.5 [&_svg:not([data-mascot])]:size-6">{icon}</div>}
-      <div className="grid gap-1">
-        <p className="text-[15px] font-semibold tracking-[-0.01em] text-[var(--fg)]">{title}</p>
-        {description && <p className="max-w-sm text-sm text-[var(--muted)]">{description}</p>}
+      <div className="grid min-w-0 max-w-full gap-1">
+        <p className="text-[15px] font-semibold tracking-[-0.01em] text-[var(--fg)] [overflow-wrap:anywhere]">{title}</p>
+        {description && <p className="mx-auto max-w-sm text-sm text-[var(--muted)] [overflow-wrap:anywhere]">{description}</p>}
       </div>
       {action}
     </div>

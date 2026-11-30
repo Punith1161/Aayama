@@ -59,7 +59,7 @@ function FolderTree({ folders, current, onPick }: { folders: Folder[]; current: 
             <button type="button" onClick={() => onPick(f.id)} style={{ paddingLeft: 8 + depth * 14 }}
               className={cn("flex w-full items-center gap-2 rounded-md py-1.5 pr-2 text-left text-sm hover:bg-[var(--surface-2)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)]",
                 current === f.id && "bg-[var(--accent-soft)] text-[var(--accent-strong)]")}>
-              <FolderIcon className="size-4 shrink-0" aria-hidden /><span className="truncate">{f.name}</span>
+              <FolderIcon className="size-4 shrink-0" aria-hidden /><span className="min-w-0 truncate" title={f.name}>{f.name}</span>
             </button>
             {render(f.id, depth + 1)}
           </li>
@@ -72,7 +72,7 @@ function FolderTree({ folders, current, onPick }: { folders: Folder[]; current: 
       <button type="button" onClick={() => onPick(null)}
         className={cn("flex items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm font-medium hover:bg-[var(--surface-2)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)]",
           current === null && "bg-[var(--accent-soft)] text-[var(--accent-strong)]")}>
-        <FolderIcon className="size-4" aria-hidden /> All files
+        <FolderIcon className="size-4 shrink-0" aria-hidden /> All files
       </button>
       {render(null, 0)}
     </nav>
@@ -178,7 +178,7 @@ export function PreviewDialog({ ws, docId, onClose, canEdit }: { ws: WorkspaceIn
             <div className="grid min-h-48 place-items-center overflow-hidden rounded-md border border-[var(--border)] bg-[var(--surface-2)]">
               {!previewable ? (
                 <div className="grid place-items-center gap-2 p-8 text-center text-sm text-[var(--muted)]">
-                  <FileText className="size-10" aria-hidden /><p>No preview for this file type. Download it to open.</p>
+                  <FileText className="size-10" aria-hidden /><p className="max-w-sm">No preview for this file type. Download it to open.</p>
                 </div>
               ) : linkQ.isLoading ? <LoadingRows rows={2} /> : linkQ.error ? <ErrorState error={linkQ.error} retry={linkQ.refetch} /> :
                 isImage(doc.mime_type) ? <img src={linkQ.data!.url} alt={doc.name} className="max-h-[60vh] w-auto object-contain" /> :
@@ -318,20 +318,20 @@ export function DocumentsBrowser({ ws, projectId, folderId, onFolderChange, docI
       >
         <div className="flex flex-wrap items-center gap-2">
           <nav aria-label="Breadcrumb" className="flex min-w-0 flex-1 flex-wrap items-center gap-1 text-sm">
-            <button type="button" className="rounded px-1 hover:underline" onClick={() => onFolderChange(null)}>All files</button>
+            <button type="button" className="shrink-0 whitespace-nowrap rounded px-1 hover:underline" onClick={() => onFolderChange(null)}>All files</button>
             {crumbs.map((c) => (
               <React.Fragment key={c.id}>
-                <ChevronRight className="size-3 text-[var(--muted)]" aria-hidden />
-                <button type="button" className="truncate rounded px-1 hover:underline" aria-current={c.id === folderId ? "page" : undefined} onClick={() => onFolderChange(c.id)}>{c.name}</button>
+                <ChevronRight className="size-3 shrink-0 text-[var(--muted)]" aria-hidden />
+                <button type="button" title={c.name} className="min-w-0 max-w-48 truncate rounded px-1 hover:underline" aria-current={c.id === folderId ? "page" : undefined} onClick={() => onFolderChange(c.id)}>{c.name}</button>
               </React.Fragment>
             ))}
           </nav>
-          <div className="relative">
+          <div className="relative min-w-0 flex-1 sm:flex-none">
             <label htmlFor="doc-search" className="sr-only">Search files</label>
             <Search className="pointer-events-none absolute left-2 top-2.5 size-4 text-[var(--muted)]" aria-hidden />
-            <Input id="doc-search" className="w-44 pl-8" placeholder="Search files" value={q} onChange={(e) => setQ(e.target.value)} />
+            <Input id="doc-search" className="w-full pl-8 sm:w-44" placeholder="Search files" value={q} onChange={(e) => setQ(e.target.value)} />
           </div>
-          <div className="flex rounded-md border border-[var(--border)]" role="group" aria-label="View">
+          <div className="flex shrink-0 rounded-md border border-[var(--border)]" role="group" aria-label="View">
             <Button variant="ghost" size="icon-sm" aria-pressed={view === "list"} aria-label="List view" onClick={() => changeView("list")} className={cn(view === "list" && "bg-[var(--surface-2)]")}><List /></Button>
             <Button variant="ghost" size="icon-sm" aria-pressed={view === "grid"} aria-label="Grid view" onClick={() => changeView("grid")} className={cn(view === "grid" && "bg-[var(--surface-2)]")}><LayoutGrid /></Button>
           </div>
@@ -352,8 +352,8 @@ export function DocumentsBrowser({ ws, projectId, folderId, onFolderChange, docI
             {uploads.map((u) => (
               <div key={u.key} className="grid gap-1">
                 <div className="flex items-center gap-2 text-sm">
-                  <span className="min-w-0 flex-1 truncate">{u.name}</span>
-                  <span className={cn("text-xs", u.state === "error" ? "text-[var(--danger)]" : "text-[var(--muted)]")}>
+                  <span className="min-w-0 flex-1 truncate" title={u.name}>{u.name}</span>
+                  <span title={u.state === "error" ? u.error : undefined} className={cn("max-w-[50%] truncate text-xs tabular-nums", u.state === "error" ? "text-[var(--danger)]" : "text-[var(--muted)]")}>
                     {u.state === "error" ? u.error : u.state === "done" ? "Uploaded" : `${u.progress}%`}
                   </span>
                   {u.state === "uploading" ? (
@@ -376,19 +376,19 @@ export function DocumentsBrowser({ ws, projectId, folderId, onFolderChange, docI
           )
         ) : view === "list" ? (
           <Card className="overflow-x-auto">
-            <table className="w-full text-sm">
+            <table className="w-full min-w-[20rem] text-sm">
               <thead className="text-left text-xs text-[var(--muted)]">
                 <tr className="border-b border-[var(--border)]">
                   <th scope="col" className="px-3 py-2 font-medium">Name</th>
-                  <th scope="col" className="hidden px-3 py-2 font-medium sm:table-cell">Size</th>
-                  <th scope="col" className="hidden px-3 py-2 font-medium md:table-cell">Uploaded</th>
+                  <th scope="col" className="hidden w-24 px-3 py-2 font-medium sm:table-cell">Size</th>
+                  <th scope="col" className="hidden w-64 px-3 py-2 font-medium md:table-cell">Uploaded</th>
                   <th scope="col" className="w-10 px-3 py-2"><span className="sr-only">Actions</span></th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[var(--border)]">
                 {subfolders.map((f) => (
                   <tr key={f.id} className="hover:bg-[var(--surface-2)]">
-                    <td className="px-3 py-2"><button type="button" className="flex items-center gap-2 font-medium hover:underline" onClick={() => onFolderChange(f.id)}><FolderIcon className="size-4 text-[var(--accent)]" aria-hidden />{f.name}</button></td>
+                    <td className="max-w-0 px-3 py-2"><button type="button" title={f.name} className="flex max-w-full items-center gap-2 text-left font-medium hover:underline" onClick={() => onFolderChange(f.id)}><FolderIcon className="size-4 shrink-0 text-[var(--accent)]" aria-hidden /><span className="truncate">{f.name}</span></button></td>
                     <td className="hidden px-3 py-2 text-[var(--muted)] sm:table-cell">—</td>
                     <td className="hidden px-3 py-2 text-[var(--muted)] md:table-cell">—</td>
                     <td className="px-3 py-1">{folderActions(f)}</td>
@@ -396,9 +396,9 @@ export function DocumentsBrowser({ ws, projectId, folderId, onFolderChange, docI
                 ))}
                 {docs.map((d) => (
                   <tr key={d.id} className="hover:bg-[var(--surface-2)]">
-                    <td className="max-w-0 px-3 py-2"><button type="button" className="flex max-w-full items-center gap-2 text-left hover:underline" onClick={() => onDocChange(d.id)}><FileGlyph mime={d.mime_type} /><span className="truncate">{d.name}</span></button></td>
-                    <td className="hidden whitespace-nowrap px-3 py-2 text-[var(--muted)] sm:table-cell">{humanSize(d.size_bytes)}</td>
-                    <td className="hidden whitespace-nowrap px-3 py-2 text-[var(--muted)] md:table-cell">{formatDistanceToNow(new Date(d.created_at), { addSuffix: true })}{d.uploader_name ? ` · ${d.uploader_name}` : ""}</td>
+                    <td className="max-w-0 px-3 py-2"><button type="button" className="flex max-w-full items-center gap-2 text-left hover:underline" onClick={() => onDocChange(d.id)}><FileGlyph mime={d.mime_type} /><span className="truncate" title={d.name}>{d.name}</span></button></td>
+                    <td className="hidden whitespace-nowrap px-3 py-2 tabular-nums text-[var(--muted)] sm:table-cell">{humanSize(d.size_bytes)}</td>
+                    <td className="hidden max-w-64 truncate whitespace-nowrap px-3 py-2 text-[var(--muted)] md:table-cell" title={d.uploader_name ?? undefined}>{formatDistanceToNow(new Date(d.created_at), { addSuffix: true })}{d.uploader_name ? ` · ${d.uploader_name}` : ""}</td>
                     <td className="px-3 py-1">{docActions(d)}</td>
                   </tr>
                 ))}
@@ -406,11 +406,11 @@ export function DocumentsBrowser({ ws, projectId, folderId, onFolderChange, docI
             </table>
           </Card>
         ) : (
-          <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-4">
+          <ul className="grid auto-rows-fr grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-4">
             {subfolders.map((f) => (
               <li key={f.id}>
-                <Card className="flex items-center gap-2 p-3">
-                  <button type="button" className="flex min-w-0 flex-1 items-center gap-2 text-left text-sm font-medium hover:underline" onClick={() => onFolderChange(f.id)}>
+                <Card interactive className="flex h-full items-center gap-2 p-3">
+                  <button type="button" title={f.name} className="flex min-w-0 flex-1 items-center gap-2 text-left text-sm font-medium hover:underline" onClick={() => onFolderChange(f.id)}>
                     <FolderIcon className="size-5 shrink-0 text-[var(--accent)]" aria-hidden /><span className="truncate">{f.name}</span>
                   </button>
                   {folderActions(f)}
@@ -419,13 +419,13 @@ export function DocumentsBrowser({ ws, projectId, folderId, onFolderChange, docI
             ))}
             {docs.map((d) => (
               <li key={d.id}>
-                <Card className="grid gap-2 p-3">
+                <Card interactive className="grid h-full content-start gap-2 p-3">
                   <button type="button" onClick={() => onDocChange(d.id)} aria-label={`Preview ${d.name}`}
                     className="grid h-24 place-items-center rounded-md bg-[var(--surface-2)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)]">
                     <FileGlyph mime={d.mime_type} className="size-8" />
                   </button>
                   <div className="flex items-center gap-1">
-                    <div className="min-w-0 flex-1"><p className="truncate text-sm font-medium" title={d.name}>{d.name}</p><p className="text-xs text-[var(--muted)]">{humanSize(d.size_bytes)}</p></div>
+                    <div className="min-w-0 flex-1"><p className="truncate text-sm font-medium" title={d.name}>{d.name}</p><p className="text-xs tabular-nums text-[var(--muted)]">{humanSize(d.size_bytes)}</p></div>
                     {docActions(d)}
                   </div>
                 </Card>

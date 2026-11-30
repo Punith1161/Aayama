@@ -7,7 +7,8 @@ from collections.abc import Iterable, Mapping
 from typing import Any
 
 CATEGORIES = ("inbox", "important", "follow_up", "later", "archived")
-RULE_FIELDS = ("from", "subject", "body")
+RULE_FIELDS = ("from", "subject", "body", "folder")
+MATCH_TYPES = ("contains", "equals")
 DEFAULT_CATEGORY = "inbox"
 _ADDR = re.compile(r"^[^@\s<>]+@[^@\s<>]+\.[^@\s<>]+$")
 
@@ -23,15 +24,35 @@ def valid_address(value: str) -> bool:
 
 
 def _field_value(message: Mapping[str, Any], field: str) -> str:
-    key = {"from": "from_address", "subject": "subject", "body": "body_text"}[field]
+    key = {"from": "from_address", "subject": "subject", "body": "body_text", "folder": "source_folder"}[field]
     return str(message.get(key) or "")
 
 
+def rule_matches(rule: Mapping[str, Any], message: Mapping[str, Any]) -> bool:
+    """`contains` (or `equals` for match_type=equals) on the rule's field, case-insensitively.
+    `folder` is the IMAP folder or Gmail label the message was synced from (e.g. "INBOX.Clients.Acme")."""
+    needle = str(rule.get("contains") or "").strip().lower()
+    if not needle:
+        return False
+    value = _field_value(message, str(rule["field"])).strip().lower()
+    if str(rule.get("match_type") or "contains") == "equals":
+        return value == needle
+    return needle in value
+
+
 def matching_rule(rules: Iterable[Mapping[str, Any]], message: Mapping[str, Any]) -> Mapping[str, Any] | None:
-    """First rule (in the given order) whose `field` contains `contains`, case-insensitively."""
+    """First rule (in the given order) that sets a category and matches the message."""
     for rule in rules:
-        needle = str(rule.get("contains") or "").strip().lower()
-        if needle and needle in _field_value(message, str(rule["field"])).lower():
+        if rule.get("category") and rule_matches(rule, message):
+            return rule
+    return None
+
+
+def matching_project_rule(rules: Iterable[Mapping[str, Any]],
+                          message: Mapping[str, Any]) -> Mapping[str, Any] | None:
+    """First rule (in the given order) that routes to a project and matches the message."""
+    for rule in rules:
+        if rule.get("project_id") and rule_matches(rule, message):
             return rule
     return None
 

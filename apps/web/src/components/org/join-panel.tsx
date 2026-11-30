@@ -69,13 +69,13 @@ export function JoinPanel({ initialCode = "", onJoined, idPrefix = "join", autoF
         {preview.isPending && <p className="text-sm text-[var(--muted)]">Checking code…</p>}
         {blocked && (
           <p id={errId} role="alert" className="flex items-center gap-2 rounded-md bg-[var(--warning-soft)] px-3 py-2 text-sm text-[var(--warning)]">
-            <AlertCircle className="size-4" aria-hidden /> Too many attempts. Try again in <span className="font-mono" aria-hidden>{formatDuration(left)}</span>
+            <AlertCircle className="size-4 shrink-0" aria-hidden /> Too many attempts. Try again in <span className="font-mono" aria-hidden>{formatDuration(left)}</span>
             <span className="sr-only">{Math.ceil(left / 60)} minutes</span>
           </p>
         )}
         {errorText && !blocked && (
           <p id={errId} role="alert" className="flex items-center gap-2 rounded-md bg-[var(--danger-soft)] px-3 py-2 text-sm text-[var(--danger)]">
-            <AlertCircle className="size-4" aria-hidden /> {errorText}
+            <AlertCircle className="size-4 shrink-0" aria-hidden /> <span className="min-w-0 [overflow-wrap:anywhere]">{errorText}</span>
           </p>
         )}
         {preview.data && <JoinPreviewCard key={code} preview={preview.data} />}

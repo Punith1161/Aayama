@@ -10,8 +10,12 @@ from fastapi import APIRouter, Depends, Query, Request, Response
 from aayama_api.sdk import ModuleContext, idempotent, module_context, set_etag
 
 from . import service
+from .domain import Action
 from .schemas import (
+    ActivityOut,
     AssigneeOut,
+    BulkResult,
+    BulkUpdate,
     CommentCreate,
     CommentOut,
     DependencyCreate,
@@ -22,12 +26,14 @@ from .schemas import (
     SubtaskCreate,
     SubtaskOut,
     SubtaskPatch,
+    TaskActionBody,
     TaskCreate,
     TaskDetail,
     TaskMove,
     TaskOut,
     TaskPage,
     TaskPatch,
+    TeamSummary,
 )
 
 router = APIRouter()
@@ -37,11 +43,12 @@ DueQ = Literal["overdue", "today", "today_or_overdue", "soon", "none"]
 
 
 async def _list(ctx: ModuleContext, *, status: list[str] | None, assignee: str | None, project_id: uuid.UUID | None,
-                no_project: bool, milestone_id: uuid.UUID | None, priority: str | None, label: str | None,
+                no_project: bool, assigned_by: str | None = None, milestone_id: uuid.UUID | None, priority: str | None, label: str | None,
                 q: str | None, due: str | None, open_only: bool, sort: str, cursor: str | None,
                 limit: int | None) -> TaskPage:
     statuses = [s for raw in status or [] for s in raw.split(",") if s]
-    return await service.list_tasks(ctx, statuses=statuses, assignee=assignee, project_id=project_id,
+    return await service.list_tasks(ctx, statuses=statuses, assignee=assignee, assigned_by=assigned_by,
+                                    project_id=project_id,
                                     no_project=no_project, milestone_id=milestone_id, priority=priority,
                                     label=label, q=q, due=due, open_only=open_only, sort=sort, cursor=cursor,
                                     limit=limit)
@@ -50,6 +57,7 @@ async def _list(ctx: ModuleContext, *, status: list[str] | None, assignee: str |
 @router.get("/tasks", response_model=TaskPage)
 async def list_tasks(
     status: list[str] | None = Query(None), assignee: str | None = None, project_id: uuid.UUID | None = None,
+    assigned_by: str | None = Query(None, description="'me' or a user id: tasks that person assigned"),
     no_project: bool = False, milestone_id: uuid.UUID | None = None,
     priority: Literal["low", "medium", "high", "urgent"] | None = None, label: str | None = None,
     q: str | None = Query(None, max_length=200), due: DueQ | None = None, open: bool = False,
@@ -57,7 +65,7 @@ async def list_tasks(
     limit: int | None = Query(None, ge=1, le=200), ctx: ModuleContext = Depends(ctx_dep),
 ) -> TaskPage:
     return await _list(ctx, status=status, assignee=assignee, project_id=project_id, no_project=no_project,
-                       milestone_id=milestone_id, priority=priority, label=label, q=q, due=due, open_only=open,
+                       assigned_by=assigned_by, milestone_id=milestone_id, priority=priority, label=label, q=q, due=due, open_only=open,
                        sort=sort, cursor=cursor, limit=limit)
 
 
@@ -76,6 +84,11 @@ async def list_project_tasks(
 async def create_task(body: TaskCreate, request: Request, ctx: ModuleContext = Depends(ctx_dep)) -> TaskOut:
     out = await idempotent(ctx.conn, request, ctx.actor.id, body, lambda: service.create_task(ctx, body))
     return TaskOut.model_validate(out)
+
+
+@router.post("/tasks/bulk", response_model=BulkResult)
+async def bulk_update(body: BulkUpdate, ctx: ModuleContext = Depends(ctx_dep)) -> BulkResult:
+    return BulkResult(items=await service.bulk_update(ctx, body))
 
 
 @router.get("/tasks/{task_id}", response_model=TaskDetail)
@@ -99,6 +112,32 @@ async def move_task(task_id: uuid.UUID, body: TaskMove, response: Response,
     out = await service.move_task(ctx, task_id, body)
     set_etag(response, service.task_etag(out))
     return out
+
+
+@router.post("/tasks/{task_id}/actions/{action}", response_model=TaskOut)
+async def task_action(task_id: uuid.UUID, action: Action, response: Response, body: TaskActionBody | None = None,
+                      ctx: ModuleContext = Depends(ctx_dep)) -> TaskOut:
+    out = await service.task_action(ctx, task_id, action, (body.reason if body else ""))
+    set_etag(response, service.task_etag(out))
+    return out
+
+
+@router.post("/tasks/{task_id}/accept", response_model=TaskOut)
+async def accept_task(task_id: uuid.UUID, response: Response, ctx: ModuleContext = Depends(ctx_dep)) -> TaskOut:
+    out = await service.accept_task(ctx, task_id)
+    set_etag(response, service.task_etag(out))
+    return out
+
+
+@router.get("/tasks/{task_id}/activity", response_model=list[ActivityOut])
+async def task_activity(task_id: uuid.UUID, limit: int | None = Query(None, ge=1, le=500),
+                        ctx: ModuleContext = Depends(ctx_dep)) -> list[ActivityOut]:
+    return await service.list_activity(ctx, task_id, limit)
+
+
+@router.get("/projects/{project_id}/task-team", response_model=TeamSummary)
+async def team_summary(project_id: uuid.UUID, ctx: ModuleContext = Depends(ctx_dep)) -> TeamSummary:
+    return await service.team_summary(ctx, project_id)
 
 
 @router.delete("/tasks/{task_id}", status_code=204)

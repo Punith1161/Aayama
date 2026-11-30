@@ -10,6 +10,7 @@ from sqlalchemy.ext.asyncio import AsyncConnection
 
 from aayama_api.core.auth import Actor, current_actor
 from aayama_api.core.db import as_json, execute, fetch_all, fetch_one, get_conn
+from aayama_api.core.errors import NotFound
 from aayama_api.core.registry import get_registry
 from aayama_api.core.schemas import MePatch, OnboardingPut
 from aayama_api.core.services import organisations as orgs
@@ -101,11 +102,18 @@ async def complete_onboarding(actor: Actor = Depends(current_actor),
 async def notifications(unread_only: bool = False, limit: int = Query(30, le=100),
                         actor: Actor = Depends(current_actor),
                         conn: AsyncConnection = Depends(get_conn)) -> dict[str, Any]:
+    """Newest first. Each item: id, type, title, body, link, workspace_id, workspace_slug, created_at,
+    read_at, read (bool) and actor ({id, display_name, avatar_url} or null for system notifications)."""
     items = await fetch_all(
         conn,
-        """select n.*, w.slug as workspace_slug from core.notifications n
+        """select n.id, n.user_id, n.workspace_id, n.type, n.title, n.body, n.link, n.read_at, n.created_at,
+                  n.actor_id, n.read_at is not null as read, w.slug as workspace_slug,
+                  case when a.id is null then null else jsonb_build_object(
+                    'id', a.id, 'display_name', a.display_name, 'avatar_url', a.avatar_url) end as actor
+           from core.notifications n
            left join core.workspaces w on w.id = n.workspace_id
-           where n.user_id = :u and (not :uo or n.read_at is null) order by n.created_at desc limit :l""",
+           left join core.users a on a.id = n.actor_id
+           where n.user_id = :u and (not :uo or n.read_at is null) order by n.created_at desc, n.id desc limit :l""",
         u=actor.id, uo=unread_only, l=limit,
     )
     unread = await fetch_one(conn, "select count(*) as n from core.notifications where user_id = :u and read_at is null",
@@ -122,6 +130,19 @@ async def mark_read(ids: list[uuid.UUID] | None = Body(default=None, embed=True)
            and (cast(:ids as uuid[]) is null or id = any(:ids))""",
         u=actor.id, ids=ids,
     )
+    return {"updated": n}
+
+
+@router.post("/notifications/{notification_id}/read")
+async def mark_one_read(notification_id: uuid.UUID, actor: Actor = Depends(current_actor),
+                        conn: AsyncConnection = Depends(get_conn)) -> dict[str, int]:
+    """Mark a single notification read (idempotent). 404 if it is not the caller's."""
+    exists = await fetch_one(conn, "select read_at from core.notifications where id = :id and user_id = :u",
+                             id=notification_id, u=actor.id)
+    if exists is None:
+        raise NotFound("Notification not found")
+    n = await execute(conn, """update core.notifications set read_at = now()
+                               where id = :id and user_id = :u and read_at is null""", id=notification_id, u=actor.id)
     return {"updated": n}
 
 

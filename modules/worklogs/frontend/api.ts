@@ -51,6 +51,58 @@ export const worklogsApi = {
     api.get<ProjectTotals>(`${base(ws)}/worklog-totals`, { query: { project_id: projectId, ...range } }),
 };
 
+// --- Work log (diary) ---------------------------------------------------------------------------
+
+export interface DiaryEntry {
+  id: string;
+  workspace_id: string;
+  user: PersonRef;
+  project_id: string | null;
+  project_name: string | null;
+  task_id: string | null;
+  task_title: string | null;
+  log_date: string;
+  body: string;
+  minutes: number | null;
+  created_at: string;
+  updated_at: string;
+}
+export interface DiaryPage { items: DiaryEntry[]; next_cursor: string | null }
+export interface DiaryQuery { user?: string; project_id?: string; task_id?: string; from?: string; to?: string }
+export interface DiarySummary {
+  date_from: string; date_to: string; total_entries: number; total_minutes: number;
+  days: { date: string; entries: number; minutes: number }[];
+}
+export interface DiaryDay { date: string; entries: DiaryEntry[]; entry_minutes: number; activity: Worklog[]; activity_minutes: number }
+export interface DiaryInput { log_date?: string; body?: string; minutes?: number | null; project_id?: string | null; task_id?: string | null }
+
+export const dk = {
+  all: (ws: string) => ["workspace", ws, "worklogs", "diary"] as const,
+  list: (ws: string, q: DiaryQuery) => ["workspace", ws, "worklogs", "diary", "list", q] as const,
+  summary: (ws: string, q: DiaryQuery) => ["workspace", ws, "worklogs", "diary", "summary", q] as const,
+  day: (ws: string, day: string) => ["workspace", ws, "worklogs", "diary", "day", day] as const,
+};
+
+export const diaryApi = {
+  list: async (ws: string, q: DiaryQuery) => {
+    const items: DiaryEntry[] = [];
+    let cursor: string | undefined;
+    do {
+      const p = await api.get<DiaryPage>(`${base(ws)}/diary-entries`, { query: { ...q, cursor, limit: 500 } });
+      items.push(...p.items);
+      cursor = p.next_cursor ?? undefined;
+    } while (cursor && items.length < 2000);
+    return items;
+  },
+  summary: (ws: string, q: DiaryQuery & { from: string; to: string }) =>
+    api.get<DiarySummary>(`${base(ws)}/diary-summary`, { query: { ...q } }),
+  day: (ws: string, day: string) => api.get<DiaryDay>(`${base(ws)}/diary-days/${day}`),
+  create: (ws: string, body: DiaryInput, idempotencyKey: string) =>
+    api.post<DiaryEntry>(`${base(ws)}/diary-entries`, body, { idempotencyKey }),
+  update: (ws: string, id: string, body: DiaryInput) => api.patch<DiaryEntry>(`${base(ws)}/diary-entries/${id}`, body),
+  remove: (ws: string, id: string) => api.del(`${base(ws)}/diary-entries/${id}`),
+};
+
 export function isoDate(d: Date) {
   const p = (n: number) => String(n).padStart(2, "0");
   return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;

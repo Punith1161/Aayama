@@ -44,17 +44,17 @@ export function ProjectMilestones({ workspace: ws, project }: ProjectTabProps) {
             <li key={m.id}>
               <Card className="grid gap-2 p-4">
                 <div className="flex flex-wrap items-start gap-2">
-                  <div className="min-w-0 flex-1">
-                    <p className="font-medium">{m.title}</p>
-                    {m.description && <p className="text-sm text-[var(--muted)]">{m.description}</p>}
+                  <div className="min-w-0 flex-[1_1_12rem]">
+                    <p className="line-clamp-2 font-medium [overflow-wrap:anywhere]" title={m.title}>{m.title}</p>
+                    {m.description && <p className="line-clamp-3 text-sm text-[var(--muted)] [overflow-wrap:anywhere]">{m.description}</p>}
                   </div>
-                  {m.completed_at ? <Badge tone="success">Completed</Badge>
-                    : m.due_date && m.due_date < today ? <Badge tone="danger">Overdue · {formatDue(m.due_date)}</Badge>
-                    : m.due_date ? <Badge>Due {formatDue(m.due_date)}</Badge> : null}
+                  {m.completed_at ? <Badge className="shrink-0" tone="success">Completed</Badge>
+                    : m.due_date && m.due_date < today ? <Badge className="shrink-0 tabular-nums" tone="danger">Overdue · {formatDue(m.due_date)}</Badge>
+                    : m.due_date ? <Badge className="shrink-0 tabular-nums">Due {formatDue(m.due_date)}</Badge> : null}
                 </div>
                 <div className="flex items-center gap-2">
                   <ProgressBar value={m.percent} label={`${m.title} progress`} />
-                  <span className="w-24 text-right text-xs text-[var(--muted)]">{m.done}/{m.total} tasks</span>
+                  <span className="w-24 shrink-0 whitespace-nowrap text-right text-xs tabular-nums text-[var(--muted)]">{m.done}/{m.total} tasks</span>
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
                   <Link className="text-xs text-[var(--accent)] hover:underline" href={`/w/${ws.slug}/projects/${project.slug}/tasks?view=list`}>View tasks</Link>

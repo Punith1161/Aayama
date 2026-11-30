@@ -1,12 +1,12 @@
 key: mailbox
-version: 1.0.0
+version: 1.1.0
 name: Mailbox
 category: collaboration
 icon: mail
-description: Log important emails, sort them with rules, and link them to projects. Account sync comes later.
+description: Sync Gmail or Hostinger Mail, log important emails, and file client mail into projects with rules.
 system: false
 requires: []
-optional_with: [projects, people]
+optional_with: [projects, people, clients, connectivity]
 scopes: [workspace, project]
 workspace_types: [personal, organisation]
 recommended_for: [office, freelance]

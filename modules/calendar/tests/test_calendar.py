@@ -237,3 +237,30 @@ async def test_events_reach_timeline_and_purge(api, office, dispatcher, migrated
     finally:
         await conn.close()
     assert left == 0
+
+
+async def test_list_items_carry_etag_for_drag_updates(api, office):
+    """The time grid moves/resizes events straight from the list, so each item carries its ETag."""
+    base, editor = office["base"], office["editor"]
+    ev = await api.req("POST", f"{base}/calendar/events", editor, 201, json=_event("Focus block"))
+    day = f"{base}/calendar/events?start=2026-12-01T00:00:00Z&end=2026-12-02T00:00:00Z"
+    item = next(e for e in (await api.req("GET", day, editor, 200))["items"] if e["id"] == ev["id"])
+    raw = await api.c.get(f"{base}/calendar/events/{ev['id']}", headers=editor.headers)
+    assert item["etag"] and item["etag"] == raw.headers["etag"] == raw.json()["etag"]
+
+    # resize (new end only) with the list's ETag succeeds and returns a fresh one
+    resized = await api.req("PATCH", f"{base}/calendar/events/{ev['id']}", editor, 200,
+                            json={"ends_at": "2026-12-01T10:15:00Z"}, headers={"If-Match": item["etag"]})
+    assert resized["ends_at"].startswith("2026-12-01T10:15:00") and resized["etag"] != item["etag"]
+    # a second drag based on the stale list version is rejected (lost-update protection)
+    await api.req("PATCH", f"{base}/calendar/events/{ev['id']}", editor, 412,
+                  json={"starts_at": "2026-12-01T11:00:00Z", "ends_at": "2026-12-01T12:00:00Z"},
+                  headers={"If-Match": item["etag"]})
+    # moving with the fresh ETag across days works
+    moved = await api.req("PATCH", f"{base}/calendar/events/{ev['id']}", editor, 200,
+                          json={"starts_at": "2026-12-03T11:00:00Z", "ends_at": "2026-12-03T12:15:00Z"},
+                          headers={"If-Match": resized["etag"]})
+    assert moved["starts_at"].startswith("2026-12-03T11:00:00")
+    # viewers cannot move events
+    await api.req("PATCH", f"{base}/calendar/events/{ev['id']}", office["viewer"], 403,
+                  json={"starts_at": "2026-12-04T11:00:00Z"})

@@ -9,3 +9,5 @@ export * from "./components";
 export { useUi } from "./ui-store";
 export { toast } from "sonner";
 export { useEnabledFrontendModules as useEnabledModules } from "@/lib/modules";
+export { describeError, errorMessage, formatBytes, httpErrorInfo, type DescribedError } from "./errors";
+export { ErrorPage } from "./error-page";

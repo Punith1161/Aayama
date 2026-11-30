@@ -101,6 +101,9 @@ async def save_snapshot(ctx: ModuleContext, board_id: uuid.UUID, body: SnapshotP
     row = await _load(ctx, board_id, for_update=True)
     await ctx.ensure("whiteboard.update", project_id=row["project_id"])
     check_if_match(request, domain.revision_etag(row["revision"]), required=True)
+    problem = domain.snapshot_problem(body.snapshot)
+    if problem:
+        raise ValidationFailed(problem)
     size = domain.snapshot_size(body.snapshot)
     if size > domain.MAX_SNAPSHOT_BYTES:
         raise PayloadTooLarge(f"Board snapshot is {size // 1024} KB; the limit is "

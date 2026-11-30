@@ -19,12 +19,12 @@ export function MonthSummaryWidget({ workspace: ws }: WidgetProps) {
   return (
     <dl className="grid grid-cols-3 gap-2">
       {rows.map((r) => (
-        <div key={r.label}>
-          <dt className="text-xs text-[var(--muted)]">{r.label}</dt>
-          <dd className={`truncate text-base font-semibold tabular-nums ${r.cls}`}>{formatMoney(r.v, s.currency)}</dd>
+        <div key={r.label} className="min-w-0">
+          <dt className="truncate text-xs text-[var(--muted)]">{r.label}</dt>
+          <dd title={formatMoney(r.v, s.currency)} className={`truncate text-base font-semibold tabular-nums ${r.cls}`}>{formatMoney(r.v, s.currency)}</dd>
         </div>
       ))}
-      <div className="col-span-3 text-xs text-[var(--muted)]">Today: {formatMoney(s.today_expense_minor, s.currency)} spent · <Link className="underline" href={`/w/${ws.slug}/money`}>Open Money</Link></div>
+      <div className="col-span-3 text-xs tabular-nums text-[var(--muted)] [overflow-wrap:anywhere]">Today: {formatMoney(s.today_expense_minor, s.currency)} spent · <Link className="underline" href={`/w/${ws.slug}/money`}>Open Money</Link></div>
     </dl>
   );
 }
@@ -49,8 +49,8 @@ export function RecentWidget({ workspace: ws, size }: WidgetProps) {
     <ul className="divide-y divide-[var(--border)] text-sm">
       {q.data!.items.map((t) => (
         <li key={t.id} className="flex items-center justify-between gap-2 py-1.5">
-          <Link className="min-w-0 truncate hover:underline" href={`/w/${ws.slug}/money?tx=${t.id}`}>{t.note || t.category || t.kind}</Link>
-          <span className={`shrink-0 tabular-nums ${t.kind === "income" ? "text-[var(--success)]" : ""}`}>
+          <Link className="min-w-0 truncate hover:underline" title={t.note || t.category || t.kind} href={`/w/${ws.slug}/money?tx=${t.id}`}>{t.note || t.category || t.kind}</Link>
+          <span className={`shrink-0 whitespace-nowrap tabular-nums ${t.kind === "income" ? "text-[var(--success)]" : ""}`}>
             {t.kind === "income" ? "+" : t.kind === "expense" ? "−" : ""}{formatMoney(t.amount_minor, t.currency)}
           </span>
         </li>
@@ -74,7 +74,7 @@ export function MoneyToday({ workspace: ws }: { workspace: WorkspaceInfo }) {
     <section aria-label="Today's spending">
       <h3 className="mb-1 text-sm font-medium">Spending today</h3>
       {items.length === 0 ? <p className="text-sm text-[var(--muted)]">Nothing spent yet today.</p> : (
-        <p className="text-sm">
+        <p className="text-sm [overflow-wrap:anywhere]">
           <span className="font-semibold tabular-nums">{[...byCur].map(([c, v]) => formatMoney(v, c)).join(" + ")}</span>
           <span className="text-[var(--muted)]"> across {items.length} {items.length === 1 ? "expense" : "expenses"} · </span>
           <Link className="underline" href={`/w/${ws.slug}/money`}>Details</Link>

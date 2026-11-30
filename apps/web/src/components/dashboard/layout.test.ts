@@ -1,68 +1,58 @@
 import { describe, expect, it } from "vitest";
-import { addWidget, applyGrid, deriveMd, moveInStack, phoneOrder, removeWidget, visibleIds, type DashLayout } from "./layout";
+import { addWidget, applyGrid, forSave, gridChanged, readingOrder, removeWidget, visibleIds, type DashLayout } from "./layout";
 
 const base = (p: Partial<DashLayout> = {}): DashLayout => ({ items: [], md: null, sm_order: [], hidden: [], ...p });
 
-describe("deriveMd (12-col → 8-col)", () => {
-  it("scales widths and x positions", () => {
-    expect(deriveMd([{ i: "a", x: 0, y: 0, w: 6, h: 4 }, { i: "b", x: 6, y: 0, w: 6, h: 4 }])).toEqual([
-      { i: "a", x: 0, y: 0, w: 4, h: 4 },
-      { i: "b", x: 4, y: 0, w: 4, h: 4 },
-    ]);
-  });
-
-  it("clamps widths to 2..8 and keeps items inside the grid", () => {
-    const out = deriveMd([{ i: "tiny", x: 11, y: 2, w: 1, h: 2 }, { i: "full", x: 0, y: 3, w: 12, h: 3 }]);
-    expect(out[0]).toEqual({ i: "tiny", x: 6, y: 2, w: 2, h: 2 });
-    expect(out[1]).toEqual({ i: "full", x: 0, y: 3, w: 8, h: 3 });
-    for (const it of out) expect(it.x + it.w).toBeLessThanOrEqual(8);
-  });
+const l = base({
+  items: [{ i: "a", x: 0, y: 0, w: 6, h: 4 }, { i: "b", x: 6, y: 0, w: 6, h: 4 }, { i: "c", x: 0, y: 4, w: 12, h: 3 }],
+  hidden: ["c"],
 });
 
-describe("layout operations", () => {
-  const l = base({
-    items: [{ i: "a", x: 0, y: 0, w: 6, h: 4 }, { i: "b", x: 6, y: 0, w: 6, h: 4 }, { i: "c", x: 0, y: 4, w: 12, h: 3 }],
-    hidden: ["c"],
-  });
-
+describe("dashboard layout helpers", () => {
   it("shows placed, known, non-hidden widgets", () => {
     expect(visibleIds(l, () => true)).toEqual(["a", "b"]);
     expect(visibleIds(l, (id) => id !== "a")).toEqual(["b"]);
   });
 
-  it("removes by hiding and adds back at the bottom with the old size", () => {
+  it("orders widgets top to bottom, left to right", () => {
+    expect(readingOrder([{ i: "x", x: 6, y: 0, w: 6, h: 2 }, { i: "y", x: 0, y: 3, w: 6, h: 2 }, { i: "z", x: 0, y: 0, w: 6, h: 2 }]))
+      .toEqual(["z", "x", "y"]);
+  });
+
+  it("saves md as null and the phone order as the reading order of shown widgets", () => {
+    const saved = forSave({ ...l, md: [{ i: "a", x: 0, y: 0, w: 8, h: 4 }], sm_order: ["b", "a", "c"] });
+    expect(saved.md).toBeNull();
+    expect(saved.sm_order).toEqual(["a", "b"]);
+  });
+
+  it("removes by hiding and keeps the position", () => {
     const removed = removeWidget(l, "a");
     expect(removed.hidden).toEqual(["c", "a"]);
     expect(removed.items).toEqual(l.items);
-    const added = addWidget(removed, { id: "a", default_size: [4, 4] });
-    expect(added.hidden).toEqual(["c"]);
-    expect(added.items.at(-1)).toEqual({ i: "a", x: 0, y: 7, w: 6, h: 4 });
-    expect(added.sm_order).toEqual(["a"]);
+    expect(removed.sm_order).toEqual(["b"]);
   });
 
-  it("adds a new widget with its default size and keeps a custom tablet layout", () => {
-    const withMd = base({ items: [{ i: "a", x: 0, y: 0, w: 12, h: 2 }], md: [{ i: "a", x: 0, y: 0, w: 8, h: 2 }] });
-    const added = addWidget(withMd, { id: "n", default_size: [10, 3] });
-    expect(added.items.at(-1)).toEqual({ i: "n", x: 0, y: 2, w: 10, h: 3 });
-    expect(added.md).toEqual([{ i: "a", x: 0, y: 0, w: 8, h: 2 }, { i: "n", x: 0, y: 2, w: 8, h: 3 }]);
+  it("adds at the bottom of the shown widgets with the default size", () => {
+    const added = addWidget(l, { id: "n", default_size: [4, 5] }, ["a", "b"]);
+    expect(added.items.at(-1)).toEqual({ i: "n", x: 0, y: 4, w: 4, h: 5 });
+    expect(added.sm_order).toEqual(["a", "b", "n"]);
   });
 
-  it("orders the phone stack by saved order, then reading order", () => {
-    expect(phoneOrder(base({ ...l, sm_order: ["b"] }), ["a", "b"])).toEqual(["b", "a"]);
-    expect(phoneOrder(l, ["b", "a"])).toEqual(["a", "b"]);
-  });
-
-  it("moves within the phone stack and ignores moves past either end", () => {
-    expect(moveInStack(l, ["a", "b"], "b", -1).sm_order).toEqual(["b", "a"]);
-    expect(moveInStack(l, ["a", "b"], "a", -1)).toBe(l);
-    expect(moveInStack(l, ["a", "b"], "b", 1)).toBe(l);
+  it("re-adds a removed widget at the bottom and un-hides it", () => {
+    const added = addWidget(l, { id: "c", default_size: [20, 3] }, ["a", "b"]);
+    expect(added.hidden).toEqual([]);
+    expect(added.items.filter((i) => i.i === "c")).toEqual([{ i: "c", x: 0, y: 4, w: 12, h: 3 }]);
   });
 
   it("writes a grid back without dropping widgets that are not shown", () => {
-    const moved = applyGrid(l, "lg", [{ i: "a", x: 6, y: 0, w: 6, h: 4 }, { i: "b", x: 0, y: 0, w: 6, h: 4 }]);
+    const moved = applyGrid(l, [{ i: "a", x: 6, y: 0, w: 6, h: 4 }, { i: "b", x: 0, y: 0, w: 6, h: 4 }]);
     expect(moved.items.map((i) => i.i)).toEqual(["a", "b", "c"]);
-    const tablet = applyGrid(l, "md", [{ i: "a", x: 0, y: 0, w: 8, h: 4 }]);
-    expect(tablet.items).toEqual(l.items);
-    expect(tablet.md?.map((i) => i.i)).toEqual(["a", "b", "c"]);
+    expect(moved.sm_order).toEqual(["b", "a"]);
+  });
+
+  it("detects grid moves and resizes only", () => {
+    expect(gridChanged(l.items, [{ i: "a", x: 0, y: 0, w: 6, h: 4 }])).toBe(false);
+    expect(gridChanged(l.items, [{ i: "a", x: 0, y: 0, w: 6, h: 5 }])).toBe(true);
+    expect(gridChanged(l.items, [{ i: "new", x: 0, y: 0, w: 1, h: 1 }])).toBe(true);
   });
 });

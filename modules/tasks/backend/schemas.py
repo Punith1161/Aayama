@@ -48,6 +48,11 @@ class TaskOut(BaseModel):
     priority: Priority
     due_date: date | None
     assignee: PersonOut | None = None
+    assigner: PersonOut | None = None
+    assigned_at: datetime | None = None
+    accepted_at: datetime | None = None
+    started_at: datetime | None = None
+    blocked_reason: str | None = None
     position: float
     completed_at: datetime | None
     created_by: uuid.UUID
@@ -187,3 +192,62 @@ class MilestoneOut(BaseModel):
 
 class AssigneeOut(PersonOut):
     email: str | None = None
+
+
+class TaskActionBody(BaseModel):
+    """Optional reason — shown in the history and in the notification (e.g. why a task is blocked)."""
+    reason: str = Field("", max_length=1000)
+
+
+class BulkUpdate(BaseModel):
+    """Bulk assign / reassign / status change. Only the fields sent are applied; all-or-nothing."""
+    task_ids: list[uuid.UUID] = Field(min_length=1, max_length=100)
+    assignee_id: uuid.UUID | None = None
+    status: Status | None = None
+    priority: Priority | None = None
+
+
+class BulkResult(BaseModel):
+    items: list[TaskOut]
+
+
+class ActivityOut(BaseModel):
+    id: uuid.UUID
+    kind: str
+    actor: PersonOut | None = None
+    from_value: str | None = None
+    to_value: str | None = None
+    note: str = ""
+    data: dict[str, object] = Field(default_factory=dict)
+    created_at: datetime
+
+
+class CurrentTask(BaseModel):
+    id: uuid.UUID
+    title: str
+    started_at: datetime | None = None
+    path: str
+
+
+class TeamMember(BaseModel):
+    user: PersonOut
+    role: str | None = None
+    todo: int = 0
+    in_progress: int = 0
+    blocked: int = 0
+    done: int = 0
+    done_this_week: int = 0
+    open: int = 0
+    overdue: int = 0
+    not_accepted: int = 0
+    last_activity_at: datetime | None = None
+    current_task: CurrentTask | None = None
+
+
+class TeamSummary(BaseModel):
+    project_id: uuid.UUID
+    can_view_all: bool
+    week_start: date
+    unassigned_open: int = 0
+    members: list[TeamMember]
+

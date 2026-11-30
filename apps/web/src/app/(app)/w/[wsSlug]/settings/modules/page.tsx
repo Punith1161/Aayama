@@ -7,6 +7,7 @@ import { Badge, Button, Card, Dialog, DialogContent, DialogFooter, Input, Switch
 import { ApiError, api } from "@/sdk/api";
 import { ErrorState, Icon, LoadingRows } from "@/sdk/components";
 import { qk, usePermission, useRequiredWorkspace } from "@/sdk/hooks";
+import { SidebarSection } from "./sidebar-section";
 
 interface WsModule {
   key: string; name: string; category: string; description: string; icon: string; version: string; system: boolean;
@@ -64,11 +65,20 @@ export default function ModulesSettings() {
   };
 
   return (
-    <div className="grid gap-6">
+    <div className="grid gap-8">
+      <SidebarSection ws={ws} />
+
+      <section aria-labelledby="modules-heading" className="grid gap-6">
+      <div>
+        <h2 id="modules-heading" className="text-sm font-semibold text-[var(--fg)]">Modules</h2>
+        <p className="text-sm text-[var(--muted)]">
+          {canManage ? "Turn modules on or off for everyone in this workspace." : "Only workspace managers can turn modules on or off."}
+        </p>
+      </div>
       {!canManage && canRequest && <p className="rounded-md bg-[var(--accent-soft)] p-3 text-sm">Changes you make here are sent to workspace managers as requests.</p>}
       {groups.map((g) => (
         <section key={g} aria-labelledby={`cat-${g}`}>
-          <h2 id={`cat-${g}`} className="mb-2 text-sm font-semibold text-[var(--muted)]">{CATEGORY_LABEL[g] ?? g}</h2>
+          <h3 id={`cat-${g}`} className="mb-2 text-xs font-semibold uppercase tracking-[0.06em] text-[var(--muted)]">{CATEGORY_LABEL[g] ?? g}</h3>
           <div className="grid gap-3 md:grid-cols-2">
             {modules.filter((m) => m.category === g).map((m) => {
               const on = m.status === "enabled";
@@ -78,7 +88,7 @@ export default function ModulesSettings() {
                   <span className="rounded-md bg-[var(--surface-2)] p-2"><Icon name={m.icon} /></span>
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-2">
-                      <h3 className="font-medium" id={`m-${m.key}`}>{m.name}</h3>
+                      <h4 className="font-medium" id={`m-${m.key}`}>{m.name}</h4>
                       <Badge tone={on ? "success" : "neutral"}>{on ? "Enabled" : m.installed ? "Disabled (data kept)" : "Off"}</Badge>
                       {m.update_available && <Badge tone="accent">Update</Badge>}
                     </div>
@@ -96,6 +106,7 @@ export default function ModulesSettings() {
           </div>
         </section>
       ))}
+      </section>
 
       <Dialog open={!!confirmDisable} onOpenChange={(o) => !o && setConfirmDisable(null)}>
         {confirmDisable && (

@@ -37,10 +37,10 @@ export function ReimbursementsPage({ workspace: ws, searchParams }: ModulePagePr
     <>
       <PageHeader title="Reimbursements" icon="banknote" description="Claim back what you spent for work. Approved claims are paid into Money."
         actions={canCreate ? <Button onClick={() => setCreating(true)}><Plus /> New claim</Button> : undefined} />
-      <nav aria-label="Claim lists" className="mb-4 flex gap-1 border-b border-[var(--border)]">
+      <nav aria-label="Claim lists" className="mb-4 flex gap-1 overflow-x-auto border-b border-[var(--border)]">
         {tabs.filter((t) => t.show).map((t) => (
           <Link key={t.key} href={href(t.key === "mine" ? "" : `?view=${t.key}`)} aria-current={scope === t.key ? "page" : undefined}
-            className={`-mb-px flex items-center gap-1.5 border-b-2 px-3 py-2 text-sm ${scope === t.key ? "border-[var(--accent)] font-medium" : "border-transparent text-[var(--muted)] hover:text-[var(--fg)]"}`}>
+            className={`-mb-px flex shrink-0 items-center gap-1.5 whitespace-nowrap border-b-2 px-3 py-2 text-sm ${scope === t.key ? "border-[var(--accent)] font-medium" : "border-transparent text-[var(--muted)] hover:text-[var(--fg)]"}`}>
             {t.label}{!!t.count && <Badge tone="warning">{t.count}</Badge>}
           </Link>
         ))}
@@ -69,17 +69,17 @@ function ClaimList({ ws, scope, onNew }: { ws: WorkspaceInfo; scope: Scope; onNe
     <Card>
       <ul className="divide-y divide-[var(--border)]">
         {items.map((c) => (
-          <li key={c.id} className="relative flex flex-wrap items-center gap-3 px-4 py-3 hover:bg-[var(--surface-2)]">
-            {scope !== "mine" && <OwnerAvatar person={c.claimant} />}
+          <li key={c.id} className="relative flex items-center gap-3 px-4 py-3 transition-colors hover:bg-[var(--surface-2)]">
+            {scope !== "mine" && <span className="shrink-0"><OwnerAvatar person={c.claimant} /></span>}
             <div className="min-w-0 flex-1">
-              <Link href={`/w/${ws.slug}/reimbursements?${scope === "mine" ? "" : `view=${scope}&`}claim=${c.id}`} className="font-medium after:absolute after:inset-0 hover:underline">{c.title}</Link>
-              <p className="text-xs text-[var(--muted)]">
+              <Link href={`/w/${ws.slug}/reimbursements?${scope === "mine" ? "" : `view=${scope}&`}claim=${c.id}`} title={c.title} className="block truncate font-medium after:absolute after:inset-0 hover:underline">{c.title}</Link>
+              <p className="truncate text-xs text-[var(--muted)]">
                 {scope !== "mine" && `${c.claimant.display_name} · `}{new Date(`${c.spent_on}T00:00:00`).toLocaleDateString()}
                 {c.category && ` · ${c.category}`}{c.project_name && ` · ${c.project_name}`}
               </p>
             </div>
-            <span className="font-medium tabular-nums">{formatMoney(c.amount_minor, c.currency)}</span>
-            <Badge tone={STATUS_TONE[c.status]}>{STATUS_LABEL[c.status]}</Badge>
+            <span className="shrink-0 whitespace-nowrap font-medium tabular-nums">{formatMoney(c.amount_minor, c.currency)}</span>
+            <Badge className="shrink-0" tone={STATUS_TONE[c.status]}>{STATUS_LABEL[c.status]}</Badge>
           </li>
         ))}
       </ul>
@@ -180,18 +180,18 @@ function ClaimDetail({ ws, claimId, onClose }: { ws: WorkspaceInfo; claimId: str
       <DialogContent title={c?.title ?? "Claim"} description={c ? `${c.claimant.display_name} · ${STATUS_LABEL[c.status]}` : undefined} wide>
         {q.isLoading ? <LoadingRows rows={3} /> : q.error ? <ErrorState error={q.error} /> : c && (
           <div className="grid gap-4">
-            <dl className="grid grid-cols-2 gap-3 text-sm sm:grid-cols-4">
-              <div><dt className="text-xs text-[var(--muted)]">Amount</dt><dd className="font-semibold tabular-nums">{formatMoney(c.amount_minor, c.currency)}</dd></div>
-              <div><dt className="text-xs text-[var(--muted)]">Spent on</dt><dd>{new Date(`${c.spent_on}T00:00:00`).toLocaleDateString()}</dd></div>
-              <div><dt className="text-xs text-[var(--muted)]">Category</dt><dd>{c.category || "—"}</dd></div>
+            <dl className="grid grid-cols-2 gap-3 text-sm sm:grid-cols-4 [&>div]:min-w-0">
+              <div><dt className="text-xs text-[var(--muted)]">Amount</dt><dd className="truncate font-semibold tabular-nums">{formatMoney(c.amount_minor, c.currency)}</dd></div>
+              <div><dt className="text-xs text-[var(--muted)]">Spent on</dt><dd className="tabular-nums">{new Date(`${c.spent_on}T00:00:00`).toLocaleDateString()}</dd></div>
+              <div><dt className="text-xs text-[var(--muted)]">Category</dt><dd className="truncate" title={c.category || undefined}>{c.category || "—"}</dd></div>
               <div><dt className="text-xs text-[var(--muted)]">Status</dt><dd><Badge tone={STATUS_TONE[c.status]}>{STATUS_LABEL[c.status]}</Badge></dd></div>
             </dl>
-            {c.project_name && <p className="text-sm">Project: <span className="font-medium">{c.project_name}</span></p>}
-            {c.notes && <p className="whitespace-pre-wrap text-sm">{c.notes}</p>}
+            {c.project_name && <p className="text-sm [overflow-wrap:anywhere]">Project: <span className="font-medium">{c.project_name}</span></p>}
+            {c.notes && <p className="whitespace-pre-wrap text-sm [overflow-wrap:anywhere]">{c.notes}</p>}
             <div className="flex flex-wrap items-center gap-2 text-sm">
-              <FileText className="size-4 text-[var(--muted)]" aria-hidden />
+              <FileText className="size-4 shrink-0 text-[var(--muted)]" aria-hidden />
               {c.has_receipt
-                ? <Button variant="link" onClick={() => openReceipt.mutate()} loading={openReceipt.isPending}>View receipt{c.receipt_name ? ` (${c.receipt_name})` : ""}</Button>
+                ? <Button variant="link" className="h-auto min-w-0 max-w-full whitespace-normal text-left [overflow-wrap:anywhere]" onClick={() => openReceipt.mutate()} loading={openReceipt.isPending}>View receipt{c.receipt_name ? ` (${c.receipt_name})` : ""}</Button>
                 : <span className="text-[var(--muted)]">No receipt attached</span>}
               {c.claimant.id === me?.user.id && ["draft", "rejected", "submitted"].includes(c.status) ? (
                 <label className="ml-auto cursor-pointer text-sm text-[var(--accent)] underline-offset-4 hover:underline">
@@ -201,7 +201,7 @@ function ClaimDetail({ ws, claimId, onClose }: { ws: WorkspaceInfo; claimId: str
               ) : null}
             </div>
             {c.decided_by && (
-              <p className="rounded-[var(--radius-md)] bg-[var(--surface-2)] p-3 text-sm">
+              <p className="rounded-[var(--radius-md)] bg-[var(--surface-2)] p-3 text-sm [overflow-wrap:anywhere]">
                 {c.status === "rejected" ? "Rejected" : "Approved"} by {c.decided_by.display_name}{c.decided_at && ` on ${new Date(c.decided_at).toLocaleDateString()}`}
                 {c.decision_note && <>: “{c.decision_note}”</>}
               </p>

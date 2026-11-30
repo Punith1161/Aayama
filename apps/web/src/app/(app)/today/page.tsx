@@ -14,10 +14,10 @@ function WorkspaceToday({ ws }: { ws: WorkspaceInfo }) {
   const sections = (modules ?? []).filter((m) => m.Today);
   if (!sections.length) return null;
   return (
-    <Card>
+    <Card className="aay-sheen h-full">
       <CardHeader>
-        <CardTitle className="flex items-center gap-2"><span className="size-3 rounded-sm" style={{ background: ws.color }} aria-hidden />
-          <Link href={`/w/${ws.slug}`} className="hover:underline">{ws.name}</Link></CardTitle>
+        <CardTitle className="flex items-center gap-2"><span className="size-3 shrink-0 rounded-sm" style={{ background: ws.color }} aria-hidden />
+          <Link href={`/w/${ws.slug}`} className="min-w-0 truncate hover:underline" title={ws.name}>{ws.name}</Link></CardTitle>
       </CardHeader>
       <CardContent className="grid gap-4">
         {sections.map((m) => { const T = m.Today!; return <T key={m.key} workspace={ws} />; })}
@@ -38,7 +38,7 @@ export default function TodayPage() {
       {active.length === 0 ? (
         <KiriEmpty title="No workspaces yet" description="Create your first workspace to start planning your day." action={<Link className="underline" href="/onboarding">Create a workspace</Link>} />
       ) : (
-        <div className="grid gap-4 lg:grid-cols-2">{active.map((w) => <WorkspaceToday key={w.id} ws={w} />)}</div>
+        <div className="grid items-start gap-4 lg:grid-cols-2">{active.map((w) => <WorkspaceToday key={w.id} ws={w} />)}</div>
       )}
     </AppShell>
   );

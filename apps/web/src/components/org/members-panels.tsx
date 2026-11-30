@@ -77,7 +77,7 @@ export function MembersTable({ org, meId, announce }: { org: OrganisationInfo; m
   return (
     <section aria-labelledby="members-h" className="grid gap-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 id="members-h" className="text-sm font-semibold">Members ({rows.length})</h2>
+        <h2 id="members-h" className="aay-section-title text-sm font-semibold tabular-nums">Members ({rows.length})</h2>
         {org.role !== "owner" && <Button variant="ghost" size="sm" onClick={() => setLeaving(true)}><LogOut /> Leave organisation</Button>}
       </div>
       <div className="overflow-x-auto rounded-[var(--radius-lg)] border border-[var(--border)]">
@@ -94,10 +94,10 @@ export function MembersTable({ org, meId, announce }: { org: OrganisationInfo; m
               return (
                 <tr key={m.user_id} className="border-t border-[var(--border)]">
                   <td className="px-3 py-2">
-                    <span className="flex items-center gap-2">
-                      <Avatar name={name} src={m.avatar_url} size={28} />
-                      <span className="min-w-0"><span className="block truncate font-medium">{name}{m.user_id === meId && " (you)"}</span>
-                        <span className="block truncate text-xs text-[var(--muted)]">{m.email}</span></span>
+                    <span className="flex min-w-0 max-w-72 items-center gap-2">
+                      <Avatar name={name} src={m.avatar_url} size={28} className="shrink-0" />
+                      <span className="min-w-0"><span className="block truncate font-medium" title={name}>{name}{m.user_id === meId && " (you)"}</span>
+                        <span className="block truncate text-xs text-[var(--muted)]" title={m.email}>{m.email}</span></span>
                     </span>
                   </td>
                   <td className="px-3 py-2">
@@ -114,7 +114,7 @@ export function MembersTable({ org, meId, announce }: { org: OrganisationInfo; m
                       </span>
                     ) : <RoleChip role={m.role} />}
                   </td>
-                  <td className="px-3 py-2 text-[var(--muted)]"><time dateTime={m.joined_at}>{formatDistanceToNow(new Date(m.joined_at), { addSuffix: true })}</time></td>
+                  <td className="whitespace-nowrap px-3 py-2 text-[var(--muted)]"><time dateTime={m.joined_at}>{formatDistanceToNow(new Date(m.joined_at), { addSuffix: true })}</time></td>
                   {admin && (
                     <td className="px-3 py-2 text-right">
                       {editable && <Button variant="ghost" size="icon-sm" aria-label={`Remove ${name}`} onClick={() => setRemoving(m)}><UserMinus /></Button>}
@@ -148,7 +148,7 @@ export function MembersTable({ org, meId, announce }: { org: OrganisationInfo; m
           description={`${blocked?.member.user_id === meId ? "You own" : `${blocked?.member.display_name || blocked?.member.email} owns`} these projects. Give each one a new owner, then try again.`}>
           <ul className="grid gap-1 text-sm">
             {blocked?.projects.map((p) => (
-              <li key={p.id}><Link className="underline" href={`/w/${p.workspace_slug}/projects/${p.slug}`}>{p.name}</Link></li>
+              <li key={p.id} className="min-w-0 truncate"><Link className="underline" title={p.name} href={`/w/${p.workspace_slug}/projects/${p.slug}`}>{p.name}</Link></li>
             ))}
           </ul>
           <DialogFooter><Button onClick={() => setBlocked(null)}>OK</Button></DialogFooter>
@@ -199,9 +199,9 @@ function CreateCodeDialog({ org, workspaces, open, onOpenChange, announce }: {
             <fieldset className="grid gap-2">
               <legend className="mb-1 text-sm font-medium">Workspaces new members get</legend>
               {workspaces.length === 0 ? <p className="text-sm text-[var(--muted)]">No workspaces in this organisation yet.</p> : workspaces.map((w) => (
-                <label key={w.id} className="flex items-center gap-2 text-sm">
+                <label key={w.id} className="flex min-w-0 items-center gap-2 text-sm">
                   <Checkbox checked={wsIds.includes(w.id)} onCheckedChange={(c) => setWsIds((ids) => (c ? [...ids, w.id] : ids.filter((x) => x !== w.id)))} />
-                  {w.name}
+                  <span className="min-w-0 truncate" title={w.name}>{w.name}</span>
                 </label>
               ))}
             </fieldset>
@@ -217,7 +217,7 @@ function CreateCodeDialog({ org, workspaces, open, onOpenChange, announce }: {
                 <Input type="number" min={1} max={365} inputMode="numeric" value={days} onChange={(e) => setDays(e.target.value)} />
               </Field>
             </div>
-            {create.error && <p role="alert" className="text-sm text-[var(--danger)]">{errorMessage(create.error)}</p>}
+            {create.error && <p role="alert" className="text-sm text-[var(--danger)] [overflow-wrap:anywhere]">{errorMessage(create.error)}</p>}
             <DialogFooter>
               <Button type="button" variant="secondary" onClick={() => onOpenChange(false)}>Cancel</Button>
               <Button type="submit" loading={create.isPending} disabled={!!maxErr || !!daysErr}>Create code</Button>
@@ -253,7 +253,7 @@ export function JoinCodesPanel({ org, workspaces, announce }: { org: Organisatio
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="flex items-center gap-2"><KeyRound className="size-4" aria-hidden /> Join codes</CardTitle>
+        <CardTitle className="flex items-center gap-2"><KeyRound className="size-4 text-[var(--accent)]" aria-hidden /> Join codes</CardTitle>
         <Button size="sm" onClick={() => setCreating(true)}><Plus /> New code</Button>
       </CardHeader>
       <CardContent className="grid gap-3">
@@ -273,10 +273,10 @@ export function JoinCodesPanel({ org, workspaces, announce }: { org: Organisatio
                     <code className="font-mono tracking-wider">{c.code_hint}</code>
                     <Badge tone={status === "active" ? "success" : "neutral"} className="capitalize">{status}</Badge>
                     <RoleChip role={c.default_role} />
-                    <span className="text-xs text-[var(--muted)]">{c.use_count}{c.max_uses ? ` / ${c.max_uses}` : ""} uses</span>
+                    <span className="text-xs tabular-nums text-[var(--muted)]">{c.use_count}{c.max_uses ? ` / ${c.max_uses}` : ""} uses</span>
                     <span className="text-xs text-[var(--muted)]">{c.expires_at ? `${new Date(c.expires_at) > new Date() ? "Expires" : "Expired"} ${formatDistanceToNow(new Date(c.expires_at), { addSuffix: true })}` : "No expiry"}</span>
                     {c.requires_approval && <Badge tone="warning">Approval</Badge>}
-                    {c.default_workspace_ids.length > 0 && <span className="text-xs text-[var(--muted)]">→ {c.default_workspace_ids.map(wsName).join(", ")}</span>}
+                    {c.default_workspace_ids.length > 0 && <span className="min-w-0 max-w-full truncate text-xs text-[var(--muted)]" title={c.default_workspace_ids.map(wsName).join(", ")}>→ {c.default_workspace_ids.map(wsName).join(", ")}</span>}
                     {status === "active" && (
                       <span className="ml-auto flex gap-1">
                         <Button variant="ghost" size="sm" onClick={() => setConfirm({ code: c, action: "rotate" })} aria-label={`Rotate code ${c.code_hint}`}><RefreshCw /> Rotate</Button>
@@ -328,9 +328,9 @@ export function JoinRequestsPanel({ org, announce }: { org: OrganisationInfo; an
             <ul className="grid gap-2">
               {reqs.data!.map((r) => (
                 <li key={r.id} className="flex flex-wrap items-center gap-3 text-sm">
-                  <Avatar name={r.display_name || r.email} src={r.avatar_url} size={28} />
-                  <span className="min-w-0 flex-1"><span className="block truncate font-medium">{r.display_name || r.email}</span>
-                    <span className="text-xs text-[var(--muted)]">{r.email} · asked {formatDistanceToNow(new Date(r.created_at), { addSuffix: true })}</span></span>
+                  <Avatar name={r.display_name || r.email} src={r.avatar_url} size={28} className="shrink-0" />
+                  <span className="min-w-0 flex-1"><span className="block truncate font-medium" title={r.display_name || r.email}>{r.display_name || r.email}</span>
+                    <span className="block truncate text-xs text-[var(--muted)]" title={r.email}>{r.email} · asked {formatDistanceToNow(new Date(r.created_at), { addSuffix: true })}</span></span>
                   {r.default_role && <RoleChip role={r.default_role} />}
                   <Button size="sm" onClick={() => decide.mutate({ r, approve: true })} disabled={decide.isPending}><Check /> Approve</Button>
                   <Button size="sm" variant="secondary" onClick={() => decide.mutate({ r, approve: false })} disabled={decide.isPending}><X /> Reject</Button>
@@ -381,7 +381,7 @@ export function InvitationsPanel({ org, announce }: { org: OrganisationInfo; ann
             <ul className="grid gap-1 text-sm">
               {list.data!.map((i) => (
                 <li key={i.id} className="flex flex-wrap items-center gap-2 border-t border-[var(--border)] py-2 first:border-0">
-                  <span className="min-w-0 flex-1 truncate">{i.email}</span>
+                  <span className="min-w-0 flex-1 truncate" title={i.email}>{i.email}</span>
                   <RoleChip role={i.role} />
                   <Badge tone={status(i) === "accepted" ? "success" : status(i) === "pending" ? "accent" : "neutral"} className="capitalize">{status(i)}</Badge>
                   <span className="text-xs text-[var(--muted)]">{formatDistanceToNow(new Date(i.created_at), { addSuffix: true })}</span>

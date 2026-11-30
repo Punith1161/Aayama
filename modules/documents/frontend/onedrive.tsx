@@ -65,7 +65,7 @@ function PreviewDialog({ ws, projectId, item, onClose, onDownload }: {
               q.data?.kind === "image" ? <img src={q.data.url} alt={item?.name ?? ""} className="max-h-[60vh] w-auto object-contain" /> :
                 q.data?.kind === "embed" ? <iframe src={q.data.url} title={`Preview of ${item?.name}`} className="h-[60vh] w-full bg-[var(--surface)]" /> : (
                   <div className="grid place-items-center gap-2 p-8 text-center text-sm text-[var(--muted)]">
-                    <FileText className="size-10" aria-hidden /><p>No preview for this file type. Download it or open it in OneDrive.</p>
+                    <FileText className="size-10" aria-hidden /><p className="max-w-sm">No preview for this file type. Download it or open it in OneDrive.</p>
                   </div>
                 )}
           </div>
@@ -173,12 +173,12 @@ export function OneDriveBrowser({ ws, projectId, status }: { ws: WorkspaceInfo; 
       onDragLeave={(e) => { if (e.currentTarget === e.target) setDragging(false); }}
       onDrop={(e) => { e.preventDefault(); setDragging(false); if (e.dataTransfer.files.length) startUploads(e.dataTransfer.files); }}>
       <div className="flex flex-wrap items-center gap-2">
-        <Cloud className="size-4 text-[var(--accent)]" aria-hidden />
+        <Cloud className="size-4 shrink-0 text-[var(--accent)]" aria-hidden />
         <nav aria-label="Breadcrumb" className="flex min-w-0 flex-1 flex-wrap items-center gap-1 text-sm">
           {(listing?.breadcrumbs ?? []).map((c, i, all) => (
             <React.Fragment key={c.id}>
-              {i > 0 && <ChevronRight className="size-3 text-[var(--muted)]" aria-hidden />}
-              <button type="button" className="truncate rounded px-1 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)]"
+              {i > 0 && <ChevronRight className="size-3 shrink-0 text-[var(--muted)]" aria-hidden />}
+              <button type="button" title={c.name} className="min-w-0 max-w-48 truncate rounded px-1 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)]"
                 aria-current={i === all.length - 1 ? "page" : undefined} onClick={() => setFolderId(i === 0 ? null : c.id)}>{c.name}</button>
             </React.Fragment>
           ))}
@@ -195,19 +195,19 @@ export function OneDriveBrowser({ ws, projectId, status }: { ws: WorkspaceInfo; 
         <input ref={replaceInput} type="file" className="sr-only" tabIndex={-1} aria-hidden
           onChange={(e) => { const f = e.target.files?.[0]; if (f && replaceTarget.current) startReplace(replaceTarget.current, f); e.target.value = ""; }} />
       </div>
-      <p className="text-xs text-[var(--muted)]">
+      <p className="text-xs text-[var(--muted)] [overflow-wrap:anywhere]">
         Stored in OneDrive{status.account ? ` (${status.account})` : ""} at <span className="font-mono">{listing?.root.path ?? status.folder?.path ?? "/Aayama"}</span>.
         {canCreate ? " Drag files here to upload, up to 25 MB each." : ""}
       </p>
-      {status.message && <p role="status" className="rounded-md bg-[var(--warning-soft)] px-3 py-2 text-xs text-[var(--warning)]">{status.message}</p>}
+      {status.message && <p role="status" className="rounded-md bg-[var(--warning-soft)] px-3 py-2 text-xs text-[var(--warning)] [overflow-wrap:anywhere]">{status.message}</p>}
 
       {uploads.length > 0 && (
         <Card className="grid gap-2 p-3" aria-live="polite" aria-label="Uploads">
           {uploads.map((u) => (
             <div key={u.key} className="grid gap-1">
               <div className="flex items-center gap-2 text-sm">
-                <span className="min-w-0 flex-1 truncate">{u.name}</span>
-                <span className={cn("text-xs", u.state === "error" ? "text-[var(--danger)]" : "text-[var(--muted)]")}>
+                <span className="min-w-0 flex-1 truncate" title={u.name}>{u.name}</span>
+                <span title={u.state === "error" ? u.error : undefined} className={cn("max-w-[50%] truncate text-xs tabular-nums", u.state === "error" ? "text-[var(--danger)]" : "text-[var(--muted)]")}>
                   {u.state === "error" ? u.error : u.state === "done" ? "Uploaded" : `${u.progress}%`}
                 </span>
                 {u.state === "uploading" ? (
@@ -234,12 +234,12 @@ export function OneDriveBrowser({ ws, projectId, status }: { ws: WorkspaceInfo; 
           action={canCreate ? <Button onClick={() => fileInput.current?.click()}><Upload /> Upload files</Button> : undefined} />
       ) : (
         <Card className="overflow-x-auto">
-          <table className="w-full text-sm">
+          <table className="w-full min-w-[20rem] text-sm">
             <thead className="text-left text-xs text-[var(--muted)]">
               <tr className="border-b border-[var(--border)]">
                 <th scope="col" className="px-3 py-2 font-medium">Name</th>
-                <th scope="col" className="hidden px-3 py-2 font-medium sm:table-cell">Size</th>
-                <th scope="col" className="hidden px-3 py-2 font-medium md:table-cell">Modified</th>
+                <th scope="col" className="hidden w-24 px-3 py-2 font-medium sm:table-cell">Size</th>
+                <th scope="col" className="hidden w-64 px-3 py-2 font-medium md:table-cell">Modified</th>
                 <th scope="col" className="w-10 px-3 py-2"><span className="sr-only">Actions</span></th>
               </tr>
             </thead>
@@ -249,13 +249,13 @@ export function OneDriveBrowser({ ws, projectId, status }: { ws: WorkspaceInfo; 
                   <td className="max-w-0 px-3 py-2">
                     <button type="button" onClick={() => open(item)}
                       className={cn("flex max-w-full items-center gap-2 text-left hover:underline", item.kind === "folder" && "font-medium")}>
-                      <ItemGlyph item={item} /><span className="truncate">{item.name}</span>
+                      <ItemGlyph item={item} /><span className="truncate" title={item.name}>{item.name}</span>
                     </button>
                   </td>
-                  <td className="hidden whitespace-nowrap px-3 py-2 text-[var(--muted)] sm:table-cell">
+                  <td className="hidden whitespace-nowrap px-3 py-2 tabular-nums text-[var(--muted)] sm:table-cell">
                     {item.kind === "folder" ? (item.child_count != null ? `${item.child_count} item${item.child_count === 1 ? "" : "s"}` : "—") : item.size != null ? humanSize(item.size) : "—"}
                   </td>
-                  <td className="hidden whitespace-nowrap px-3 py-2 text-[var(--muted)] md:table-cell">
+                  <td className="hidden max-w-64 truncate whitespace-nowrap px-3 py-2 text-[var(--muted)] md:table-cell" title={item.modified_by ?? undefined}>
                     {item.modified_at ? formatDistanceToNow(new Date(item.modified_at), { addSuffix: true }) : "—"}{item.modified_by ? ` · ${item.modified_by}` : ""}
                   </td>
                   <td className="px-3 py-1">{actions(item)}</td>

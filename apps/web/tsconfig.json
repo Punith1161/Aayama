@@ -1,7 +1,11 @@
 {
   "compilerOptions": {
     "target": "ES2022",
-    "lib": ["dom", "dom.iterable", "esnext"],
+    "lib": [
+      "dom",
+      "dom.iterable",
+      "esnext"
+    ],
     "allowJs": false,
     "skipLibCheck": true,
     "strict": true,
@@ -14,15 +18,39 @@
     "isolatedModules": true,
     "jsx": "preserve",
     "incremental": true,
-    "plugins": [{ "name": "next" }],
+    "plugins": [
+      {
+        "name": "next"
+      }
+    ],
     "baseUrl": ".",
     "paths": {
-      "@/*": ["./src/*"],
-      "@aayama/sdk": ["./src/sdk/index.ts"],
-      "@aayama/ui": ["../../packages/ui/src/index.ts"],
-      "@modules/*": ["../../modules/*"]
+      "@/*": [
+        "./src/*"
+      ],
+      "@aayama/sdk": [
+        "./src/sdk/index.ts"
+      ],
+      "@aayama/ui": [
+        "../../packages/ui/src/index.ts"
+      ],
+      "@modules/*": [
+        "../../modules/*"
+      ]
     }
   },
-  "include": ["next-env.d.ts", "src/**/*.ts", "src/**/*.tsx", ".next/types/**/*.ts", "../../modules/*/frontend/**/*.ts", "../../modules/*/frontend/**/*.tsx", "../../packages/ui/src/**/*.tsx", "../../packages/ui/src/**/*.ts"],
-  "exclude": ["node_modules"]
+  "include": [
+    "../../modules/*/frontend/**/*.ts",
+    "../../modules/*/frontend/**/*.tsx",
+    "../../packages/ui/src/**/*.ts",
+    "../../packages/ui/src/**/*.tsx",
+    ".next/types/**/*.ts",
+    "next-env.d.ts",
+    "src/**/*.ts",
+    "src/**/*.tsx",
+    ".next-dev/types/**/*.ts"
+  ],
+  "exclude": [
+    "node_modules"
+  ]
 }

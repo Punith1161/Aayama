@@ -38,12 +38,21 @@ class Settings(BaseSettings):
     run_outbox_dispatcher: bool = True
     app_base_url: str = "http://localhost:3000"
 
-    # Connectivity (Settings -> Connectivity). Secrets are server-only and never sent to the browser.
-    # OAuth redirect URI for every provider: {app_base_url}/connect/callback
-    connectivity_encryption_key: str = ""   # long random string; encrypts stored tokens/passwords (Fernet)
-    google_client_id: str = ""              # Gmail (Google Cloud OAuth client, type "Web application")
+    # Largest JSON request body the API accepts (bytes); bigger requests get 413 problem+json. File uploads
+    # never pass through the API (they go straight to Storage / OneDrive via signed URLs). Routes that
+    # legitimately take more (whiteboard snapshots) have their own cap in core/http.py BODY_LIMIT_OVERRIDES.
+    max_request_body_bytes: int = 10 * 1024 * 1024
+
+    # Connectivity (Settings -> Connectivity). All OPTIONAL: workspace managers enter each provider's OAuth
+    # app credentials in Settings -> Connectivity (stored per workspace, encrypted). These env vars are only
+    # a fallback for workspaces that have none stored. Redirect URI: <web origin>/connect/callback, where the
+    # origin must be APP_BASE_URL or one of CORS_ORIGINS.
+    # Without CONNECTIVITY_ENCRYPTION_KEY the sealing key is derived (HKDF) from SUPABASE_SERVICE_ROLE_KEY,
+    # else JOIN_CODE_PEPPER, else SUPABASE_JWT_SECRET. Keep it set if you already stored connections with it.
+    connectivity_encryption_key: str = ""   # optional long random string (Fernet key material)
+    google_client_id: str = ""              # optional fallback: Gmail (Google Cloud OAuth "Web application")
     google_client_secret: str = ""
-    ms_client_id: str = ""                  # OneDrive (Microsoft Entra app registration)
+    ms_client_id: str = ""                  # optional fallback: OneDrive (Microsoft Entra app registration)
     ms_client_secret: str = ""
     ms_tenant: str = "common"               # "common", "organizations", "consumers" or a tenant id
 

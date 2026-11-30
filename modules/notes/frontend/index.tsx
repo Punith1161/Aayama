@@ -10,9 +10,15 @@ import {
 import { displayTitle, docFromText, noteKeys, notesApi } from "./api";
 import { NotePage } from "./editor";
 import { NotesIndex, NotesList, useCreateNote } from "./list";
+import { NotesShell } from "./sidebar";
 
 function NotesRoute(props: ModulePageProps) {
-  return props.segments.length > 1 ? <NotePage {...props} /> : <NotesIndex {...props} />;
+  const slug = props.segments.length > 1 ? props.segments[1] : undefined;
+  return (
+    <NotesShell ws={props.workspace} activeSlug={slug}>
+      {slug ? <NotePage {...props} /> : <NotesIndex {...props} />}
+    </NotesShell>
+  );
 }
 
 function NotesWidget({ workspace: ws, widgetId, size }: WidgetProps) {
@@ -47,7 +53,7 @@ function ProjectNotes({ workspace: ws, project }: ProjectTabProps) {
   const btn = canCreate ? <Button size="sm" onClick={() => create.mutate()} loading={create.isPending}><Plus /> New note</Button> : undefined;
   return (
     <div className="grid gap-4">
-      <div className="flex items-center justify-between"><h2 className="text-base font-semibold">Notes in {project.name}</h2>{btn}</div>
+      <div className="flex min-w-0 items-center justify-between gap-3"><h2 className="aay-section-title min-w-0 text-base font-semibold" title={`Notes in ${project.name}`}><span className="min-w-0 truncate">Notes in {project.name}</span></h2><span className="shrink-0">{btn}</span></div>
       <NotesList ws={ws} filters={{ project_id: project.id }} emptyAction={btn} />
     </div>
   );

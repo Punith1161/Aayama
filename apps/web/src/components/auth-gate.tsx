@@ -5,7 +5,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/lib/supabase";
 import { useMe } from "@/sdk/hooks";
 import { ApiError } from "@/sdk/api";
-import { Kiri } from "@/sdk/components";
+import { Kiri, KiriLoader } from "@/sdk/components";
 
 /** Paths an account without a workspace may still visit. */
 const ONBOARDING_FREE = ["/onboarding", "/join", "/account", "/o/"];
@@ -44,7 +44,7 @@ export function AuthGate({ children, redirectToOnboarding = false }: { children:
   }, [redirectToOnboarding, me.data, free, router]);
 
   if (session !== "in" || me.isLoading) {
-    return <div className="grid min-h-dvh place-items-center" aria-busy="true"><div className="flex flex-col items-center gap-3 animate-fade-in"><Kiri size={56} /><span className="h-1 w-16 overflow-hidden rounded-full bg-[var(--surface-3)]" aria-hidden><span className="block h-full w-1/2 rounded-full bg-[var(--accent)] motion-safe:animate-pulse" /></span></div><span className="sr-only">Loading</span></div>;
+    return <div className="grid min-h-dvh place-items-center" aria-busy="true"><div className="animate-fade-in [animation-delay:120ms] [animation-fill-mode:both]"><KiriLoader size={64} /></div></div>;
   }
   if (me.error) {
     const msg = me.error instanceof ApiError && me.error.status === 401 ? "Your session expired." : "We couldn't reach Aayama.";

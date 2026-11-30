@@ -67,14 +67,14 @@ function RulesTab({ workspace: ws, canManage }: { workspace: WorkspaceInfo; canM
         <Card>
           <ul className="divide-y divide-[var(--border)]">
             {list.map((r) => (
-              <li key={r.id} className="flex flex-wrap items-center gap-3 px-4 py-3">
+              <li key={r.id} className="flex flex-wrap items-center gap-3 px-4 py-3 sm:flex-nowrap">
                 <Switch checked={r.enabled} disabled={!canManage} aria-label={`${r.enabled ? "Disable" : "Enable"} ${r.name}`}
                   onCheckedChange={(enabled) => toggle.mutate({ id: r.id, enabled })} />
                 <div className="min-w-0 flex-1">
-                  <p className="truncate text-sm font-medium">{r.name}</p>
-                  <p className="truncate text-xs text-[var(--muted)]">When <code>{r.trigger_type}</code> → {actionTitle(r.action_key)}</p>
+                  <p className="truncate text-sm font-medium" title={r.name}>{r.name}</p>
+                  <p className="truncate text-xs text-[var(--muted)]" title={`When ${r.trigger_type} → ${actionTitle(r.action_key)}`}>When <code>{r.trigger_type}</code> → {actionTitle(r.action_key)}</p>
                 </div>
-                <div className="flex items-center gap-2 text-xs text-[var(--muted)]">
+                <div className="flex shrink-0 items-center gap-2 whitespace-nowrap text-xs text-[var(--muted)]">
                   <StatusBadge status={r.last_run_status} />
                   {r.last_run_at && <time dateTime={r.last_run_at} title={r.last_run_error ?? undefined}>{ago(r.last_run_at)}</time>}
                 </div>
@@ -107,16 +107,16 @@ function RunRow({ run }: { run: Run }) {
   const [open, setOpen] = React.useState(false);
   return (
     <li className="px-4 py-3">
-      <button type="button" className="flex w-full flex-wrap items-center gap-3 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)] rounded" aria-expanded={open} onClick={() => setOpen((o) => !o)}>
-        <StatusBadge status={run.status} />
-        <span className="min-w-0 flex-1 truncate text-sm"><span className="font-medium">{run.rule_name}</span> <span className="text-[var(--muted)]">on {run.event_type}</span></span>
-        <time className="text-xs text-[var(--muted)]" dateTime={run.ran_at}>{ago(run.ran_at)}</time>
+      <button type="button" className="flex w-full items-center gap-3 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)] rounded" aria-expanded={open} onClick={() => setOpen((o) => !o)}>
+        <span className="shrink-0"><StatusBadge status={run.status} /></span>
+        <span className="min-w-0 flex-1 truncate text-sm" title={`${run.rule_name} on ${run.event_type}`}><span className="font-medium">{run.rule_name}</span> <span className="text-[var(--muted)]">on {run.event_type}</span></span>
+        <time className="shrink-0 whitespace-nowrap text-xs text-[var(--muted)]" dateTime={run.ran_at}>{ago(run.ran_at)}</time>
       </button>
       {open && (
         <div className="mt-2 grid gap-1 text-xs">
-          {run.error && <p className="text-[var(--danger)]">{run.error}</p>}
+          {run.error && <p className="text-[var(--danger)] [overflow-wrap:anywhere]">{run.error}</p>}
           <pre className="overflow-x-auto rounded bg-[var(--surface-2)] p-2">{JSON.stringify(run.result, null, 2)}</pre>
-          <p className="text-[var(--muted)]">Event {run.event_id}</p>
+          <p className="truncate text-[var(--muted)]" title={run.event_id}>Event {run.event_id}</p>
         </div>
       )}
     </li>
@@ -137,10 +137,10 @@ function RunsTab({ workspace: ws }: { workspace: WorkspaceInfo }) {
   return (
     <>
       <div className="mb-3 flex flex-wrap gap-2">
-        <NativeSelect aria-label="Filter by status" className="w-auto" value={status} onChange={(e) => setStatus(e.target.value)}>
+        <NativeSelect aria-label="Filter by status" className="w-auto max-w-full" value={status} onChange={(e) => setStatus(e.target.value)}>
           <option value="">All statuses</option><option value="success">Success</option><option value="failed">Failed</option><option value="skipped">Skipped</option>
         </NativeSelect>
-        <NativeSelect aria-label="Filter by rule" className="w-auto max-w-xs" value={ruleId} onChange={(e) => setRuleId(e.target.value)}>
+        <NativeSelect aria-label="Filter by rule" className="w-auto max-w-full sm:max-w-xs" value={ruleId} onChange={(e) => setRuleId(e.target.value)}>
           <option value="">All rules</option>
           {(rules.data ?? []).map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}
         </NativeSelect>
@@ -200,9 +200,9 @@ function RecentRunsWidget({ workspace: ws, size }: WidgetProps) {
     <ul className="grid gap-2">
       {items.map((r) => (
         <li key={r.id} className="flex items-center gap-2 text-sm">
-          <StatusBadge status={r.status} />
-          <span className="min-w-0 flex-1 truncate">{r.rule_name}</span>
-          <time className="text-xs text-[var(--muted)]" dateTime={r.ran_at}>{ago(r.ran_at)}</time>
+          <span className="shrink-0"><StatusBadge status={r.status} /></span>
+          <span className="min-w-0 flex-1 truncate" title={r.rule_name}>{r.rule_name}</span>
+          <time className="shrink-0 whitespace-nowrap text-xs text-[var(--muted)]" dateTime={r.ran_at}>{ago(r.ran_at)}</time>
         </li>
       ))}
     </ul>

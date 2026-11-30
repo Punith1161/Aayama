@@ -104,15 +104,15 @@ function ImportDialog({ ws, open, onOpenChange }: { ws: WorkspaceInfo; open: boo
           </Field>
           {parsed && (
             <div className="grid gap-2 text-sm">
-              <p><span className="font-medium">{fileName}</span>: {parsed.rows.length} rows · columns {parsed.columns.join(", ") || "none recognised"}</p>
-              {parsed.unknown.length > 0 && <p className="text-[var(--muted)]">Ignored columns: {parsed.unknown.join(", ")}</p>}
+              <p className="[overflow-wrap:anywhere]"><span className="font-medium">{fileName}</span>: <span className="tabular-nums">{parsed.rows.length}</span> rows · columns {parsed.columns.join(", ") || "none recognised"}</p>
+              {parsed.unknown.length > 0 && <p className="text-[var(--muted)] [overflow-wrap:anywhere]">Ignored columns: {parsed.unknown.join(", ")}</p>}
               {!parsed.columns.includes("full_name") && <p role="alert" className="text-[var(--danger)]">Add a “name” column — every person needs one.</p>}
               {tooMany && <p role="alert" className="text-[var(--danger)]">Split the file: at most 1,000 rows per import.</p>}
               {parsed.rows.length > 0 && (
                 <div className="max-h-40 overflow-auto rounded-md border border-[var(--border)]">
                   <table className="w-full text-xs">
-                    <thead><tr>{parsed.columns.map((c) => <th key={c} scope="col" className="px-2 py-1 text-left font-medium">{c}</th>)}</tr></thead>
-                    <tbody>{parsed.rows.slice(0, 5).map((r, i) => <tr key={i} className="border-t border-[var(--border)]">{parsed.columns.map((c) => <td key={c} className="truncate px-2 py-1">{r[c]}</td>)}</tr>)}</tbody>
+                    <thead><tr>{parsed.columns.map((c) => <th key={c} scope="col" className="whitespace-nowrap px-2 py-1 text-left font-medium">{c}</th>)}</tr></thead>
+                    <tbody>{parsed.rows.slice(0, 5).map((r, i) => <tr key={i} className="border-t border-[var(--border)]">{parsed.columns.map((c) => <td key={c} className="max-w-48 truncate px-2 py-1" title={r[c]}>{r[c]}</td>)}</tr>)}</tbody>
                   </table>
                 </div>
               )}
@@ -120,10 +120,10 @@ function ImportDialog({ ws, open, onOpenChange }: { ws: WorkspaceInfo; open: boo
           )}
           {result && (
             <div className="grid gap-2 text-sm" aria-live="polite">
-              <p><Badge tone="success">{result.created} imported</Badge>{result.errors.length > 0 && <> <Badge tone="danger">{new Set(result.errors.map((e) => e.row)).size} rows skipped</Badge></>}</p>
+              <p className="flex flex-wrap gap-1 tabular-nums"><Badge tone="success">{result.created} imported</Badge>{result.errors.length > 0 && <><Badge tone="danger">{new Set(result.errors.map((e) => e.row)).size} rows skipped</Badge></>}</p>
               {result.errors.length > 0 && (
                 <ul className="max-h-48 overflow-auto rounded-md border border-[var(--border)] p-2 text-xs">
-                  {result.errors.map((e, i) => <li key={i}>CSV line {e.row + 1} · {e.field}: {e.message}</li>)}
+                  {result.errors.map((e, i) => <li key={i} className="[overflow-wrap:anywhere]">CSV line {e.row + 1} · {e.field}: {e.message}</li>)}
                 </ul>
               )}
             </div>
@@ -167,23 +167,23 @@ function PersonDetail({ ws, id, onClose }: { ws: WorkspaceInfo; id: string | nul
           <PersonForm ws={ws} initial={p} pending={save.isPending} submitLabel="Save changes" onSubmit={(b) => save.mutate(b)} />
         ) : (
           <div className="grid gap-4">
-            <div className="flex items-start gap-3">
+            <div className="flex min-w-0 items-start gap-3">
               <Avatar name={p.full_name} src={p.avatar_url} size={48} />
-              <dl className="grid flex-1 gap-1 text-sm">
-                {p.email && <div className="flex items-center gap-2"><Mail className="size-4 text-[var(--muted)]" aria-hidden /><dt className="sr-only">Email</dt><dd><a className="hover:underline" href={`mailto:${p.email}`}>{p.email}</a></dd></div>}
-                {p.phone && <div className="flex items-center gap-2"><Phone className="size-4 text-[var(--muted)]" aria-hidden /><dt className="sr-only">Phone</dt><dd><a className="hover:underline" href={`tel:${p.phone}`}>{p.phone}</a></dd></div>}
-                {p.linked_user_name && <div><dt className="inline text-[var(--muted)]">Account: </dt><dd className="inline">{p.linked_user_name}</dd></div>}
+              <dl className="grid min-w-0 flex-1 gap-1 text-sm">
+                {p.email && <div className="flex min-w-0 items-center gap-2"><Mail className="size-4 shrink-0 text-[var(--muted)]" aria-hidden /><dt className="sr-only">Email</dt><dd className="min-w-0 truncate"><a className="hover:underline" href={`mailto:${p.email}`} title={p.email}>{p.email}</a></dd></div>}
+                {p.phone && <div className="flex min-w-0 items-center gap-2"><Phone className="size-4 shrink-0 text-[var(--muted)]" aria-hidden /><dt className="sr-only">Phone</dt><dd className="min-w-0 truncate tabular-nums"><a className="hover:underline" href={`tel:${p.phone}`}>{p.phone}</a></dd></div>}
+                {p.linked_user_name && <div className="truncate"><dt className="inline text-[var(--muted)]">Account: </dt><dd className="inline" title={p.linked_user_name}>{p.linked_user_name}</dd></div>}
               </dl>
             </div>
             {p.tags.length > 0 && <div className="flex flex-wrap gap-1">{p.tags.map((t) => <Badge key={t}>{t}</Badge>)}</div>}
-            {p.notes && <p className="whitespace-pre-wrap rounded-md bg-[var(--surface-2)] p-3 text-sm">{p.notes}</p>}
+            {p.notes && <p className="whitespace-pre-wrap rounded-md bg-[var(--surface-2)] p-3 text-sm [overflow-wrap:anywhere]">{p.notes}</p>}
             <div className="flex flex-wrap justify-between gap-2">
               {canDelete ? <Button variant="ghost" className="text-[var(--danger)]" onClick={() => confirm(`Delete ${p.full_name}?`) && del.mutate()}><Trash2 /> Delete</Button> : <span />}
               {canUpdate && <Button variant="secondary" onClick={() => setEditing(true)}>Edit</Button>}
             </div>
             <LinkedItemsPanel workspace={ws} entity={{ type: "person", id: p.id }} canEdit={canUpdate} />
             <section aria-labelledby="pp-activity" className="grid gap-2">
-              <h3 id="pp-activity" className="text-sm font-semibold">Activity</h3>
+              <h3 id="pp-activity" className="aay-section-title text-sm font-semibold">Activity</h3>
               <ActivityFeed workspace={ws} scope={{ entity_type: "person", entity_id: p.id }} limit={10} />
             </section>
           </div>
@@ -231,17 +231,17 @@ function PeoplePage({ workspace: ws, searchParams }: ModulePageProps) {
           {canCreate && <Button onClick={() => setNewOpen(true)}><Plus /> Add person</Button>}
         </>} />
       <div className="mb-4 flex flex-wrap items-center gap-2">
-        <div className="relative min-w-48 flex-1">
+        <div className="relative min-w-0 flex-[1_1_12rem]">
           <label htmlFor="pp-search" className="sr-only">Search people</label>
           <Search className="pointer-events-none absolute left-2 top-2.5 size-4 text-[var(--muted)]" aria-hidden />
           <Input id="pp-search" className="pl-8" placeholder="Search by name, email or company" value={q} onChange={(e) => setQ(e.target.value)} />
         </div>
         <label htmlFor="pp-tag" className="sr-only">Filter by tag</label>
-        <NativeSelect id="pp-tag" className="w-40" value={tag} onChange={(e) => setParam("tag", e.target.value || null)}>
+        <NativeSelect id="pp-tag" className="w-40 shrink-0" value={tag} onChange={(e) => setParam("tag", e.target.value || null)}>
           <option value="">All tags</option>
           {(tagsQ.data ?? []).map((t) => <option key={t.tag} value={t.tag}>{t.tag} ({t.count})</option>)}
         </NativeSelect>
-        <div className="flex rounded-md border border-[var(--border)]" role="group" aria-label="View">
+        <div className="flex shrink-0 rounded-md border border-[var(--border)]" role="group" aria-label="View">
           <Button variant="ghost" size="icon-sm" aria-label="Card view" aria-pressed={view === "cards"} onClick={() => changeView("cards")} className={cn(view === "cards" && "bg-[var(--surface-2)]")}><LayoutGrid /></Button>
           <Button variant="ghost" size="icon-sm" aria-label="Table view" aria-pressed={view === "table"} onClick={() => changeView("table")} className={cn(view === "table" && "bg-[var(--surface-2)]")}><List /></Button>
         </div>
@@ -253,15 +253,15 @@ function PeoplePage({ workspace: ws, searchParams }: ModulePageProps) {
             action={canCreate ? <Button onClick={() => setNewOpen(true)}><Plus /> Add a person</Button> : undefined} />
         )
       ) : view === "cards" ? (
-        <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+        <ul className="grid auto-rows-fr gap-3 sm:grid-cols-2 xl:grid-cols-3">
           {people.map((p) => (
-            <li key={p.id}>
-              <Card className="relative flex items-start gap-3 p-4 transition-shadow hover:shadow-[var(--shadow-lg)]">
+            <li key={p.id} className="min-w-0">
+              <Card interactive className="relative flex h-full items-start gap-3 p-4">
                 <Avatar name={p.full_name} src={p.avatar_url} size={40} />
                 <div className="min-w-0 flex-1">
-                  <button type="button" className="text-left font-medium after:absolute after:inset-0 hover:underline" onClick={() => setParam("person", p.id)}>{p.full_name}</button>
-                  <p className="truncate text-sm text-[var(--muted)]">{[p.title, p.company].filter(Boolean).join(" · ") || p.email || "—"}</p>
-                  {p.tags.length > 0 && <div className="mt-2 flex flex-wrap gap-1">{p.tags.slice(0, 4).map((t) => <Badge key={t}>{t}</Badge>)}</div>}
+                  <button type="button" title={p.full_name} className="block w-full truncate text-left font-medium after:absolute after:inset-0 hover:underline" onClick={() => setParam("person", p.id)}>{p.full_name}</button>
+                  <p className="truncate text-sm text-[var(--muted)]" title={[p.title, p.company].filter(Boolean).join(" · ") || p.email || undefined}>{[p.title, p.company].filter(Boolean).join(" · ") || p.email || "—"}</p>
+                  {p.tags.length > 0 && <div className="mt-2 flex min-w-0 flex-wrap gap-1">{p.tags.slice(0, 4).map((t) => <Badge key={t}>{t}</Badge>)}</div>}
                 </div>
               </Card>
             </li>
@@ -269,22 +269,22 @@ function PeoplePage({ workspace: ws, searchParams }: ModulePageProps) {
         </ul>
       ) : (
         <Card className="overflow-x-auto">
-          <table className="w-full text-sm">
+          <table className="w-full table-fixed text-sm">
             <thead className="text-left text-xs text-[var(--muted)]">
               <tr className="border-b border-[var(--border)]">
                 <th scope="col" className="px-3 py-2 font-medium">Name</th>
-                <th scope="col" className="hidden px-3 py-2 font-medium sm:table-cell">Email</th>
-                <th scope="col" className="hidden px-3 py-2 font-medium md:table-cell">Company</th>
-                <th scope="col" className="hidden px-3 py-2 font-medium lg:table-cell">Tags</th>
+                <th scope="col" className="hidden w-[30%] px-3 py-2 font-medium sm:table-cell">Email</th>
+                <th scope="col" className="hidden w-[20%] px-3 py-2 font-medium md:table-cell">Company</th>
+                <th scope="col" className="hidden w-[22%] px-3 py-2 font-medium lg:table-cell">Tags</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-[var(--border)]">
               {people.map((p) => (
                 <tr key={p.id} className="hover:bg-[var(--surface-2)]">
-                  <td className="px-3 py-2"><button type="button" className="flex items-center gap-2 text-left hover:underline" onClick={() => setParam("person", p.id)}><Avatar name={p.full_name} src={p.avatar_url} size={24} />{p.full_name}</button></td>
-                  <td className="hidden px-3 py-2 text-[var(--muted)] sm:table-cell">{p.email ?? "—"}</td>
-                  <td className="hidden px-3 py-2 text-[var(--muted)] md:table-cell">{p.company || "—"}</td>
-                  <td className="hidden px-3 py-2 lg:table-cell"><span className="flex flex-wrap gap-1">{p.tags.map((t) => <Badge key={t}>{t}</Badge>)}</span></td>
+                  <td className="px-3 py-2"><button type="button" title={p.full_name} className="flex w-full min-w-0 items-center gap-2 text-left hover:underline" onClick={() => setParam("person", p.id)}><Avatar name={p.full_name} src={p.avatar_url} size={24} /><span className="min-w-0 truncate">{p.full_name}</span></button></td>
+                  <td className="hidden truncate px-3 py-2 text-[var(--muted)] sm:table-cell" title={p.email ?? undefined}>{p.email ?? "—"}</td>
+                  <td className="hidden truncate px-3 py-2 text-[var(--muted)] md:table-cell" title={p.company || undefined}>{p.company || "—"}</td>
+                  <td className="hidden px-3 py-2 lg:table-cell"><span className="flex min-w-0 flex-wrap gap-1">{p.tags.map((t) => <Badge key={t}>{t}</Badge>)}</span></td>
                 </tr>
               ))}
             </tbody>
@@ -308,10 +308,10 @@ function RecentPeople({ workspace: ws, size }: WidgetProps) {
   return (
     <ul className="grid gap-2">
       {data.map((p) => (
-        <li key={p.id} className="flex items-center gap-2 text-sm">
+        <li key={p.id} className="flex min-w-0 items-center gap-2 text-sm">
           <Avatar name={p.full_name} src={p.avatar_url} size={24} />
-          <Link href={`/w/${ws.slug}/people?person=${p.id}`} className="min-w-0 flex-1 truncate hover:underline">{p.full_name}</Link>
-          <span className="truncate text-xs text-[var(--muted)]">{p.company}</span>
+          <Link href={`/w/${ws.slug}/people?person=${p.id}`} title={p.full_name} className="min-w-0 flex-1 truncate hover:underline">{p.full_name}</Link>
+          <span className="min-w-0 max-w-[45%] truncate text-xs text-[var(--muted)]" title={p.company || undefined}>{p.company}</span>
         </li>
       ))}
     </ul>

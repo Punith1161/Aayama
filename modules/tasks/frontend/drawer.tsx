@@ -6,18 +6,19 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Plus, Trash2, X } from "lucide-react";
 import { Badge, Button, Checkbox, Input, Label, NativeSelect, Skeleton, Textarea } from "@aayama/ui";
 import {
-  ActivityFeed, ApiError, CommentThread, EntityPicker, ErrorState, LinkedItemsPanel, toast, usePermission,
+  ApiError, CommentThread, useModuleEnabled, EntityPicker, ErrorState, LinkedItemsPanel, toast, usePermission,
   type WorkspaceInfo,
 } from "@aayama/sdk";
 import {
   PRIORITY_LABEL, STATUSES, STATUS_TONE, commentsEndpoint, tasksApi, tk, type Subtask, type TaskDetail,
 } from "./api";
 import { useQueryState } from "./url";
+import { TaskHistory, TaskTime, WorkBar } from "./work";
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <section className="grid gap-2 border-t border-[var(--border)] pt-4">
-      <h3 className="text-sm font-semibold">{title}</h3>
+    <section className="grid min-w-0 gap-2 border-t border-[var(--border)] pt-4">
+      <h3 className="aay-section-title text-sm font-semibold tabular-nums">{title}</h3>
       {children}
     </section>
   );
@@ -53,12 +54,12 @@ function Subtasks({ ws, task, canEdit }: { ws: WorkspaceInfo; task: TaskDetail; 
     <Section title={`Checklist${task.subtasks.length ? ` · ${done}/${task.subtasks.length}` : ""}`}>
       <ul className="grid gap-1">
         {task.subtasks.map((s) => (
-          <li key={s.id} className="group flex items-center gap-2">
-            <Checkbox id={`sub-${s.id}`} checked={s.done} disabled={!canEdit} onCheckedChange={() => toggle.mutate(s)} />
-            <label htmlFor={`sub-${s.id}`} className={`flex-1 text-sm ${s.done ? "text-[var(--muted)] line-through" : ""}`}>{s.title}</label>
+          <li key={s.id} className="group flex min-w-0 items-start gap-2">
+            <Checkbox id={`sub-${s.id}`} className="mt-0.5" checked={s.done} disabled={!canEdit} onCheckedChange={() => toggle.mutate(s)} />
+            <label htmlFor={`sub-${s.id}`} className={`min-w-0 flex-1 text-sm [overflow-wrap:anywhere] ${s.done ? "text-[var(--muted)] line-through" : ""}`}>{s.title}</label>
             {canEdit && (
               <button type="button" onClick={() => remove.mutate(s.id)} aria-label={`Delete ${s.title}`}
-                className="rounded p-1 text-[var(--muted)] opacity-0 hover:bg-[var(--surface-2)] focus-visible:opacity-100 group-hover:opacity-100">
+                className="shrink-0 rounded p-1 text-[var(--muted)] opacity-0 hover:bg-[var(--surface-2)] focus-visible:opacity-100 group-hover:opacity-100">
                 <X className="size-3" />
               </button>
             )}
@@ -95,19 +96,19 @@ function Dependencies({ ws, task, canEdit }: { ws: WorkspaceInfo; task: TaskDeta
         <div className="grid gap-1 text-sm">
           <span className="text-xs text-[var(--muted)]">Blocked by</span>
           {task.blocked_by.map((d) => (
-            <span key={d.id} className="flex items-center gap-2">
-              <button type="button" className="truncate text-left hover:underline" onClick={() => set({ task: d.id }, { push: true })}>{d.title}</button>
-              <Badge tone={STATUS_TONE[d.status]}>{STATUSES.find((s) => s.key === d.status)?.label}</Badge>
-              {canEdit && <button type="button" aria-label={`Remove dependency on ${d.title}`} className="rounded p-0.5 text-[var(--muted)] hover:bg-[var(--surface-2)]" onClick={() => remove.mutate(d.id)}><X className="size-3" /></button>}
+            <span key={d.id} className="flex min-w-0 items-center gap-2">
+              <button type="button" title={d.title} className="min-w-0 truncate text-left hover:underline" onClick={() => set({ task: d.id }, { push: true })}>{d.title}</button>
+              <Badge className="shrink-0" tone={STATUS_TONE[d.status]}>{STATUSES.find((s) => s.key === d.status)?.label}</Badge>
+              {canEdit && <button type="button" aria-label={`Remove dependency on ${d.title}`} className="shrink-0 rounded p-0.5 text-[var(--muted)] hover:bg-[var(--surface-2)]" onClick={() => remove.mutate(d.id)}><X className="size-3" /></button>}
             </span>
           ))}
         </div>
       )}
       {task.blocking.length > 0 && (
-        <div className="grid gap-1 text-sm">
+        <div className="grid min-w-0 gap-1 text-sm">
           <span className="text-xs text-[var(--muted)]">Blocking</span>
           {task.blocking.map((d) => (
-            <button key={d.id} type="button" className="truncate text-left hover:underline" onClick={() => set({ task: d.id }, { push: true })}>{d.title}</button>
+            <button key={d.id} type="button" title={d.title} className="min-w-0 truncate text-left hover:underline" onClick={() => set({ task: d.id }, { push: true })}>{d.title}</button>
           ))}
         </div>
       )}
@@ -148,11 +149,11 @@ function Fields({ ws, task, etag, canEdit, canAssign }: { ws: WorkspaceInfo; tas
           onChange={(e) => setTitle(e.target.value)} onBlur={() => title.trim() && title !== task.title && save.mutate({ title: title.trim() })}
           onKeyDown={(e) => e.key === "Enter" && (e.target as HTMLInputElement).blur()} />
         {task.project_name && (
-          <p className="px-1 text-xs text-[var(--muted)]">in <Link className="hover:underline" href={`/w/${ws.slug}/projects/${task.project_slug}`}>{task.project_name}</Link>
+          <p className="truncate px-1 text-xs text-[var(--muted)]" title={[task.project_name, task.milestone_title].filter(Boolean).join(" · ")}>in <Link className="hover:underline" href={`/w/${ws.slug}/projects/${task.project_slug}`}>{task.project_name}</Link>
             {task.milestone_title && <> · {task.milestone_title}</>}</p>
         )}
       </div>
-      <div className="grid grid-cols-2 gap-3">
+      <div className="grid grid-cols-2 gap-3 [&>*]:min-w-0">
         <div className="grid gap-1">
           <Label htmlFor={id("status")}>Status</Label>
           <NativeSelect id={id("status")} value={task.status} disabled={!canEdit} onChange={(e) => save.mutate({ status: e.target.value })}>
@@ -177,7 +178,7 @@ function Fields({ ws, task, etag, canEdit, canAssign }: { ws: WorkspaceInfo; tas
               {task.assignee && !assignees.data?.some((a) => a.id === task.assignee!.id) && <option value={task.assignee.id}>{task.assignee.display_name}</option>}
               {(assignees.data ?? []).map((a) => <option key={a.id} value={a.id}>{a.display_name}</option>)}
             </NativeSelect>
-          ) : <p id={id("assignee")} className="flex h-9 items-center text-sm">{task.assignee?.display_name ?? "Unassigned"}</p>}
+          ) : <p id={id("assignee")} className="h-9 truncate text-sm leading-9">{task.assignee?.display_name ?? "Unassigned"}</p>}
         </div>
         {task.project_id && (
           <div className="col-span-2 grid gap-1">
@@ -220,6 +221,7 @@ export function TaskDrawer({ workspace: ws }: { workspace: WorkspaceInfo }) {
   const canEdit = usePermission("task.update", { projectId: task?.project_id });
   const canAssign = usePermission("task.assign", { projectId: task?.project_id });
   const canDelete = usePermission("task.delete", { projectId: task?.project_id });
+  const timeEnabled = useModuleEnabled("worklogs", ws);
   const del = useMutation({
     mutationFn: () => tasksApi.remove(ws.id, taskId!),
     onSuccess: () => { set({ task: null }); qc.invalidateQueries({ queryKey: tk.all(ws.id) }); toast.success("Task deleted"); },
@@ -238,30 +240,32 @@ export function TaskDrawer({ workspace: ws }: { workspace: WorkspaceInfo }) {
         <DialogPrimitive.Content
           className="fixed inset-y-0 right-0 z-50 flex w-full max-w-xl flex-col border-l border-[var(--border)] bg-[var(--surface)] shadow-[var(--shadow-lg)] focus:outline-none motion-safe:transition-transform">
           <div className="flex items-center justify-between gap-2 border-b border-[var(--border)] px-5 py-3">
-            <DialogPrimitive.Title className="text-sm font-medium text-[var(--muted)]">Task</DialogPrimitive.Title>
-            <DialogPrimitive.Description className="sr-only">Task details, checklist, links and comments</DialogPrimitive.Description>
-            <div className="flex items-center gap-1">
+            <DialogPrimitive.Title className="min-w-0 truncate text-sm font-medium text-[var(--muted)]">Task</DialogPrimitive.Title>
+            <DialogPrimitive.Description className="sr-only">Task details, work actions, checklist, time, comments and history</DialogPrimitive.Description>
+            <div className="flex shrink-0 items-center gap-1">
               {task && canDelete && (
                 <Button variant="ghost" size="icon-sm" aria-label="Delete task" onClick={() => confirm(`Delete “${task.title}”?`) && del.mutate()}><Trash2 /></Button>
               )}
               <DialogPrimitive.Close asChild><Button variant="ghost" size="icon-sm" aria-label="Close"><X /></Button></DialogPrimitive.Close>
             </div>
           </div>
-          <div className="grid flex-1 content-start gap-5 overflow-y-auto px-5 py-4">
+          <div className="grid min-w-0 flex-1 content-start gap-5 overflow-y-auto overflow-x-hidden px-5 py-4">
             {q.isLoading ? (
               <div className="grid gap-3" aria-busy="true"><Skeleton className="h-8 w-3/4" /><Skeleton className="h-24" /><Skeleton className="h-24" /></div>
             ) : q.error || !task ? (
               <ErrorState error={q.error} retry={q.refetch} />
             ) : (
               <>
+                <WorkBar ws={ws} task={task} canEdit={canEdit} />
                 <Fields ws={ws} task={task} etag={q.data!.etag} canEdit={canEdit} canAssign={canAssign} />
+                {timeEnabled && <Section title="Time"><TaskTime ws={ws} task={task} /></Section>}
                 <Subtasks ws={ws} task={task} canEdit={canEdit} />
                 <Dependencies ws={ws} task={task} canEdit={canEdit} />
                 <div className="border-t border-[var(--border)] pt-4"><LinkedItemsPanel workspace={ws} entity={{ type: "task", id: task.id }} canEdit={canEdit} /></div>
                 <Section title="Comments">
                   <CommentThread queryKey={tk.comments(ws.id, task.id)} endpoint={commentsEndpoint(ws.id, task.id)} canComment={canEdit} />
                 </Section>
-                <Section title="Activity"><ActivityFeed workspace={ws} scope={{ entity_type: "task", entity_id: task.id }} limit={10} /></Section>
+                <Section title="History"><TaskHistory ws={ws} taskId={task.id} /></Section>
               </>
             )}
           </div>

@@ -29,7 +29,7 @@ function RecentClients({ workspace: ws, size }: WidgetProps) {
     <ul className="grid gap-2">
       {data.map((c) => (
         <li key={c.id} className="flex items-baseline gap-2 text-sm">
-          <Link href={`/w/${ws.slug}/clients?client=${c.id}`} className="min-w-0 flex-1 truncate font-medium hover:underline">{c.name}</Link>
+          <Link href={`/w/${ws.slug}/clients?client=${c.id}`} title={c.name} className="min-w-0 flex-1 truncate font-medium hover:underline">{c.name}</Link>
           <time className="shrink-0 text-xs text-[var(--muted)]" dateTime={c.updated_at}>{formatDistanceToNow(new Date(c.updated_at), { addSuffix: true })}</time>
         </li>
       ))}

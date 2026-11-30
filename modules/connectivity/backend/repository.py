@@ -74,21 +74,60 @@ async def delete_connection(conn: AsyncConnection, workspace_id: uuid.UUID, prov
 
 # --------------------------------------------------------------------------- oauth state
 async def insert_state(conn: AsyncConnection, *, workspace_id: uuid.UUID, user_id: uuid.UUID, provider: str,
-                       state_hash: str, code_verifier: str, ttl_minutes: int) -> None:
+                       state_hash: str, code_verifier: str, ttl_minutes: int, redirect_uri: str | None = None) -> None:
     await execute(conn, "delete from connectivity.oauth_states where expires_at < now()")
     await execute(conn, """insert into connectivity.oauth_states (workspace_id, user_id, provider, state_hash,
-                               code_verifier, expires_at)
-                           values (:w, :u, :p, :h, :v, now() + make_interval(mins => :ttl))""",
-                  w=workspace_id, u=user_id, p=provider, h=state_hash, v=code_verifier, ttl=ttl_minutes)
+                               code_verifier, expires_at, redirect_uri)
+                           values (:w, :u, :p, :h, :v, now() + make_interval(mins => :ttl), :r)""",
+                  w=workspace_id, u=user_id, p=provider, h=state_hash, v=code_verifier, ttl=ttl_minutes,
+                  r=redirect_uri)
 
 
 async def take_state(conn: AsyncConnection, state_hash: str) -> dict[str, Any] | None:
     """Single use: the row is deleted whether or not it is still valid."""
     return await fetch_one(conn, """delete from connectivity.oauth_states where state_hash = :h
-                                    returning workspace_id, user_id, provider, code_verifier,
+                                    returning workspace_id, user_id, provider, code_verifier, redirect_uri,
                                               expires_at > now() as fresh""", h=state_hash)
 
 
+async def mark_needs_reconnect(conn: AsyncConnection, workspace_id: uuid.UUID, provider: str, message: str) -> int:
+    return await execute(conn, """update connectivity.connections set status = 'error', last_error = :m
+                                  where workspace_id = :w and provider = :p""",
+                         w=workspace_id, p=provider, m=message[:500])
+
+
+# --------------------------------------------------------------------------- app credentials
+async def list_app_credentials(conn: AsyncConnection, workspace_id: uuid.UUID) -> list[dict[str, Any]]:
+    """Includes the sealed `secret`; callers must never return it."""
+    return await fetch_all(conn, """
+        select a.provider, a.config, a.secret, a.updated_at, a.updated_by, u.display_name as updated_by_name
+        from connectivity.app_credentials a left join core.users u on u.id = a.updated_by
+        where a.workspace_id = :w""", w=workspace_id)
+
+
+async def get_app_credentials(conn: AsyncConnection, workspace_id: uuid.UUID, provider: str) -> dict[str, Any] | None:
+    """Includes the sealed `secret`; callers must never return it."""
+    return await fetch_one(conn, """select provider, config, secret, updated_at, updated_by
+                                    from connectivity.app_credentials where workspace_id = :w and provider = :p""",
+                           w=workspace_id, p=provider)
+
+
+async def upsert_app_credentials(conn: AsyncConnection, *, workspace_id: uuid.UUID, provider: str,
+                                 config: dict[str, Any], secret: str | None, updated_by: uuid.UUID) -> None:
+    await execute(conn, """
+        insert into connectivity.app_credentials (workspace_id, provider, config, secret, updated_by)
+        values (:w, :p, cast(:config as jsonb), :secret, :by)
+        on conflict (workspace_id, provider) do update set
+            config = excluded.config, secret = excluded.secret, updated_by = excluded.updated_by""",
+        w=workspace_id, p=provider, config=as_json(config), secret=secret, by=updated_by)
+
+
+async def delete_app_credentials(conn: AsyncConnection, workspace_id: uuid.UUID, provider: str) -> int:
+    return await execute(conn, "delete from connectivity.app_credentials where workspace_id = :w and provider = :p",
+                         w=workspace_id, p=provider)
+
+
 async def purge(conn: AsyncConnection, workspace_id: uuid.UUID) -> None:
+    await execute(conn, "delete from connectivity.app_credentials where workspace_id = :w", w=workspace_id)
     await execute(conn, "delete from connectivity.oauth_states where workspace_id = :w", w=workspace_id)
     await execute(conn, "delete from connectivity.connections where workspace_id = :w", w=workspace_id)

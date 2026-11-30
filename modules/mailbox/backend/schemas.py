@@ -7,7 +7,9 @@ from typing import Literal
 from pydantic import BaseModel, ConfigDict, Field
 
 Category = Literal["inbox", "important", "follow_up", "later", "archived"]
-RuleField = Literal["from", "subject", "body"]
+RuleField = Literal["from", "subject", "body", "folder"]
+MatchType = Literal["contains", "equals"]
+SyncProvider = Literal["gmail", "hostinger_mail"]
 
 
 class Strict(BaseModel):
@@ -52,6 +54,8 @@ class Message(BaseModel):
     category: Category
     is_read: bool
     is_mine: bool = False
+    source: str = "manual"                    # manual | gmail | hostinger_mail
+    source_folder: str | None = None
     created_at: datetime
     updated_at: datetime
 
@@ -73,26 +77,49 @@ class Counts(BaseModel):
 
 
 class RuleCreate(Strict):
+    """A rule sets a category, links to a project, or both. `folder` matches the IMAP folder / Gmail label."""
+
     field: RuleField
+    match_type: MatchType = "contains"
     contains: str = Field(min_length=1, max_length=200)
-    category: Category
+    category: Category | None = None
+    project_id: uuid.UUID | None = None
     position: int = Field(0, ge=0, le=10_000)
 
 
 class RuleUpdate(Strict):
+    """Send `category: null` / `project_id: null` explicitly to clear that action."""
+
     field: RuleField | None = None
+    match_type: MatchType | None = None
     contains: str | None = Field(None, min_length=1, max_length=200)
     category: Category | None = None
+    project_id: uuid.UUID | None = None
     position: int | None = Field(None, ge=0, le=10_000)
 
 
 class Rule(BaseModel):
     id: uuid.UUID
     field: RuleField
+    match_type: MatchType = "contains"
     contains: str
-    category: Category
+    category: Category | None
+    project_id: uuid.UUID | None = None
+    project_name: str | None = None
     position: int
     created_at: datetime
+
+
+class ApplyRulesOut(BaseModel):
+    scanned: int
+    categorised: int
+    linked: int
+
+
+class ClientEmail(BaseModel):
+    client_id: uuid.UUID
+    name: str
+    email: str
 
 
 class AccountCreate(Strict):
@@ -105,3 +132,47 @@ class Account(BaseModel):
     label: str
     address: str
     created_at: datetime
+
+
+# --------------------------------------------------------------------------- account sync
+class SyncConfigIn(Strict):
+    enabled: bool = True
+    folders: list[str] = Field(default_factory=list, max_length=20)    # besides INBOX
+    lookback_days: int = Field(30, ge=1, le=365)
+
+
+class SyncConfig(BaseModel):
+    enabled: bool
+    owner_id: uuid.UUID
+    owner_name: str | None = None
+    is_mine: bool
+    folders: list[str]
+    lookback_days: int
+    last_synced_at: datetime | None
+    last_status: str | None
+    last_error: str | None
+    last_count: int
+
+
+class SyncAccount(BaseModel):
+    provider: SyncProvider
+    name: str
+    connected: bool
+    connection_status: str | None = None      # connectivity status: connected | error
+    account_email: str | None = None
+    can_manage: bool = False                  # may enable / change / run sync (workspace manager)
+    sync: SyncConfig | None = None
+
+
+class SyncFolder(BaseModel):
+    name: str
+    system: bool = False
+
+
+class SyncRunOut(BaseModel):
+    ok: bool
+    message: str
+    fetched: int
+    inserted: int
+    routed: int
+    account: SyncAccount

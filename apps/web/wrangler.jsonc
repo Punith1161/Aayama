@@ -1,0 +1,10 @@
+{
+  // Cloudflare Worker that serves the Next.js web app (built by `opennextjs-cloudflare build`).
+  "$schema": "../../node_modules/wrangler/config-schema.json",
+  "name": "aayama-web",
+  "main": ".open-next/worker.js",
+  "compatibility_date": "2026-11-01",
+  "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+  "assets": { "directory": ".open-next/assets", "binding": "ASSETS" },
+  "observability": { "enabled": true }
+}

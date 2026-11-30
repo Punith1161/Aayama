@@ -33,27 +33,28 @@ function Sheet({ inv }: { inv: InvoiceDetail }) {
     <article id="invoice-sheet" aria-label={`Invoice ${inv.number}`}
       className="rounded-[var(--radius-lg)] border border-[var(--border)] bg-[var(--surface)] p-6 sm:p-10 print:rounded-none print:border-0 print:bg-white print:p-0 print:text-black">
       <header className="flex flex-wrap items-start justify-between gap-4 border-b border-[var(--border)] pb-6 print:border-black/20">
-        <div>
+        <div className="min-w-0">
           <p className="text-xs uppercase tracking-wide text-[var(--muted)] print:text-black/60">Invoice</p>
-          <h2 className="text-2xl font-semibold tabular-nums">{inv.number}</h2>
+          <h2 className="text-2xl font-semibold tabular-nums [overflow-wrap:anywhere]">{inv.number}</h2>
           {inv.status !== "draft" && inv.status !== "sent" && <p className="mt-1 text-sm font-semibold uppercase">{STATUS_LABEL[inv.status]}</p>}
         </div>
-        <dl className="grid grid-cols-2 gap-x-4 gap-y-1 text-sm">
+        <dl className="grid grid-cols-[auto_auto] gap-x-4 gap-y-1 text-sm tabular-nums">
           <dt className="text-[var(--muted)] print:text-black/60">Issued</dt><dd>{formatDate(inv.issue_date)}</dd>
           <dt className="text-[var(--muted)] print:text-black/60">Due</dt><dd>{formatDate(inv.due_date)}</dd>
           {inv.paid_on && <><dt className="text-[var(--muted)] print:text-black/60">Paid</dt><dd>{formatDate(inv.paid_on)}</dd></>}
         </dl>
       </header>
-      <section className="py-6 text-sm">
+      <section className="py-6 text-sm [overflow-wrap:anywhere]">
         <p className="text-xs uppercase tracking-wide text-[var(--muted)] print:text-black/60">Bill to</p>
         <p className="font-medium">{inv.client?.name ?? "Unknown client"}</p>
         {inv.client?.billing_address && <p className="whitespace-pre-line">{inv.client.billing_address}</p>}
         {inv.client?.email && <p>{inv.client.email}</p>}
       </section>
-      <table className="w-full text-sm">
+      <div className="-mx-1 overflow-x-auto px-1 print:overflow-visible">
+      <table className="w-full min-w-[18rem] text-sm">
         <thead>
           <tr className="border-b border-[var(--border)] text-left text-xs text-[var(--muted)] print:border-black/20 print:text-black/60">
-            <th scope="col" className="py-2 font-medium">Description</th>
+            <th scope="col" className="w-full py-2 font-medium">Description</th>
             <th scope="col" className="py-2 text-right font-medium">Qty</th>
             <th scope="col" className="hidden py-2 text-right font-medium sm:table-cell print:table-cell">Unit price</th>
             <th scope="col" className="hidden py-2 text-right font-medium sm:table-cell print:table-cell">Tax</th>
@@ -64,22 +65,23 @@ function Sheet({ inv }: { inv: InvoiceDetail }) {
           {inv.items.length === 0 && <tr><td colSpan={5} className="py-4 text-center text-[var(--muted)]">No line items yet.</td></tr>}
           {inv.items.map((it) => (
             <tr key={it.id} className="border-b border-[var(--border)] align-top print:break-inside-avoid print:border-black/10">
-              <td className="py-2 pr-2">{it.description}</td>
-              <td className="py-2 text-right tabular-nums">{Number(it.quantity)}</td>
-              <td className="hidden py-2 text-right tabular-nums sm:table-cell print:table-cell">{formatMoney(it.unit_price_minor, inv.currency)}</td>
-              <td className="hidden py-2 text-right tabular-nums sm:table-cell print:table-cell">{it.tax_rate_bp / 100}%</td>
-              <td className="py-2 text-right tabular-nums">{formatMoney(it.line_total_minor, inv.currency)}</td>
+              <td className="py-2 pr-2 [overflow-wrap:anywhere]">{it.description}</td>
+              <td className="whitespace-nowrap py-2 pl-3 text-right tabular-nums">{Number(it.quantity)}</td>
+              <td className="hidden whitespace-nowrap py-2 pl-3 text-right tabular-nums sm:table-cell print:table-cell">{formatMoney(it.unit_price_minor, inv.currency)}</td>
+              <td className="hidden whitespace-nowrap py-2 pl-3 text-right tabular-nums sm:table-cell print:table-cell">{it.tax_rate_bp / 100}%</td>
+              <td className="whitespace-nowrap py-2 pl-3 text-right tabular-nums">{formatMoney(it.line_total_minor, inv.currency)}</td>
             </tr>
           ))}
         </tbody>
       </table>
-      <dl className="ml-auto mt-4 grid w-full max-w-xs grid-cols-2 gap-1 text-sm print:break-inside-avoid">
+      </div>
+      <dl className="ml-auto mt-4 grid w-full max-w-xs grid-cols-[1fr_auto] gap-x-4 gap-y-1 text-sm print:break-inside-avoid">
         <dt className="text-[var(--muted)] print:text-black/60">Subtotal</dt><dd className="text-right tabular-nums">{formatMoney(inv.subtotal_minor, inv.currency)}</dd>
         <dt className="text-[var(--muted)] print:text-black/60">Tax</dt><dd className="text-right tabular-nums">{formatMoney(inv.tax_minor, inv.currency)}</dd>
         <dt className="border-t border-[var(--border)] pt-2 font-semibold print:border-black/20">Total {inv.currency}</dt>
         <dd className="border-t border-[var(--border)] pt-2 text-right text-base font-semibold tabular-nums print:border-black/20">{formatMoney(inv.total_minor, inv.currency)}</dd>
       </dl>
-      {inv.notes && <p className="mt-8 whitespace-pre-line border-t border-[var(--border)] pt-4 text-sm print:border-black/20">{inv.notes}</p>}
+      {inv.notes && <p className="mt-8 whitespace-pre-line border-t [overflow-wrap:anywhere] border-[var(--border)] pt-4 text-sm print:border-black/20">{inv.notes}</p>}
     </article>
   );
 }
@@ -123,9 +125,9 @@ export function InvoiceDetailView({ ws, number }: { ws: WorkspaceInfo; number: s
       <style>{PRINT_CSS}</style>
       {back}
       <header className="mb-6 flex flex-wrap items-center justify-between gap-3 print:hidden">
-        <div className="flex items-center gap-3">
-          <h1 className="text-2xl font-semibold tabular-nums">{inv.number}</h1>
-          <Badge tone={STATUS_TONE[inv.status]}>{STATUS_LABEL[inv.status]}</Badge>
+        <div className="flex min-w-0 items-center gap-3">
+          <h1 className="min-w-0 truncate text-2xl font-semibold tabular-nums" title={inv.number}>{inv.number}</h1>
+          <Badge className="shrink-0" tone={STATUS_TONE[inv.status]}>{STATUS_LABEL[inv.status]}</Badge>
         </div>
         <div className="flex flex-wrap gap-2">
           {inv.status === "draft" && caps.update && <Button variant="secondary" asChild><Link href={`/w/${ws.slug}/invoices/${inv.number}/edit`}><Pencil /> Edit</Link></Button>}
@@ -137,8 +139,8 @@ export function InvoiceDetailView({ ws, number }: { ws: WorkspaceInfo; number: s
         </div>
       </header>
       <div className="grid gap-4 lg:grid-cols-3 print:block">
-        <div className="lg:col-span-2"><Sheet inv={inv} /></div>
-        <div className="grid content-start gap-4 print:hidden">
+        <div className="min-w-0 lg:col-span-2"><Sheet inv={inv} /></div>
+        <div className="grid min-w-0 content-start gap-4 print:hidden">
           <Card><CardContent className="pt-4"><LinkedItemsPanel workspace={ws} entity={{ type: "invoice", id: inv.id }} canEdit={caps.update} /></CardContent></Card>
           <Card>
             <CardHeader><CardTitle>Activity</CardTitle></CardHeader>

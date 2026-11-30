@@ -22,7 +22,21 @@ from aayama_api.sdk import (
 )
 
 from . import domain, repository
-from .schemas import MemberTotal, ProjectTotals, WorklogCreate, WorklogOut, WorklogPage, WorklogPatch
+from .schemas import (
+    DiaryCreate,
+    DiaryDay,
+    DiaryDaySummary,
+    DiaryEntryOut,
+    DiaryPage,
+    DiaryPatch,
+    DiarySummary,
+    MemberTotal,
+    ProjectTotals,
+    WorklogCreate,
+    WorklogOut,
+    WorklogPage,
+    WorklogPatch,
+)
 
 
 def etag(row: dict[str, Any]) -> str:
@@ -183,6 +197,155 @@ async def project_totals(ctx: ModuleContext, project_id: uuid.UUID, date_from: d
                for r in await repository.member_totals(ctx.conn, ctx.workspace.id, project_id, date_from, date_to)]
     return ProjectTotals(project_id=project_id, minutes=sum(m.minutes for m in members),
                          billable_minutes=sum(m.billable_minutes for m in members), members=members)
+
+
+# --- Work log (diary) -------------------------------------------------------------------------------
+# A personal diary of what you worked on each day. Entries are private to their author; linking one to a
+# project (directly or through a task) shares it with that project's members. Only the author may change
+# or delete an entry. Capabilities reuse worklog.read / worklog.create.
+
+MAX_SUMMARY_DAYS = 400
+
+
+def _parse_user(ctx: ModuleContext, user: str | None, default: str) -> uuid.UUID | None:
+    user = user or default
+    if user == "me":
+        return ctx.actor.id
+    if user == "all":
+        return None
+    try:
+        return uuid.UUID(user)
+    except ValueError as exc:
+        raise ValidationFailed("user must be 'me', 'all' or a user id") from exc
+
+
+def _diary_out(row: dict[str, Any], titles: dict[uuid.UUID, str]) -> DiaryEntryOut:
+    return DiaryEntryOut.model_validate({**row, "task_title": titles.get(row["task_id"]) if row["task_id"] else None})
+
+
+def _body(text: str) -> str:
+    body = text.strip()
+    if not body:
+        raise ValidationFailed("Write what you worked on")
+    return body
+
+
+async def _load_entry(ctx: ModuleContext, entry_id: uuid.UUID) -> dict[str, Any]:
+    row = await repository.diary_get(ctx.conn, ctx.workspace.id, entry_id, ctx.actor.id)
+    if row is None:
+        raise NotFound("Work log entry not found")
+    return row
+
+
+async def _ensure_author(ctx: ModuleContext, row: dict[str, Any]) -> None:
+    if row["user_id"] != ctx.actor.id:
+        raise Forbidden("Only the author can change a work log entry")
+    await ctx.ensure("worklog.read", project_id=row["project_id"])
+    if ctx.workspace.archived:
+        raise Forbidden("This workspace is archived")
+
+
+async def list_diary(ctx: ModuleContext, *, user: str | None, project_id: uuid.UUID | None,
+                     task_id: uuid.UUID | None, date_from: date | None, date_to: date | None,
+                     cursor: str | None, limit: int | None) -> DiaryPage:
+    await _ensure_read_scope(ctx, project_id)
+    # Without a project filter the log is personal ("me"); a project's log shows everyone's linked entries.
+    user_id = _parse_user(ctx, user, "all" if project_id else "me")
+    n = clamp_limit(limit, default=200, maximum=500)
+    after = None
+    raw = decode_cursor(cursor)
+    if raw:
+        try:
+            after = (date.fromisoformat(raw[0]), uuid.UUID(raw[1]))
+        except (ValueError, IndexError) as exc:
+            raise ValidationFailed("Invalid cursor") from exc
+    rows = await repository.diary_list(ctx.conn, ctx.workspace.id, ctx.actor.id, user_id=user_id,
+                                       project_id=project_id, task_id=task_id, date_from=date_from,
+                                       date_to=date_to, after=after, limit=n + 1)
+    titles = await _titles(ctx, rows[:n])
+    items = [_diary_out(r, titles) for r in rows[:n]]
+    nxt = encode_cursor(items[-1].log_date.isoformat(), items[-1].id) if len(rows) > n else None
+    return DiaryPage(items=items, next_cursor=nxt)
+
+
+async def diary_summary(ctx: ModuleContext, *, user: str | None, project_id: uuid.UUID | None,
+                        date_from: date, date_to: date) -> DiarySummary:
+    await _ensure_read_scope(ctx, project_id)
+    if date_to < date_from:
+        raise ValidationFailed("'to' must not be before 'from'")
+    if (date_to - date_from).days > MAX_SUMMARY_DAYS:
+        raise ValidationFailed(f"The range can span at most {MAX_SUMMARY_DAYS} days")
+    user_id = _parse_user(ctx, user, "all" if project_id else "me")
+    rows = await repository.diary_summary(ctx.conn, ctx.workspace.id, ctx.actor.id, user_id=user_id,
+                                          project_id=project_id, date_from=date_from, date_to=date_to)
+    days = [DiaryDaySummary(date=r["date"], entries=int(r["entries"]), minutes=int(r["minutes"])) for r in rows]
+    return DiarySummary(date_from=date_from, date_to=date_to, days=days,
+                        total_entries=sum(d.entries for d in days), total_minutes=sum(d.minutes for d in days))
+
+
+async def diary_day(ctx: ModuleContext, day: date) -> DiaryDay:
+    """Your entries for `day`, plus what was recorded for you that day (your timesheet entries)."""
+    await _ensure_read_scope(ctx, None)
+    rows = await repository.diary_day_entries(ctx.conn, ctx.workspace.id, ctx.actor.id, day)
+    logs = await repository.list_logs(ctx.conn, ctx.workspace.id, ctx.actor.id, user_id=ctx.actor.id,
+                                      project_id=None, task_id=None, date_from=day, date_to=day, after=None,
+                                      limit=200)
+    titles = await _titles(ctx, [*rows, *logs])
+    entries = [_diary_out(r, titles) for r in rows]
+    activity = [_out(r, titles) for r in reversed(logs)]
+    return DiaryDay(date=day, entries=entries, entry_minutes=sum(e.minutes or 0 for e in entries),
+                    activity=activity, activity_minutes=sum(a.minutes for a in activity))
+
+
+async def get_diary(ctx: ModuleContext, entry_id: uuid.UUID) -> tuple[DiaryEntryOut, str]:
+    row = await _load_entry(ctx, entry_id)
+    await _ensure_read_scope(ctx, row["project_id"])
+    return _diary_out(row, await _titles(ctx, [row])), etag(row)
+
+
+async def create_diary(ctx: ModuleContext, body: DiaryCreate) -> DiaryEntryOut:
+    project_id, task_title = await _resolve_scope(ctx, body.task_id, body.project_id)
+    await ctx.ensure("worklog.create", project_id=project_id)
+    eid = await repository.diary_insert(ctx.conn, workspace_id=ctx.workspace.id, user_id=ctx.actor.id,
+                                        project_id=project_id, task_id=body.task_id, log_date=body.log_date,
+                                        body=_body(body.body), minutes=body.minutes)
+    row = await _load_entry(ctx, eid)
+    return _diary_out(row, {body.task_id: task_title} if body.task_id and task_title else {})
+
+
+async def update_diary(ctx: ModuleContext, entry_id: uuid.UUID, body: DiaryPatch,
+                       request: Request) -> tuple[DiaryEntryOut, str]:
+    row = await _load_entry(ctx, entry_id)
+    await _ensure_author(ctx, row)
+    check_if_match(request, etag(row))
+    sent = body.model_fields_set
+    fields: dict[str, Any] = {}
+    if "log_date" in sent:
+        if body.log_date is None:
+            raise ValidationFailed("log_date cannot be null")
+        fields["log_date"] = body.log_date
+    if "body" in sent:
+        if body.body is None:
+            raise ValidationFailed("body cannot be null")
+        fields["body"] = _body(body.body)
+    if "minutes" in sent:
+        fields["minutes"] = body.minutes          # null clears the time
+    if "task_id" in sent or "project_id" in sent:
+        task_id = body.task_id if "task_id" in sent else row["task_id"]
+        explicit = body.project_id if "project_id" in sent else (None if task_id else row["project_id"])
+        project_id, _ = await _resolve_scope(ctx, task_id, explicit)
+        if project_id != row["project_id"]:
+            await ctx.ensure("worklog.create", project_id=project_id)
+        fields.update(task_id=task_id, project_id=project_id)
+    await repository.diary_update(ctx.conn, entry_id, fields)
+    new = await _load_entry(ctx, entry_id)
+    return _diary_out(new, await _titles(ctx, [new])), etag(new)
+
+
+async def delete_diary(ctx: ModuleContext, entry_id: uuid.UUID) -> None:
+    row = await _load_entry(ctx, entry_id)
+    await _ensure_author(ctx, row)
+    await repository.diary_delete(ctx.conn, entry_id)
 
 
 async def on_purge(conn: AsyncConnection, workspace_id: uuid.UUID, _actor_id: uuid.UUID | None) -> None:

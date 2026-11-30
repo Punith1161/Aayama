@@ -20,6 +20,8 @@ export interface CalendarEvent {
   updated_at: string;
   attendee_count: number;
   my_response: AttendeeResponse | null;
+  /** The row version (same as the ETag header); send it as If-Match when moving/resizing from a list. */
+  etag?: string | null;
 }
 
 export interface Attendee {

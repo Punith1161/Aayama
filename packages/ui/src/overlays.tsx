@@ -9,10 +9,10 @@ import * as CheckboxPrimitive from "@radix-ui/react-checkbox";
 import * as TooltipPrimitive from "@radix-ui/react-tooltip";
 import { cn } from "./cn";
 
-const overlay = "fixed inset-0 z-50 bg-[var(--overlay)] backdrop-blur-[2px] data-[state=open]:animate-fade-in";
+const overlay = "fixed inset-0 z-50 bg-[var(--overlay)] backdrop-blur-[2px] data-[state=open]:animate-fade-in data-[state=closed]:animate-fade-out";
 const panel = "border border-[var(--border)] bg-[var(--surface)] text-[var(--fg)] shadow-[var(--shadow-lg)]";
 /** Menus, popovers: short fade + scale from the trigger side (Radix sets the transform origin). */
-const floating = "origin-[var(--radix-popper-transform-origin)] data-[state=open]:animate-pop-in";
+const floating = "origin-[var(--radix-popper-transform-origin)] data-[state=open]:animate-pop-in data-[state=closed]:animate-pop-out";
 
 // ----------------------------------------------------------------- Dialog
 export const Dialog = DialogPrimitive.Root;
@@ -25,7 +25,7 @@ export function DialogContent({ className, children, title, description, wide, .
     <DialogPrimitive.Portal>
       <DialogPrimitive.Overlay className={overlay} />
       <DialogPrimitive.Content
-        className={cn(panel, "fixed left-1/2 top-1/2 z-50 grid w-[calc(100vw-2rem)] -translate-x-1/2 -translate-y-1/2 gap-4 rounded-[var(--radius-xl)] p-6 focus:outline-none max-h-[90vh] overflow-y-auto data-[state=open]:animate-pop-in", wide ? "max-w-2xl" : "max-w-md", className)}
+        className={cn(panel, "fixed left-1/2 top-1/2 z-50 grid w-[calc(100vw-2rem)] -translate-x-1/2 -translate-y-1/2 gap-4 rounded-[var(--radius-xl)] p-6 focus:outline-none max-h-[90vh] overflow-y-auto data-[state=open]:animate-pop-in data-[state=closed]:animate-pop-out", wide ? "max-w-2xl" : "max-w-md", className)}
         {...props}
       >
         <div className="grid gap-1">
@@ -82,10 +82,10 @@ export function PopoverContent({ className, sideOffset = 6, align = "start", ...
 // ----------------------------------------------------------------- Tabs
 export const Tabs = TabsPrimitive.Root;
 export function TabsList({ className, ...props }: React.ComponentProps<typeof TabsPrimitive.List>) {
-  return <TabsPrimitive.List className={cn("inline-flex items-center gap-1 border-b border-[var(--border)] w-full overflow-x-auto", className)} {...props} />;
+  return <TabsPrimitive.List className={cn("inline-flex w-full min-w-0 items-center gap-1 overflow-x-auto overflow-y-hidden border-b border-[var(--border)] [scrollbar-width:thin]", className)} {...props} />;
 }
 export function TabsTrigger({ className, ...props }: React.ComponentProps<typeof TabsPrimitive.Trigger>) {
-  return <TabsPrimitive.Trigger className={cn("relative -mb-px whitespace-nowrap rounded-t border-b-2 border-transparent px-3 py-2 text-sm font-medium text-[var(--muted)] transition-colors duration-150 hover:text-[var(--fg)] data-[state=active]:border-[var(--accent)] data-[state=active]:text-[var(--fg)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--ring)] motion-reduce:transition-none", className)} {...props} />;
+  return <TabsPrimitive.Trigger className={cn("relative -mb-px inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-t border-b-2 border-transparent px-3 py-2 text-sm font-medium text-[var(--muted)] transition-colors duration-150 hover:text-[var(--fg)] data-[state=active]:border-[var(--accent)] data-[state=active]:text-[var(--fg)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--ring)] motion-reduce:transition-none", className)} {...props} />;
 }
 export const TabsContent = TabsPrimitive.Content;
 

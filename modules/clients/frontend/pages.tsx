@@ -28,14 +28,14 @@ function useCaps(ws: WorkspaceInfo) {
 
 function ClientRow({ ws, c }: { ws: WorkspaceInfo; c: Client }) {
   return (
-    <li className="relative flex flex-wrap items-center gap-3 px-4 py-3 hover:bg-[var(--surface-2)]">
-      <div className="min-w-0 flex-1">
-        <Link href={`/w/${ws.slug}/clients?client=${c.id}`} className="font-medium after:absolute after:inset-0 hover:underline focus-visible:underline">{c.name}</Link>
-        <p className="truncate text-sm text-[var(--muted)]">{[c.company, c.email].filter(Boolean).join(" · ") || "No contact details yet"}</p>
+    <li className="relative flex flex-wrap items-center gap-x-3 gap-y-1 px-4 py-3 transition-colors hover:bg-[var(--surface-2)] sm:flex-nowrap">
+      <div className="min-w-0 flex-[1_1_12rem]">
+        <Link href={`/w/${ws.slug}/clients?client=${c.id}`} title={c.name} className="block truncate font-medium after:absolute after:inset-0 hover:underline focus-visible:underline">{c.name}</Link>
+        <p className="truncate text-sm text-[var(--muted)]" title={[c.company, c.email].filter(Boolean).join(" · ") || undefined}>{[c.company, c.email].filter(Boolean).join(" · ") || "No contact details yet"}</p>
       </div>
-      {c.archived_at && <Badge>Archived</Badge>}
-      <span className="text-xs text-[var(--muted)]">{c.currency} · net {c.payment_terms_days}</span>
-      {c.default_rate_minor != null && <span className="text-sm tabular-nums">{formatMoney(c.default_rate_minor, c.currency)}/h</span>}
+      {c.archived_at && <Badge className="shrink-0">Archived</Badge>}
+      <span className="shrink-0 whitespace-nowrap text-xs tabular-nums text-[var(--muted)]">{c.currency} · net {c.payment_terms_days}</span>
+      {c.default_rate_minor != null && <span className="shrink-0 whitespace-nowrap text-sm tabular-nums">{formatMoney(c.default_rate_minor, c.currency)}/h</span>}
     </li>
   );
 }
@@ -86,12 +86,12 @@ export function ClientList({ workspace: ws }: ModulePageProps) {
         actions={caps.create ? <Button onClick={() => setOpen(true)}><Plus /> New client</Button> : undefined} />
       {caps.read && (
         <div className="mb-4 flex flex-wrap items-center gap-3">
-          <div className="relative min-w-56 flex-1">
+          <div className="relative min-w-0 flex-[1_1_14rem]">
             <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-[var(--muted)]" aria-hidden />
             <label htmlFor="client-search" className="sr-only">Search clients</label>
             <Input id="client-search" type="search" className="pl-9" placeholder="Search by name, company or email" value={q} onChange={(e) => setQ(e.target.value)} />
           </div>
-          <label htmlFor="client-archived" className="flex items-center gap-2 text-sm">
+          <label htmlFor="client-archived" className="flex shrink-0 items-center gap-2 whitespace-nowrap text-sm">
             <Switch id="client-archived" checked={archived} onCheckedChange={setArchived} /> Show archived
           </label>
         </div>
@@ -178,36 +178,36 @@ export function ClientDetailView({ workspace: ws, clientId }: { workspace: Works
           )}
           {caps.remove && <Button variant="ghost" className="text-[var(--danger)]" onClick={() => setConfirmDelete(true)}><Trash2 /> Delete</Button>}
         </>} />
-      <div className="grid gap-4 lg:grid-cols-3">
-        <div className="grid content-start gap-4 lg:col-span-2">
+      <div className="grid items-start gap-4 lg:grid-cols-3">
+        <div className="grid min-w-0 content-start gap-4 lg:col-span-2">
           <Card>
             <CardHeader><CardTitle>Billing</CardTitle></CardHeader>
             <CardContent>
               <dl className="grid gap-x-6 gap-y-3 text-sm sm:grid-cols-2">
-                <div><dt className="text-[var(--muted)]">Email</dt><dd>{client.email ? <a className="hover:underline" href={`mailto:${client.email}`}>{client.email}</a> : "—"}</dd></div>
-                <div><dt className="text-[var(--muted)]">Phone</dt><dd>{client.phone || "—"}</dd></div>
+                <div className="min-w-0"><dt className="text-[var(--muted)]">Email</dt><dd className="truncate">{client.email ? <a className="hover:underline" href={`mailto:${client.email}`} title={client.email}>{client.email}</a> : "—"}</dd></div>
+                <div className="min-w-0"><dt className="text-[var(--muted)]">Phone</dt><dd className="truncate tabular-nums">{client.phone || "—"}</dd></div>
                 <div><dt className="text-[var(--muted)]">Currency</dt><dd>{client.currency}</dd></div>
                 <div><dt className="text-[var(--muted)]">Payment terms</dt><dd>{client.payment_terms_days === 0 ? "Due on receipt" : `Net ${client.payment_terms_days} days`}</dd></div>
                 <div><dt className="text-[var(--muted)]">Default rate</dt><dd className="tabular-nums">{client.default_rate_minor != null ? `${formatMoney(client.default_rate_minor, client.currency)} / hour` : "—"}</dd></div>
-                <div><dt className="text-[var(--muted)]">Tax ID</dt><dd>{client.tax_id || "—"}</dd></div>
-                <div className="sm:col-span-2"><dt className="text-[var(--muted)]">Billing address</dt><dd className="whitespace-pre-line">{client.billing_address || "—"}</dd></div>
+                <div className="min-w-0"><dt className="text-[var(--muted)]">Tax ID</dt><dd className="truncate" title={client.tax_id || undefined}>{client.tax_id || "—"}</dd></div>
+                <div className="min-w-0 sm:col-span-2"><dt className="text-[var(--muted)]">Billing address</dt><dd className="whitespace-pre-line [overflow-wrap:anywhere]">{client.billing_address || "—"}</dd></div>
               </dl>
             </CardContent>
           </Card>
           <Card>
             <CardHeader className="flex flex-row items-center justify-between">
               <CardTitle>Contacts</CardTitle>
-              {caps.update && <Button size="sm" variant="secondary" onClick={() => setAdding(true)}><UserPlus /> Add contact</Button>}
+              {caps.update && <Button size="sm" variant="secondary" className="shrink-0" onClick={() => setAdding(true)}><UserPlus /> Add contact</Button>}
             </CardHeader>
             <CardContent>
               {client.contacts.length === 0 ? <p className="text-sm text-[var(--muted)]">No contacts yet.</p> : (
                 <ul className="divide-y divide-[var(--border)]">
                   {client.contacts.map((c) => (
-                    <li key={c.id} className="flex flex-wrap items-center gap-3 py-2 text-sm">
-                      <div className="min-w-0 flex-1"><p className="font-medium">{c.name}</p>{c.role && <p className="text-xs text-[var(--muted)]">{c.role}</p>}</div>
-                      {c.email && <a className="inline-flex items-center gap-1 text-[var(--muted)] hover:underline" href={`mailto:${c.email}`}><Mail className="size-3" aria-hidden />{c.email}</a>}
-                      {c.phone && <span className="inline-flex items-center gap-1 text-[var(--muted)]"><Phone className="size-3" aria-hidden />{c.phone}</span>}
-                      {caps.update && <Button variant="ghost" size="icon-sm" aria-label={`Remove ${c.name}`} onClick={() => removeContact.mutate(c.id)}><X /></Button>}
+                    <li key={c.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2 text-sm">
+                      <div className="min-w-0 flex-[1_1_10rem]"><p className="truncate font-medium" title={c.name}>{c.name}</p>{c.role && <p className="truncate text-xs text-[var(--muted)]" title={c.role}>{c.role}</p>}</div>
+                      {c.email && <a className="inline-flex min-w-0 max-w-full items-center gap-1 text-[var(--muted)] hover:underline" href={`mailto:${c.email}`} title={c.email}><Mail className="size-3 shrink-0" aria-hidden /><span className="min-w-0 truncate">{c.email}</span></a>}
+                      {c.phone && <span className="inline-flex shrink-0 items-center gap-1 tabular-nums text-[var(--muted)]"><Phone className="size-3 shrink-0" aria-hidden />{c.phone}</span>}
+                      {caps.update && <Button className="shrink-0" variant="ghost" size="icon-sm" aria-label={`Remove ${c.name}`} onClick={() => removeContact.mutate(c.id)}><X /></Button>}
                     </li>
                   ))}
                 </ul>
@@ -216,11 +216,11 @@ export function ClientDetailView({ workspace: ws, clientId }: { workspace: Works
           </Card>
           <Card>
             <CardHeader><CardTitle>Notes</CardTitle></CardHeader>
-            <CardContent><p className="whitespace-pre-line text-sm">{client.notes || <span className="text-[var(--muted)]">No notes.</span>}</p></CardContent>
+            <CardContent><p className="whitespace-pre-line text-sm [overflow-wrap:anywhere]">{client.notes || <span className="text-[var(--muted)]">No notes.</span>}</p></CardContent>
           </Card>
           <Card><CardContent className="pt-4"><LinkedItemsPanel workspace={ws} entity={{ type: "client", id: client.id }} canEdit={caps.update} /></CardContent></Card>
         </div>
-        <Card className="content-start">
+        <Card className="min-w-0 content-start">
           <CardHeader><CardTitle>Activity</CardTitle></CardHeader>
           <CardContent><ActivityFeed workspace={ws} scope={{ entity_type: "client", entity_id: client.id }} /></CardContent>
         </Card>

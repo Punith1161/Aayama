@@ -15,7 +15,14 @@ def base(ws: dict[str, Any]) -> str:
     return f"/api/v1/workspaces/{ws['id']}/whiteboards"
 
 
-SNAP = {"store": {"shape:1": {"id": "shape:1", "typeName": "shape", "type": "geo"}}, "schema": {"schemaVersion": 2}}
+SNAP = {
+    "format": "excalidraw", "version": 1,
+    "elements": [{"id": "r1", "type": "rectangle", "x": 0, "y": 0, "width": 120, "height": 80, "version": 3,
+                  "versionNonce": 1, "isDeleted": False}],
+    "appState": {"viewBackgroundColor": "#ffffff", "gridSize": 20, "gridStep": 5},
+    "files": {},
+}
+LEGACY = {"document": {"store": {"shape:1": {"id": "shape:1", "typeName": "shape"}}, "schema": {"schemaVersion": 2}}}
 
 
 def test_domain_rules():
@@ -26,6 +33,12 @@ def test_domain_rules():
     assert domain.revision_etag(3) == '"3"'
     assert domain.thumbnail_ok("  <svg xmlns='http://www.w3.org/2000/svg'/>")
     assert not domain.thumbnail_ok("<script>alert(1)</script>")
+    assert domain.snapshot_problem({}) is None
+    assert domain.snapshot_problem(SNAP) is None
+    assert domain.snapshot_problem(LEGACY) is None   # pre-Excalidraw boards still round-trip
+    assert domain.snapshot_problem({"format": "tldraw"})
+    assert domain.snapshot_problem({"format": "excalidraw", "elements": {}})
+    assert domain.snapshot_problem({"format": "excalidraw", "elements": [], "files": []})
 
 
 async def outbox_types(dsn: str, ws_id: str) -> list[str]:
@@ -89,6 +102,23 @@ async def test_oversized_snapshot_rejected(api, make_user):
     assert "limit" in r["detail"]
     await api.req("PUT", f"{base(ws)}/{b['id']}/snapshot", u, 422,
                   json={"snapshot": {}, "thumbnail_svg": "<script>x</script>"}, headers={"If-Match": '"1"'})
+    await api.req("PUT", f"{base(ws)}/{b['id']}/snapshot", u, 422,
+                  json={"snapshot": {"format": "excalidraw", "elements": "nope"}}, headers={"If-Match": '"1"'})
+
+
+async def test_legacy_snapshot_then_excalidraw_and_thumbnail_clear(api, make_user):
+    u = await make_user("legacy")
+    ws = await api.create_workspace(u, modules=["whiteboards"])
+    b = await api.req("POST", base(ws), u, 201, json={"title": "Old board"})
+    url = f"{base(ws)}/{b['id']}/snapshot"
+    await api.req("PUT", url, u, 200, json={"snapshot": LEGACY, "thumbnail_svg": "<svg></svg>"},
+                  headers={"If-Match": '"1"'})
+    assert (await api.req("GET", f"{base(ws)}/{b['id']}", u, 200))["snapshot"] == LEGACY
+    # the new editor replaces the old content; an empty board clears the thumbnail with null
+    await api.req("PUT", url, u, 200, json={"snapshot": {**SNAP, "elements": []}, "thumbnail_svg": None},
+                  headers={"If-Match": '"2"'})
+    got = await api.req("GET", f"{base(ws)}/{b['id']}", u, 200)
+    assert got["snapshot"]["format"] == "excalidraw" and got["thumbnail_svg"] is None
 
 
 async def test_permissions_visibility_and_guard(api, make_user):

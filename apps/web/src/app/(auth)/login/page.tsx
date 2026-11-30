@@ -5,7 +5,8 @@ import { LogIn, UserPlus } from "lucide-react";
 import { Button, Card, Field, Input } from "@aayama/ui";
 import { friendlyAuthError } from "@/lib/auth-errors";
 import { supabase } from "@/lib/supabase";
-import { Kiri } from "@/sdk/components";
+import { KiriFlight } from "@/sdk/components";
+import { MotionBackdrop } from "@/components/shell/backdrop";
 
 function safeNext(raw: string | null) {
   return raw && raw.startsWith("/") && !raw.startsWith("//") ? raw : "/today";
@@ -52,10 +53,12 @@ function LoginForm() {
 
   const signup = mode === "signup";
   return (
-    <main id="main" className="grid min-h-dvh place-items-center px-4 py-10">
-      <Card className="w-full max-w-sm p-6 shadow-[var(--shadow-md)] sm:p-7">
+    <main id="main" className="relative isolate grid min-h-dvh place-items-center overflow-x-clip px-4 py-10">
+      <MotionBackdrop />
+      <Card className="animate-pop-in w-full max-w-sm p-6 shadow-[var(--shadow-md)] sm:p-7">
         <div className="mb-5 flex flex-col items-center gap-2 text-center">
-          <Kiri size={60} mood={confirmEmail ? "high-five" : "happy"} />
+          <KiriFlight size={60} from={{ x: -280, y: -150 }} arc={90} duration={1.8} delay={0.2}
+            restMood={confirmEmail ? "success" : busy ? "thinking" : "happy"} />
           <h1 className="text-xl font-semibold tracking-[-0.018em] outline-none" tabIndex={-1}>{signup ? "Create your account" : "Welcome back"}</h1>
           <p className="text-sm text-[var(--muted)]">
             {signup ? "Takes about 10 seconds. Name and email — that's it." : "Sign in with your email and password."}

@@ -14,5 +14,10 @@ __pycache__/
 .env.*
 !.env.example
 apps/web/src/generated/
+apps/web/public/excalidraw/
 .pgdata/
 apps/api/.importlinter
+.open-next/
+.wrangler/
+.dev.vars
+.next-dev/

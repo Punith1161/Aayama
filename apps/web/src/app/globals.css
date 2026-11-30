@@ -16,11 +16,23 @@
   --animate-fade-in: aay-fade-in 180ms ease-out;
   --animate-pop-in: aay-pop-in 180ms ease-out;
   --animate-slide-up: aay-slide-up 220ms ease-out;
+  --animate-fade-out: aay-fade-out 140ms ease-in forwards;
+  --animate-pop-out: aay-pop-out 140ms ease-in forwards;
+  --animate-palette-in: aay-palette-in 260ms cubic-bezier(0.3, 1.3, 0.5, 1);
+  --animate-palette-out: aay-palette-out 150ms ease-in forwards;
+  --animate-shimmer: aay-shimmer 1.6s ease-in-out infinite;
 }
 
 @keyframes aay-fade-in { from { opacity: 0; } to { opacity: 1; } }
-@keyframes aay-pop-in { from { opacity: 0; scale: 0.97; } to { opacity: 1; scale: 1; } }
+@keyframes aay-fade-out { from { opacity: 1; } to { opacity: 0; } }
+@keyframes aay-pop-in { 0% { opacity: 0; scale: 0.96; } 60% { opacity: 1; scale: 1.006; } 100% { opacity: 1; scale: 1; } }
+@keyframes aay-pop-out { from { opacity: 1; scale: 1; } to { opacity: 0; scale: 0.97; } }
 @keyframes aay-slide-up { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+/* `transform` (not `translate`/`scale`) so it composes with Tailwind v4's centring utilities. */
+@keyframes aay-palette-in { from { opacity: 0; transform: translateY(-10px) scale(0.97); } to { opacity: 1; transform: none; } }
+@keyframes aay-palette-out { from { opacity: 1; transform: none; } to { opacity: 0; transform: translateY(-6px) scale(0.98); } }
+@keyframes aay-shimmer { from { transform: translateX(-100%); } to { transform: translateX(100%); } }
+@keyframes aay-ping { 0% { opacity: 0.7; transform: scale(1); } 100% { opacity: 0; transform: scale(2.6); } }
 
 /* ------------------------------------------------------------------ tokens
    See docs/DESIGN_SYSTEM.md. Components use tokens, never raw colours.
@@ -203,6 +215,9 @@ body {
 }
 h1, h2, h3 { letter-spacing: -0.011em; text-wrap: balance; }
 h1 { letter-spacing: -0.018em; }
+/* The unlayered heading rule above would otherwise beat Tailwind's layered `truncate` (text-wrap wins over
+   white-space: nowrap), so truncating headings wrapped instead of ellipsizing. */
+.truncate { text-wrap: nowrap; }
 /* Figures line up: tables, times and anything marked numeric. */
 td, th, time, output, kbd, [data-numeric], .num { font-variant-numeric: tabular-nums; }
 :focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
@@ -211,47 +226,133 @@ td, th, time, output, kbd, [data-numeric], .num { font-variant-numeric: tabular-
 hr { border-color: var(--border); }
 
 /* ------------------------------------------------------------------ Kiri the kingfisher (mascot)
-   Subtle idle motion, only when the user has not asked for reduced motion. */
+   Subtle idle motion, only when the user has not asked for reduced motion. Kiri switched off
+   (root data-kiri="off") or the tab hidden (root data-page-hidden) stops / pauses all of it. */
 .kiri-part { transform-box: fill-box; }
 @keyframes kiri-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-2.5px); } }
 @keyframes kiri-blink { 0%, 92%, 100% { transform: scaleY(1); } 95% { transform: scaleY(0.1); } }
 @keyframes kiri-tilt { 0%, 60%, 100% { transform: rotate(0deg); } 70%, 88% { transform: rotate(-7deg); } }
 @keyframes kiri-flap { 0%, 100% { transform: rotate(0deg); } 50% { transform: rotate(-12deg); } }
 @keyframes kiri-twinkle { 0%, 100% { opacity: 0.35; scale: 0.85; } 50% { opacity: 1; scale: 1; } }
+/* Flight: the wing folds through the shoulder line (scaleY < 0 = downstroke), the body lifts on the downstroke. */
+@keyframes kiri-beat {
+  0%, 100% { transform: scaleY(1) skewX(0deg); }
+  50% { transform: scaleY(-0.62) skewX(-8deg); }
+}
+@keyframes kiri-glide { 0%, 100% { transform: translateY(1.2px); } 50% { transform: translateY(-1.6px); } }
+@keyframes kiri-flutter { 0%, 100% { transform: scaleY(1) rotate(0deg); } 50% { transform: scaleY(0.78) rotate(6deg); } }
+@keyframes kiri-brake { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-1px); } }
+@keyframes kiri-hover { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-4px); } }
+@keyframes kiri-dot { 0%, 70%, 100% { opacity: 0.25; transform: translateY(0); } 30% { opacity: 1; transform: translateY(-3px); } }
+@keyframes kiri-pop { 0% { opacity: 0; transform: scale(0.4); } 70% { opacity: 1; transform: scale(1.12); } 100% { opacity: 1; transform: scale(1); } }
+@keyframes aay-flow { from { transform: translateX(0); } to { transform: translateX(-44px); } }
 @media (prefers-reduced-motion: no-preference) {
   .kiri-bob { transform-origin: 50% 100%; animation: kiri-bob 4s ease-in-out infinite; }
   .kiri-eye { transform-origin: center; animation: kiri-blink 5s ease-in-out infinite; }
   .kiri-tilt { transform-origin: 30% 80%; animation: kiri-tilt 6s ease-in-out infinite; }
   .kiri-flap { transform-origin: 85% 90%; animation: kiri-flap 1.4s ease-in-out infinite; }
   .kiri-twinkle { transform-origin: center; animation: kiri-twinkle 1.6s ease-in-out infinite; }
+  .kiri-beat { transform-origin: 70% 100%; animation: kiri-beat 0.46s cubic-bezier(0.45, 0, 0.55, 1) infinite; }
+  .kiri-beat.kiri-far { animation-delay: -0.04s; }
+  .kiri-glide { animation: kiri-glide 0.46s cubic-bezier(0.45, 0, 0.55, 1) infinite; }
+  .kiri-flutter { transform-origin: 70% 100%; animation: kiri-flutter 0.24s ease-in-out infinite; }
+  .kiri-flutter.kiri-far { animation-delay: -0.03s; }
+  .kiri-brake { animation: kiri-brake 0.24s ease-in-out infinite; }
+  .kiri-hover { display: inline-flex; animation: kiri-hover 2.4s ease-in-out infinite; }
+  .kiri-dot { animation: kiri-dot 1.2s ease-in-out infinite; }
+  .kiri-pop { transform-origin: center; animation: kiri-pop 420ms cubic-bezier(0.34, 1.56, 0.64, 1) both; }
+  .kiri-hover-lift > * { transition: transform 300ms var(--ease-out); }
+  .kiri-hover-lift:hover > * { transform: translateY(-3px) rotate(-2deg); }
+  .aay-flow { animation: aay-flow 1.3s linear infinite; }
+}
+:root[data-kiri="off"] .kiri-part { animation: none !important; }
+:root[data-page-hidden] .kiri-part, :root[data-page-hidden] .aay-loop, :root[data-page-hidden] .aay-loop::before { animation-play-state: paused !important; }
+
+/* ------------------------------------------------------------------ motion graphics
+   Ambient backdrop (landing / sign-in): soft drifting blobs, a flowing water-line ribbon and a few
+   rising particles, all in token colours, transform/opacity only, paused when the tab is hidden. */
+.aay-backdrop { position: absolute; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; }
+.aay-blob { position: absolute; border-radius: 9999px; will-change: transform; }
+.aay-blob-1 { width: 46rem; height: 46rem; left: -14rem; top: -20rem; background: radial-gradient(closest-side, color-mix(in srgb, var(--accent) 17%, transparent), transparent); }
+.aay-blob-2 { width: 36rem; height: 36rem; right: -12rem; top: 8%; background: radial-gradient(closest-side, color-mix(in srgb, var(--kiri-crest) 15%, transparent), transparent); }
+.aay-blob-3 { width: 30rem; height: 30rem; left: 32%; bottom: -16rem; background: radial-gradient(closest-side, color-mix(in srgb, var(--highlight) 10%, transparent), transparent); }
+.aay-ribbon { position: absolute; left: 0; bottom: 0; width: 200%; height: 120px; will-change: transform; }
+.aay-particle { position: absolute; border-radius: 9999px; opacity: 0; will-change: transform, opacity; }
+@keyframes aay-drift-1 { 0%, 100% { transform: translate3d(0, 0, 0) scale(1); } 50% { transform: translate3d(7vw, 5vh, 0) scale(1.08); } }
+@keyframes aay-drift-2 { 0%, 100% { transform: translate3d(0, 0, 0) scale(1); } 50% { transform: translate3d(-6vw, 7vh, 0) scale(0.94); } }
+@keyframes aay-drift-3 { 0%, 100% { transform: translate3d(0, 0, 0); } 50% { transform: translate3d(5vw, -6vh, 0); } }
+@keyframes aay-ribbon { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+@keyframes aay-rise { 0% { opacity: 0; transform: translateY(0); } 20%, 70% { opacity: 0.7; } 100% { opacity: 0; transform: translateY(-64px); } }
+@keyframes aay-route-a { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+@keyframes aay-route-b { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+.aay-particle { opacity: 0.45; }
+@media (prefers-reduced-motion: no-preference) {
+  .aay-blob-1 { animation: aay-drift-1 28s ease-in-out infinite; }
+  .aay-blob-2 { animation: aay-drift-2 34s ease-in-out infinite; }
+  .aay-blob-3 { animation: aay-drift-3 24s ease-in-out infinite; }
+  .aay-ribbon { animation: aay-ribbon 26s linear infinite; }
+  .aay-ribbon.aay-ribbon-slow { animation-duration: 40s; animation-direction: reverse; }
+  .aay-particle { opacity: 0; animation: aay-rise 16s ease-in-out infinite; }
+  /* Route change: main content fades/slides in; alternating names restart the animation without a reflow. */
+  [data-route-anim="a"] { animation: aay-route-a 240ms var(--ease-out); }
+  [data-route-anim="b"] { animation: aay-route-b 240ms var(--ease-out); }
 }
 
+/* ------------------------------------------------------------------ cards & sections
+   .aay-lift: clickable card affordance (accent-tinted border + soft shadow; the lift itself only
+   without reduced motion). .aay-section-title: section heading with a short accent bar on its left
+   edge, so headings line up with card edges below them. .aay-sheen: a faint premium wash for hero cards. */
+.aay-lift {
+  transition: border-color 180ms var(--ease-out), box-shadow 220ms var(--ease-out), transform 220ms var(--ease-out);
+}
+.aay-lift:hover, .aay-lift:focus-within {
+  border-color: color-mix(in srgb, var(--accent) 35%, var(--border));
+  box-shadow: var(--shadow-md);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .aay-lift:hover { transform: translateY(-2px); }
+}
+.aay-section-title {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 0;
+  padding-left: 0.75rem;
+}
+.aay-section-title::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 50%;
+  width: 3px;
+  height: 1em;
+  transform: translateY(-50%);
+  border-radius: 9999px;
+  background: linear-gradient(to bottom, var(--accent), color-mix(in srgb, var(--accent) 45%, var(--kiri-crest)));
+}
+.aay-sheen {
+  background-image: linear-gradient(135deg, color-mix(in srgb, var(--accent) 7%, transparent), transparent 55%);
+}
+
+/* Toasts (sonner): a calmer, token-styled entrance. */
+[data-sonner-toast] { transition-timing-function: var(--ease-out) !important; }
+[data-sonner-toaster] [data-sonner-toast] { border-radius: var(--radius-lg); box-shadow: var(--shadow-lg); }
+
 /* ------------------------------------------------------------------ dashboard edit mode */
-.dash-grid.editing {
-  background-image: linear-gradient(to right, color-mix(in srgb, var(--accent) 10%, transparent) 1px, transparent 1px);
-  background-size: calc(100% / 12) 100%;
-  transition: background-color 200ms;
-}
-.dash-grid .react-grid-item { transition: transform 280ms var(--ease-spring), width 200ms, height 200ms; }
-.dash-grid .react-grid-item.react-grid-placeholder {
-  background: var(--accent-soft) !important;
-  border: 2px dashed var(--accent);
+/* react-grid-layout, themed with tokens. Drag by the top strip (.widget-drag), resize from the corner. */
+.react-grid-layout > .react-grid-item.react-grid-placeholder {
+  background: var(--accent);
   border-radius: var(--radius-lg);
-  opacity: 0.7 !important;
+  opacity: 0.12;
 }
-.dash-grid .react-grid-item.resizing, .dash-grid .react-grid-item.react-draggable-dragging { transition: none; z-index: 10; }
-.dash-grid .react-grid-item.react-draggable-dragging > * { box-shadow: var(--shadow-lg); }
-/* Customize mode: drag by the title bar, resize from the bottom-right corner. */
-.dash-grid .react-resizable-handle {
-  position: absolute; width: 18px; height: 18px; bottom: 4px; right: 4px; padding: 0; cursor: se-resize;
-  background-image: none; transform: none;
-  border-right: 2px solid var(--muted); border-bottom: 2px solid var(--muted); border-radius: 0 0 4px 0;
-}
-.dash-grid .react-resizable-handle::after { display: none; }
-.dash-grid .react-grid-item:hover > .react-resizable-handle,
-.dash-grid .react-resizable-handle:hover { border-color: var(--accent); }
+.react-grid-item.resizing, .react-grid-item.react-draggable-dragging { z-index: 10; }
+.react-grid-item.react-draggable-dragging .widget-drag { cursor: grabbing; }
+.react-grid-layout > .react-grid-item > .react-resizable-handle::after { border-color: var(--muted); }
+.dashboard-editing .react-grid-item > .react-resizable-handle { opacity: 1; z-index: 20; }
+.dashboard-editing .react-grid-item > .react-resizable-handle:hover::after { border-color: var(--accent); }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
-  .dash-grid .react-grid-item { transition: none; }
+  .react-grid-layout, .react-grid-item { transition: none; }
 }
