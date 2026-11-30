@@ -62,11 +62,14 @@ def _to_claim(r: dict[str, Any], *, actor_id: uuid.UUID, can_pay: bool) -> Claim
 
 
 def _event(r: dict[str, Any], status: str) -> dict[str, Any]:
-    # No title on purpose: claim details are private to the claimant and approvers, while timeline
-    # entries for workspace-level rows are visible to every member.
-    return {"reimbursement_id": str(r["id"]), "claimant_id": str(r["claimant_id"]), "status": status,
-            "amount_minor": r["amount_minor"], "currency": r["currency"].strip(),
-            "project_id": str(r["project_id"]) if r["project_id"] else None, "path": claim_path(r["id"])}
+    # No title on purpose: claim details are private to the claimant and approvers. Workspace-level
+    # claims are also marked `_visible_to` the claimant so other members never see the entry.
+    ev = {"reimbursement_id": str(r["id"]), "claimant_id": str(r["claimant_id"]), "status": status,
+          "amount_minor": r["amount_minor"], "currency": r["currency"].strip(),
+          "project_id": str(r["project_id"]) if r["project_id"] else None, "path": claim_path(r["id"])}
+    if not r["project_id"]:
+        ev["_visible_to"] = str(r["claimant_id"])
+    return ev
 
 
 async def _load(ctx: ModuleContext, claim_id: uuid.UUID, *, for_update: bool = False) -> dict[str, Any]:

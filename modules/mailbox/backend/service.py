@@ -109,10 +109,10 @@ async def log_message(ctx: ModuleContext, body: MessageCreate) -> Message:
     mid = await repository.insert_message(ctx.conn, workspace_id=ctx.workspace.id, owner_id=ctx.actor.id,
                                           values=values)
     await ctx.publish("mail.logged", domain.public_payload(
-        mid, subject=body.subject, project_id=body.project_id, direction=body.direction, category=values["category"]))
+        mid, subject=body.subject, project_id=body.project_id, owner_id=ctx.actor.id, direction=body.direction, category=values["category"]))
     if rule is not None:
         await ctx.publish("mail.categorised", domain.public_payload(
-            mid, subject=body.subject, project_id=body.project_id, category=values["category"], previous=None,
+            mid, subject=body.subject, project_id=body.project_id, owner_id=ctx.actor.id, category=values["category"], previous=None,
             source="rule", rule_id=str(rule["id"])))
     return Message.model_validate(await _visible(ctx, mid))
 
@@ -134,7 +134,7 @@ async def update_message(ctx: ModuleContext, mail_id: uuid.UUID, body: MessageUp
     await repository.update_message(ctx.conn, mail_id, category=category, is_read=is_read, project_id=project_id)
     if category != row["category"]:
         await ctx.publish("mail.categorised", domain.public_payload(
-            mail_id, subject=row["subject"], project_id=project_id, category=category, previous=row["category"],
+            mail_id, subject=row["subject"], project_id=project_id, owner_id=ctx.actor.id, category=category, previous=row["category"],
             source="manual"))
     return Message.model_validate(await _visible(ctx, mail_id))
 

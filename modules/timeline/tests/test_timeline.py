@@ -41,3 +41,22 @@ async def test_outsider_gets_404(api, make_user):
     owner, outsider = await make_user("o"), await make_user("x")
     ws = await api.create_workspace(owner, "Private TL")
     await api.req("GET", f"/api/v1/workspaces/{ws['id']}/timeline", outsider, 404)
+
+
+async def test_private_entries_only_visible_to_owner(api, make_user, dispatcher, engine):
+    from aayama_api.sdk import publish
+    owner, member = await make_user("own"), await make_user("mem")
+    org = await api.create_org(owner, "Private TL Org")
+    ws = await api.create_workspace(owner, "Private TL", org_id=org["id"])
+    await api.join(member, org["join_code"]["code"])
+    await api.req("POST", f"/api/v1/workspaces/{ws['id']}/members", owner, 201, json={"user_id": str(member.id)})
+    import uuid
+    async with engine.begin() as conn:
+        await publish(conn, "mail.logged", {"mail_id": str(uuid.uuid4()), "title": "Secret subject",
+                                            "_visible_to": str(owner.id)},
+                      workspace_id=uuid.UUID(ws["id"]), actor_id=owner.id)
+    await dispatcher.drain()
+    mine = [e["summary"] for e in (await api.req("GET", f"/api/v1/workspaces/{ws['id']}/timeline", owner, 200))["items"]]
+    theirs = [e["summary"] for e in (await api.req("GET", f"/api/v1/workspaces/{ws['id']}/timeline", member, 200))["items"]]
+    assert any("Secret subject" in s for s in mine)
+    assert not any("Secret subject" in s for s in theirs)

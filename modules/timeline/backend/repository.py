@@ -13,17 +13,18 @@ from aayama_api.sdk import as_json, execute, fetch_all
 
 async def insert_entry(conn: AsyncConnection, *, workspace_id: uuid.UUID, project_id: str | None, event_id: uuid.UUID,
                        event_type: str, entity_type: str | None, entity_id: str | None, actor_id: uuid.UUID | None,
-                       summary: str, icon: str, path: str | None, data: dict[str, Any], occurred_at: datetime) -> None:
+                       summary: str, icon: str, path: str | None, data: dict[str, Any], occurred_at: datetime,
+                       visible_to: str | None = None) -> None:
     await execute(
         conn,
         """insert into timeline.entries (workspace_id, project_id, event_id, event_type, entity_type, entity_id,
-             actor_id, summary, icon, path, data, occurred_at)
-           select :w, p.id, :e, :t, :et, cast(:eid as uuid), :a, :s, :i, :p, cast(:d as jsonb), :o
+             actor_id, summary, icon, path, data, occurred_at, visible_to)
+           select :w, p.id, :e, :t, :et, cast(:eid as uuid), :a, :s, :i, :p, cast(:d as jsonb), :o, cast(:vt as uuid)
            from (select cast(:pid as uuid) as id) x
            left join core.projects p on p.id = x.id and p.workspace_id = :w
            on conflict (event_id) do nothing""",
         w=workspace_id, pid=project_id, e=event_id, t=event_type, et=entity_type, eid=entity_id, a=actor_id,
-        s=summary, i=icon, p=path, d=as_json(data), o=occurred_at,
+        s=summary, i=icon, p=path, d=as_json(data), o=occurred_at, vt=visible_to,
     )
 
 
@@ -36,6 +37,7 @@ async def list_entries(conn: AsyncConnection, *, workspace_id: uuid.UUID, viewer
                   e.occurred_at, e.actor_id, u.display_name as actor_name, u.avatar_url as actor_avatar
            from timeline.entries e left join core.users u on u.id = e.actor_id
            where e.workspace_id = :w and core.can_read_entity(e.workspace_id, e.project_id, :v)
+             and (e.visible_to is null or e.visible_to = :v)
              and (cast(:et as text) is null or (e.entity_type = :et and e.entity_id = :eid))
              and (cast(:pid as uuid) is null or e.project_id = :pid)
              and (cast(:bt as timestamptz) is null or (e.occurred_at, e.id) < (cast(:bt as timestamptz), cast(:bi as uuid)))

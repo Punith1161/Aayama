@@ -13,7 +13,9 @@ from aayama_api.core.errors import (
     DomainError,
     Forbidden,
     NotFound,
+    PayloadTooLarge,
     PreconditionFailed,
+    PreconditionRequired,
     ValidationFailed,
 )
 from aayama_api.core.events import Event, publish
@@ -76,4 +78,5 @@ __all__ = [
     "unique_child_slug", "ActionSpec", "ScheduledJob", "SignedUpload", "StorageBackend", "StorageError",
     "check_upload", "get_storage", "object_path", "registered_actions", "module_enabled",
     "ModuleManifest", "module_manifests", "record_redirect", "resolve_redirect",
+    "get_registry", "PayloadTooLarge", "PreconditionRequired",
 ]
