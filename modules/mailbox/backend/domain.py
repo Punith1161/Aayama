@@ -45,7 +45,7 @@ def mail_path(mail_id: Any) -> str:
     return f"mailbox?mail={mail_id}"
 
 
-def public_payload(mail_id: Any, *, subject: str, project_id: Any, **extra: Any) -> dict[str, Any]:
+def public_payload(mail_id: Any, *, subject: str, project_id: Any, owner_id: Any = None, **extra: Any) -> dict[str, Any]:
     """Event payloads become Timeline entries readable by everyone who can read the event's scope.
     A private (unlinked) message must not leak its subject, so the title is included only when the
     message is linked to a project (and so readable by that project's members)."""
@@ -53,4 +53,8 @@ def public_payload(mail_id: Any, *, subject: str, project_id: Any, **extra: Any)
                                "path": mail_path(mail_id), **extra}
     if project_id:
         payload["title"] = subject or "(no subject)"
+    elif owner_id:
+        # Unlinked mail is private: the Timeline shows this entry (with subject) only to the owner.
+        payload["title"] = subject or "(no subject)"
+        payload["_visible_to"] = str(owner_id)
     return payload

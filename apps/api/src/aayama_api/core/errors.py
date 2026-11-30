@@ -52,6 +52,10 @@ class ValidationFailed(DomainError):
     status, code, title = 422, "validation-failed", "Validation failed"
 
 
+class PayloadTooLarge(DomainError):
+    status, code, title = 413, "payload-too-large", "The request is too large"
+
+
 class RateLimited(DomainError):
     status, code, title = 429, "rate-limited", "Too many attempts. Try again later"
 

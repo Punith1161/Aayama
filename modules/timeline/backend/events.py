@@ -18,5 +18,5 @@ async def on_any_event(conn: AsyncConnection, ev: Event) -> None:
         conn, workspace_id=ev.workspace_id, project_id=ev.payload.get("project_id"), event_id=ev.id,
         event_type=ev.key, entity_type=entity_type, entity_id=entity_id, actor_id=ev.actor_id, summary=summary,
         icon=icon, path=ev.payload.get("path"), data={k: v for k, v in ev.payload.items() if k in ("title", "name")},
-        occurred_at=ev.occurred_at,
+        occurred_at=ev.occurred_at, visible_to=domain.visible_to(ev.payload),
     )

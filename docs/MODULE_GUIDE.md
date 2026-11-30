@@ -127,7 +127,9 @@ Write business rows, `await ctx.publish("task.completed", {...})`, and `await ct
 deletions and permission-relevant changes) on the same `ctx.conn`. They commit together (transactional
 outbox). Event payloads are **public contracts**: include ids and the fields consumers need. Conventions the
 Timeline relies on: `<entity>_id` (e.g. `task_id`), `title` or `name`, `project_id` when project-scoped,
-and `path` (relative to `/w/{ws}/`, e.g. `tasks?task=<id>`) so the activity entry links back. Breaking changes → new version (`task.completed@2`), keep emitting @1 for one
+and `path` (relative to `/w/{ws}/`, e.g. `tasks?task=<id>`) so the activity entry links back. For
+owner-private rows outside any project (personal mail, expense claims) add `_visible_to: <user id>` so
+the Timeline shows the entry only to that person. Breaking changes → new version (`task.completed@2`), keep emitting @1 for one
 minor release.
 
 ### Event handlers
@@ -236,7 +238,8 @@ async def test_complete_task_writes_event(api, make_user, dispatcher):
 Cover: permissions (viewer can't write, outsider gets 404, guest only sees their project), the
 module-disabled guard, events emitted/consumed, linkable/search visibility.
 
-Run: `cd apps/api && uv run pytest ../../modules/<key>`.
+Run one module: `cd apps/api && uv run pytest -c pyproject.toml --rootdir . ../../modules/<key>`
+(the plain path form doesn't pick up `pyproject.toml`). Whole suite: `cd apps/api && uv run pytest`.
 
 ## 6. Definition of Done
 

@@ -7,6 +7,7 @@ from typing import Any
 # Optional per-event wording; everything else uses the generic "<verb> <entity> “title”" form.
 PHRASES: dict[str, str] = {
     "workspace.created": "created this workspace",
+    "meeting.action_item_created": "added action item “{title}”",
     "workspace.module_enabled": "enabled the {module} module",
     "workspace.module_disabled": "disabled the {module} module",
     "project.created": "created project “{name}”",
@@ -23,6 +24,12 @@ ICONS = {
     "habit": "target", "worklog": "timer", "mail": "mail", "client": "users", "person": "users", "expense": "wallet",
     "reimbursement": "banknote", "whiteboard": "pen-tool", "milestone": "milestone", "rule": "workflow",
 }
+
+def visible_to(payload: dict[str, Any]) -> str | None:
+    """Owner-private events set `_visible_to` (user id); everyone else never sees the entry."""
+    v = payload.get("_visible_to")
+    return str(v) if v else None
+
 
 SKIP = {"org.member_joined", "org.invitation_created"}
 

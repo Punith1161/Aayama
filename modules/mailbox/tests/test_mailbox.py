@@ -32,7 +32,7 @@ def _msg(**kw):
 
 
 async def test_rule_categorisation_on_create(api, make_user, dispatcher):
-    _, alice, _, _, ws = await _office(api, make_user)
+    _, alice, bob, _, ws = await _office(api, make_user)
     base = f"/api/v1/workspaces/{ws['id']}/mailbox"
     await api.req("POST", f"{base}/rules", alice, 201, json={"field": "from", "contains": "acme.com",
                                                               "category": "important", "position": 1})
@@ -63,7 +63,9 @@ async def test_rule_categorisation_on_create(api, make_user, dispatcher):
     tl = await api.req("GET", f"/api/v1/workspaces/{ws['id']}/timeline", alice, 200)
     types = [e["event_type"] for e in tl["items"]]
     assert "mail.logged@1" in types and "mail.categorised@1" in types
-    assert not any("Hello" in e["summary"] for e in tl["items"])   # private subjects never reach the timeline
+    assert any("Hello" in e["summary"] for e in tl["items"])       # the owner sees their own private entries
+    tl_bob = await api.req("GET", f"/api/v1/workspaces/{ws['id']}/timeline", bob, 200)
+    assert not any("Hello" in e["summary"] for e in tl_bob["items"])  # other members never do
 
 
 async def test_private_by_default_then_project_members_can_read(api, make_user, dispatcher):
