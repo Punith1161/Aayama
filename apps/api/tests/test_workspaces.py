@@ -50,7 +50,8 @@ async def test_module_toggle_audit_and_guard(api, make_user, migrated_dsn):
     await api.req("POST", f"/api/v1/workspaces/{ws['id']}/modules/projects/purge", u, 204, json={"confirm": "projects"})
     conn = await asyncpg.connect(migrated_dsn)
     actions = [r["action"] for r in await conn.fetch(
-        "select action from core.audit_log where workspace_id = $1 order by created_at", ws["id"])]
+        "select action from core.audit_log where workspace_id = $1 and data->>'module' = 'projects' order by created_at",
+        ws["id"])]
     await conn.close()
     assert [a for a in actions if a.startswith("module.")] == ["module.installed", "module.disabled", "module.purged"]
 

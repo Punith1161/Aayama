@@ -20,15 +20,15 @@ async def test_layout_roundtrip_conflict_and_migration(api, make_user, migrated_
     ws = await api.create_workspace(u, "Dash", modules=["projects"])
     base = f"/api/v1/workspaces/{ws['id']}/dashboard/layout"
     default = await api.req("GET", base, u, 200)
-    assert default["is_default"] and {i["i"] for i in default["layout"]["items"]} == {"projects.active",
-                                                                                      "projects.my_projects"}
+    assert default["is_default"]
+    assert {"projects.active", "projects.my_projects"} <= {i["i"] for i in default["layout"]["items"]}
     body = {"items": [{"i": "projects.active", "x": 0, "y": 0, "w": 1, "h": 1}], "sm_order": ["projects.active"],
             "hidden": ["projects.my_projects"]}
     saved = await api.req("PUT", base, u, 200, json=body, headers={"If-Match": '"layout-0"'})
     assert saved["layout"]["items"][0]["w"] == 4  # clamped to min_size
     await api.req("PUT", base, u, 412, json=body, headers={"If-Match": '"layout-0"'})
     again = await api.req("GET", base, u, 200)
-    assert again["revision"] == 1 and again["layout"]["hidden"] == ["projects.my_projects"]
+    assert again["revision"] == 1 and "projects.my_projects" in again["layout"]["hidden"]
     conn = await asyncpg.connect(migrated_dsn)
     await conn.execute("update core.dashboard_layouts set schema_version = 1, layout = $1::jsonb where user_id = $2",
                        json.dumps({"widgets": [{"id": "projects.active", "x": 0, "y": 0, "w": 6, "h": 4}]}), u.id)

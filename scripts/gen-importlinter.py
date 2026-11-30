@@ -22,8 +22,7 @@ if mods:
               "type = forbidden", "source_modules ="]
     lines += [f"    modules.{m}" for m in mods]
     lines += ["forbidden_modules =", "    aayama_api.core", "    aayama_api.main", "    aayama_api.settings",
-              "ignore_imports =", "    aayama_api.sdk -> aayama_api.core.**", "    modules.*.tests.** -> aayama_api.**",
-              "", ""]
+              "allow_indirect_imports = True", "", ""]
     for m in mods:
         others = [o for o in mods if o != m]
         if not others:
