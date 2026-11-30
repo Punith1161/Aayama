@@ -1,0 +1,30 @@
+key: reimbursements
+version: 1.0.0
+name: Reimbursements
+category: money
+icon: banknote
+description: Submit expense claims with receipts, get them approved, and pay them out into Money.
+system: false
+requires: [money]
+optional_with: [projects]
+scopes: [workspace, project]
+workspace_types: [organisation]
+recommended_for: [office]
+capabilities_provided: []
+events_emitted:
+  - reimbursement.submitted@1
+  - reimbursement.approved@1
+  - reimbursement.rejected@1
+  - reimbursement.paid@1
+events_consumed: []
+nav:
+  - { label: Reimbursements, path: reimbursements, icon: banknote, order: 45 }
+widgets:
+  - { id: reimbursements.pending, title: Reimbursements, description: Claims waiting for your approval and your own pending claims, default_size: [4, 3], min_size: [3, 2], max_size: [8, 8], capabilities_required: [reimbursement.read] }
+permissions:
+  - reimbursement.read
+  - reimbursement.create
+  - { key: reimbursement.approve, min_workspace_role: manager, min_project_role: lead }
+  - { key: reimbursement.pay, min_workspace_role: manager }
+database_schema: reimbursements
+phase: 6
