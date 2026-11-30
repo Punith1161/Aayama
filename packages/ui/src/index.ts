@@ -4,3 +4,4 @@ export * from "./button";
 export * from "./form";
 export * from "./display";
 export * from "./overlays";
+export * from "./date-picker";

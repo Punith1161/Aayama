@@ -6,6 +6,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { FileText, Plus } from "lucide-react";
 import {
   Badge, Button, Card, Dialog, DialogContent, DialogFooter, Field, Input, Textarea,
+  DateInput,
 } from "@aayama/ui";
 import {
   ApiError, ErrorState, LoadingRows, OwnerAvatar, PageHeader, KiriEmpty, formatMoney, newIdempotencyKey, parseMoney,
@@ -128,7 +129,7 @@ function NewClaimDialog({ ws, open, onOpenChange }: { ws: WorkspaceInfo; open: b
             <Field id="c-amount" label={`Amount (${currency})`} error={form.amount && (!minor || minor <= 0) ? "Enter a positive amount" : undefined}>
               <Input inputMode="decimal" required value={form.amount} onChange={(e) => setForm({ ...form, amount: e.target.value })} placeholder="0.00" />
             </Field>
-            <Field id="c-date" label="Spent on"><Input type="date" required max={today} value={form.spent_on} onChange={(e) => setForm({ ...form, spent_on: e.target.value })} /></Field>
+            <Field id="c-date" label="Spent on"><DateInput required max={today} value={form.spent_on} onChange={(e) => setForm({ ...form, spent_on: e.target.value })} /></Field>
           </div>
           <Field id="c-cat" label="Category" hint="Used when the payment is recorded in Money, e.g. Travel"><Input maxLength={40} value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value })} /></Field>
           <Field id="c-notes" label="Notes"><Textarea rows={2} maxLength={2000} value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })} /></Field>

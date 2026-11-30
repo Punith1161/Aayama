@@ -4,7 +4,7 @@ import Link from "next/link";
 import * as DialogPrimitive from "@radix-ui/react-dialog";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Plus, Trash2, X } from "lucide-react";
-import { Badge, Button, Checkbox, Input, Label, NativeSelect, Skeleton, Textarea } from "@aayama/ui";
+import { Badge, Button, Checkbox, Input, Label, NativeSelect, Skeleton, Textarea , DateInput } from "@aayama/ui";
 import {
   ApiError, CommentThread, useModuleEnabled, EntityPicker, ErrorState, LinkedItemsPanel, toast, usePermission,
   type WorkspaceInfo,
@@ -168,7 +168,7 @@ function Fields({ ws, task, etag, canEdit, canAssign }: { ws: WorkspaceInfo; tas
         </div>
         <div className="grid gap-1">
           <Label htmlFor={id("due")}>Due date</Label>
-          <Input id={id("due")} type="date" value={task.due_date ?? ""} disabled={!canEdit} onChange={(e) => save.mutate({ due_date: e.target.value || null })} />
+          <DateInput id={id("due")}  value={task.due_date ?? ""} disabled={!canEdit} onChange={(e) => save.mutate({ due_date: e.target.value || null })} />
         </div>
         <div className="grid gap-1">
           <Label htmlFor={id("assignee")}>Assignee</Label>

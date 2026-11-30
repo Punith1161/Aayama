@@ -2,7 +2,7 @@
 import * as React from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { X } from "lucide-react";
-import { Button, Checkbox, Dialog, DialogContent, DialogFooter, Field, Input, Label, Textarea } from "@aayama/ui";
+import { Button, Checkbox, Dialog, DialogContent, DialogFooter, Field, Input, Label, Textarea, DateInput } from "@aayama/ui";
 import { ApiError, EntityPicker, Icon, newIdempotencyKey, toast, type EntitySummary, type WorkspaceInfo } from "@aayama/sdk";
 import { fmtMinutes, isoDate, parseDuration, wk, worklogsApi, type Worklog } from "./api";
 
@@ -71,7 +71,7 @@ export function LogTimeDialog({ ws, open, onOpenChange, initial, editing, projec
             <TargetPicker ws={ws} value={f.target} onChange={(t) => setF({ ...f, target: t })} fixedProject={!!projectTarget && f.target?.id === projectTarget.id && !editing} />
           </div>
           <div className="grid grid-cols-2 gap-3">
-            <Field id="wl-date" label="Date"><Input type="date" required value={f.date} onChange={(e) => setF({ ...f, date: e.target.value })} /></Field>
+            <Field id="wl-date" label="Date"><DateInput required value={f.date} onChange={(e) => setF({ ...f, date: e.target.value })} /></Field>
             <Field id="wl-duration" label="Duration" hint="1h30, 45m, 1:15" error={durationError}>
               <Input autoFocus required inputMode="decimal" value={f.duration} onChange={(e) => setF({ ...f, duration: e.target.value })} placeholder="1h30" />
             </Field>
