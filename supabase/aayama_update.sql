@@ -386,6 +386,9 @@ end $aayama_mig$;
 
 -- 20261218000000_worklogs_blockers.sql
 do $aayama_mig$ begin
+  if not exists (select 1 from core.schema_migrations where version = '20261218000000') and to_regclass('worklogs.project_blockers') is not null then
+    insert into core.schema_migrations (version, name) values ('20261218000000', '20261218000000_worklogs_blockers.sql');
+  end if;
   if not exists (select 1 from core.schema_migrations where version = '20261218000000') then
     execute $aayama_sql$
 -- Module: worklogs
