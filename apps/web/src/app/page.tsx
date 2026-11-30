@@ -25,7 +25,7 @@ export default function Home() {
         money, invoices and more — and arrange your dashboard your way.
       </p>
       <div className="flex gap-3">
-        <Button asChild size="lg"><Link href="/login">Get started</Link></Button>
+        <Button asChild size="lg"><Link href="/login?mode=signup">Get started</Link></Button>
         <Button asChild size="lg" variant="secondary"><Link href="/join">Join with a code</Link></Button>
       </div>
     </main>

@@ -59,7 +59,7 @@ Or `docker compose -f infra/docker-compose.yml up --build` (API + web + Redis; P
 5. **Auth settings** (Authentication → URL configuration / Providers / Sessions):
    - Site URL: `https://<web-domain>`
    - Redirect URLs: `https://<web-domain>/auth/callback` (add preview/staging domains too)
-   - Email provider on (magic link). Configure custom SMTP before launch; the built-in mailer is rate-limited.
+   - Email provider on, with **Confirm email turned OFF** for instant sign-up (Authentication → Providers → Email). If you turn it on, new users must click one confirmation email before signing in. Configure custom SMTP before launch; the built-in mailer is rate-limited.
    - Google provider: enable, paste the Google OAuth client id/secret; in Google Cloud add
      `https://<project-ref>.supabase.co/auth/v1/callback` as an authorised redirect URI.
    - JWT expiry: **3600** seconds. Refresh token rotation: **on** (reuse interval 10 s, matching
