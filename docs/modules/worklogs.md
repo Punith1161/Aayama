@@ -32,11 +32,16 @@ workspaces). Changes to other people's logs are audited.
 | `PATCH /worklogs/{id}` | `If-Match` (412 when stale) |
 | `DELETE /worklogs/{id}` | |
 | `GET /worklog-totals?project_id=&from=&to=` | `{minutes, billable_minutes, members:[{user, minutes, billable_minutes}]}` |
+| `GET /blockers?project_id=` | `{items:[blocker], summary:{open, resolved, paused_days, open_paused_days, longest_days}}`, newest first. `paused_days` counts distinct days, so overlapping blockers are not double counted |
+| `POST /blockers` | `{project_id, title, category: client\|internal\|vendor\|technical\|other, started_on, resolved_on?, pauses_work?, details?}`; `Idempotency-Key`; needs `worklog.create` on the project; 422 if `resolved_on` is before `started_on` |
+| `GET/PATCH/DELETE /blockers/{id}` | `ETag` / `If-Match`. Setting `resolved_on` resolves it, `null` re-opens it. Only the author or a project lead (`worklog.update`) may change or delete |
 
 ## Events
 
 `worklog.logged@1` — `{worklog_id, title: "1h 30m on <task>", project_id, path: "time?week=<monday>", user_id,
 task_id, minutes, billable, work_date}`.
+
+`blocker.raised@1` / `blocker.resolved@1` — `{blocker_id, title, project_id, path: "projects/<slug>/timeline", category, started_on, resolved_on}`; they appear in the workspace Activity feed.
 
 No events consumed.
 
@@ -51,6 +56,8 @@ await port.totals_for_project(conn, project_id)   # {"minutes": n, "billable_min
 Only `ctx.port("tasks").get_task(conn, workspace_id, task_id, viewer_id)` — never the tasks tables.
 
 ## Frontend
+
+Project **Timeline** tab (`timeline.tsx`): summary (open blockers, days paused, longest blocker, active days), a "Blocked right now" panel with Resolve / Edit / Delete, then a day-by-day feed of work log entries, logged time and blocker events. Days inside a paused blocker are highlighted red; stretches with nothing recorded collapse into "N quiet days". Data lives in `worklogs.project_blockers` (migration `20261218000000`).
 
 * `/w/{ws}/time` — weekly timesheet (`?week=<monday>`): grid of task/project rows × days with row/day totals;
   click a cell to log time for that day; entry list with edit/delete for your own logs.

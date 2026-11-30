@@ -126,6 +126,7 @@ async def workspace_slug(conn: AsyncConnection, workspace_id: uuid.UUID) -> str 
 
 
 async def purge(conn: AsyncConnection, workspace_id: uuid.UUID) -> None:
+    await execute(conn, "delete from worklogs.project_blockers where workspace_id = :w", w=workspace_id)
     await execute(conn, "delete from worklogs.diary_entries where workspace_id = :w", w=workspace_id)
     await execute(conn, "delete from worklogs.worklogs where workspace_id = :w", w=workspace_id)
 
@@ -217,3 +218,67 @@ async def diary_update(conn: AsyncConnection, entry_id: uuid.UUID, fields: dict[
 
 async def diary_delete(conn: AsyncConnection, entry_id: uuid.UUID) -> None:
     await execute(conn, "delete from worklogs.diary_entries where id = :id", id=entry_id)
+
+
+# --- Project blockers -------------------------------------------------------------------------------
+_BLOCKER_SELECT = """
+select b.id, b.workspace_id, b.project_id, b.title, b.category, b.details, b.started_on, b.resolved_on,
+       b.pauses_work, b.created_by, b.created_at, b.updated_at,
+       jsonb_build_object('id', u.id, 'display_name', u.display_name, 'avatar_url', u.avatar_url) as raised_by,
+       case when r.id is null then null
+            else jsonb_build_object('id', r.id, 'display_name', r.display_name, 'avatar_url', r.avatar_url) end as resolved_by
+from worklogs.project_blockers b
+join core.users u on u.id = b.created_by
+left join core.users r on r.id = b.resolved_by
+"""
+
+
+async def blocker_get(conn: AsyncConnection, workspace_id: uuid.UUID, blocker_id: uuid.UUID,
+                      viewer_id: uuid.UUID) -> dict[str, Any] | None:
+    return await fetch_one(
+        conn, _BLOCKER_SELECT + """ where b.workspace_id = :w and b.id = :id
+                                    and core.can_read_entity(b.workspace_id, b.project_id, :viewer_id)""",
+        w=workspace_id, id=blocker_id, viewer_id=viewer_id,
+    )
+
+
+async def blocker_list(conn: AsyncConnection, workspace_id: uuid.UUID, viewer_id: uuid.UUID,
+                       project_id: uuid.UUID) -> list[dict[str, Any]]:
+    return await fetch_all(
+        conn, _BLOCKER_SELECT + """ where b.workspace_id = :w and b.project_id = :p
+                                    and core.can_read_entity(b.workspace_id, b.project_id, :viewer_id)
+                                    order by b.started_on desc, b.id desc""",
+        w=workspace_id, p=project_id, viewer_id=viewer_id,
+    )
+
+
+async def blocker_insert(conn: AsyncConnection, *, workspace_id: uuid.UUID, project_id: uuid.UUID, title: str,
+                         category: str, details: str | None, started_on: date, resolved_on: date | None,
+                         pauses_work: bool, created_by: uuid.UUID) -> uuid.UUID:
+    return await fetch_val(
+        conn,
+        """insert into worklogs.project_blockers (workspace_id, project_id, title, category, details, started_on,
+                                                  resolved_on, pauses_work, created_by, resolved_by)
+           values (:w, :p, :t, :c, :d, :s, :r, :pw, :u, case when cast(:r as date) is null then null else cast(:u as uuid) end)
+           returning id""",
+        w=workspace_id, p=project_id, t=title, c=category, d=details, s=started_on, r=resolved_on, pw=pauses_work,
+        u=created_by,
+    )
+
+
+async def blocker_update(conn: AsyncConnection, blocker_id: uuid.UUID, fields: dict[str, Any]) -> None:
+    cols = [k for k in fields if k in ("title", "category", "details", "started_on", "resolved_on", "pauses_work",
+                                       "resolved_by")]
+    if not cols:
+        return
+    sets = ", ".join(f"{c} = :{c}" for c in cols)
+    await execute(conn, f"update worklogs.project_blockers set {sets} where id = :id",  # noqa: S608 - whitelisted
+                  id=blocker_id, **{c: fields[c] for c in cols})
+
+
+async def blocker_delete(conn: AsyncConnection, blocker_id: uuid.UUID) -> None:
+    await execute(conn, "delete from worklogs.project_blockers where id = :id", id=blocker_id)
+
+
+async def project_slug(conn: AsyncConnection, project_id: uuid.UUID) -> str | None:
+    return await fetch_val(conn, "select slug from core.projects where id = :p", p=project_id)

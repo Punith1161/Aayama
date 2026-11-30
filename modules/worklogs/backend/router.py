@@ -11,6 +11,10 @@ from aayama_api.sdk import ModuleContext, idempotent, module_context, set_etag
 
 from . import service
 from .schemas import (
+    BlockerCreate,
+    BlockerList,
+    BlockerOut,
+    BlockerPatch,
     DiaryCreate,
     DiaryDay,
     DiaryEntryOut,
@@ -122,3 +126,37 @@ async def diary_summary(
 @router.get("/diary-days/{day}", response_model=DiaryDay)
 async def diary_day(day: date, ctx: ModuleContext = Depends(ctx_dep)) -> DiaryDay:
     return await service.diary_day(ctx, day)
+
+
+# --- Project blockers -------------------------------------------------------------------------------
+
+@router.get("/blockers", response_model=BlockerList)
+async def list_blockers(project_id: uuid.UUID, ctx: ModuleContext = Depends(ctx_dep)) -> BlockerList:
+    return await service.list_blockers(ctx, project_id)
+
+
+@router.post("/blockers", status_code=201, response_model=BlockerOut)
+async def create_blocker(body: BlockerCreate, request: Request, ctx: ModuleContext = Depends(ctx_dep)) -> BlockerOut:
+    out = await idempotent(ctx.conn, request, ctx.actor.id, body, lambda: service.create_blocker(ctx, body))
+    return BlockerOut.model_validate(out)
+
+
+@router.get("/blockers/{blocker_id}", response_model=BlockerOut)
+async def get_blocker(blocker_id: uuid.UUID, response: Response, ctx: ModuleContext = Depends(ctx_dep)) -> BlockerOut:
+    out, tag = await service.get_blocker(ctx, blocker_id)
+    set_etag(response, tag)
+    return out
+
+
+@router.patch("/blockers/{blocker_id}", response_model=BlockerOut)
+async def update_blocker(blocker_id: uuid.UUID, body: BlockerPatch, request: Request, response: Response,
+                         ctx: ModuleContext = Depends(ctx_dep)) -> BlockerOut:
+    out, tag = await service.update_blocker(ctx, blocker_id, body, request)
+    set_etag(response, tag)
+    return out
+
+
+@router.delete("/blockers/{blocker_id}", status_code=204)
+async def delete_blocker(blocker_id: uuid.UUID, ctx: ModuleContext = Depends(ctx_dep)) -> Response:
+    await service.delete_blocker(ctx, blocker_id)
+    return Response(status_code=204)

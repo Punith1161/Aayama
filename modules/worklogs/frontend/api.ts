@@ -143,3 +143,51 @@ export function parseDuration(input: string): number | null {
   if ((m = s.match(/^(\d+)m?$/))) return Number(m[1]);
   return null;
 }
+
+// --- Project blockers ---------------------------------------------------------------------------
+
+export type BlockerCategory = "client" | "internal" | "vendor" | "technical" | "other";
+export const BLOCKER_CATEGORIES: { value: BlockerCategory; label: string }[] = [
+  { value: "client", label: "Waiting on client" },
+  { value: "internal", label: "Internal / approval" },
+  { value: "vendor", label: "Vendor / third party" },
+  { value: "technical", label: "Technical" },
+  { value: "other", label: "Other" },
+];
+
+export interface Blocker {
+  id: string;
+  workspace_id: string;
+  project_id: string;
+  title: string;
+  category: BlockerCategory;
+  details: string | null;
+  started_on: string;
+  resolved_on: string | null;
+  pauses_work: boolean;
+  status: "open" | "resolved";
+  days: number;
+  raised_by: PersonRef;
+  resolved_by: PersonRef | null;
+  created_at: string;
+  updated_at: string;
+}
+export interface BlockerSummary { open: number; resolved: number; paused_days: number; open_paused_days: number; longest_days: number }
+export interface BlockerList { items: Blocker[]; summary: BlockerSummary }
+export interface BlockerInput {
+  project_id?: string; title?: string; category?: BlockerCategory; details?: string | null;
+  started_on?: string; resolved_on?: string | null; pauses_work?: boolean;
+}
+
+export const bk = {
+  all: (ws: string) => ["workspace", ws, "worklogs", "blockers"] as const,
+  list: (ws: string, projectId: string) => ["workspace", ws, "worklogs", "blockers", projectId] as const,
+};
+
+export const blockersApi = {
+  list: (ws: string, projectId: string) => api.get<BlockerList>(`${base(ws)}/blockers`, { query: { project_id: projectId } }),
+  create: (ws: string, body: BlockerInput, idempotencyKey: string) =>
+    api.post<Blocker>(`${base(ws)}/blockers`, body, { idempotencyKey }),
+  update: (ws: string, id: string, body: BlockerInput) => api.patch<Blocker>(`${base(ws)}/blockers/${id}`, body),
+  remove: (ws: string, id: string) => api.del(`${base(ws)}/blockers/${id}`),
+};

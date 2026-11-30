@@ -1,9 +1,9 @@
 key: worklogs
-version: 1.1.0
+version: 1.2.0
 name: Worklogs
 category: work
 icon: timer
-description: Log time against tasks and projects with a weekly timesheet and timer, and keep a daily work log of what you worked on.
+description: Log time against tasks and projects with a weekly timesheet and timer, keep a daily work log of what you worked on, and record project blockers on a timeline.
 system: false
 requires: [tasks]
 optional_with: [projects]
@@ -13,6 +13,8 @@ recommended_for: [office, freelance]
 capabilities_provided: []
 events_emitted:
   - worklog.logged@1
+  - blocker.raised@1
+  - blocker.resolved@1
 events_consumed: []
 nav:
   - { label: Time, path: time, icon: timer, order: 25 }
