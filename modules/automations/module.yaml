@@ -1,0 +1,29 @@
+key: automations
+version: 1.0.0
+name: Automations
+category: system
+icon: workflow
+description: Declarative rules — when an event happens and a condition holds, run an action.
+system: true
+requires: []
+scopes: [workspace]
+workspace_types: [personal, organisation]
+capabilities_provided: []
+events_emitted: []
+events_consumed: ["*"]
+nav:
+  - { label: Automations, path: automations, icon: workflow, order: 80 }
+widgets:
+  - { id: automations.recent_runs, title: Recent automation runs, description: What your rules did lately, default_size: [4, 4], min_size: [3, 3], max_size: [8, 10], capabilities_required: [automation.read] }
+permissions:
+  - automation.read
+  - { key: automation.manage, min_workspace_role: manager }
+actions_provided:
+  - key: automations.notify
+    title: Send an in-app notification
+    params_schema:
+      user: { type: string, title: Recipient, required: true, default: actor, description: '"actor" (who triggered the event), "assignee" (payload.assignee_id) or a user id' }
+      title: { type: string, title: Title, required: true, description: 'Supports placeholders such as {{payload.title}}' }
+      body: { type: string, title: Body, description: Optional message text }
+database_schema: automations
+phase: 7
