@@ -20,9 +20,9 @@ function PendingWidget({ workspace: ws }: WidgetProps) {
   return (
     <ul className="grid gap-2 text-sm">
       {rows.map((r) => (
-        <li key={r.label} className="flex items-center justify-between gap-2">
-          <Link href={r.href} className="hover:underline">{r.label}</Link>
-          <span className="font-semibold tabular-nums">{r.value}</span>
+        <li key={r.label} className="flex min-w-0 items-center justify-between gap-2">
+          <Link href={r.href} className="min-w-0 truncate hover:underline" title={r.label}>{r.label}</Link>
+          <span className="shrink-0 whitespace-nowrap font-semibold tabular-nums">{r.value}</span>
         </li>
       ))}
     </ul>

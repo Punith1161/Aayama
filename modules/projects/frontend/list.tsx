@@ -56,25 +56,25 @@ export function NewProjectDialog({ ws, open, onOpenChange }: { ws: WorkspaceInfo
 export function ProjectRow({ ws, p }: { ws: WorkspaceInfo; p: Project }) {
   const overdue = (p.progress?.overdue ?? 0) > 0 || (p.target_date && p.status !== "completed" && new Date(p.target_date) < new Date());
   return (
-    <Card className="group relative grid gap-3 p-4 transition-shadow hover:shadow-[var(--shadow-lg)]">
-      <div className="flex items-start gap-3">
+    <Card interactive className="group relative grid h-full content-start gap-3 p-4">
+      <div className="flex min-w-0 items-start gap-3">
         <span className="mt-1 size-3 shrink-0 rounded-sm" style={{ background: p.color }} aria-hidden />
         <div className="min-w-0 flex-1">
-          <Link href={`/w/${ws.slug}/projects/${p.slug}`} className="font-medium after:absolute after:inset-0 hover:underline">{p.name}</Link>
-          {p.description && <p className="line-clamp-1 text-sm text-[var(--muted)]">{p.description}</p>}
+          <Link href={`/w/${ws.slug}/projects/${p.slug}`} title={p.name} className="block truncate font-medium after:absolute after:inset-0 hover:underline">{p.name}</Link>
+          {p.description && <p className="line-clamp-1 text-sm text-[var(--muted)] [overflow-wrap:anywhere]" title={p.description}>{p.description}</p>}
         </div>
-        <Badge tone={STATUS_TONE[p.status]}>{STATUS_LABEL[p.status]}</Badge>
+        <Badge className="shrink-0" tone={STATUS_TONE[p.status]}>{STATUS_LABEL[p.status]}</Badge>
       </div>
-      <div className="flex flex-wrap items-center gap-3 text-sm">
+      <div className="flex min-w-0 flex-wrap items-center gap-3 text-sm">
         <OwnerAvatar person={p.owner} showName />
         <MemberStack members={p.members_preview ?? []} total={p.member_count} />
-        {overdue && <span className="inline-flex items-center gap-1 text-xs text-[var(--danger)]"><AlertCircle className="size-3" /> Overdue</span>}
-        {p.target_date && <span className="ml-auto text-xs text-[var(--muted)]">Due {new Date(p.target_date).toLocaleDateString()}</span>}
+        {overdue && <span className="inline-flex shrink-0 items-center gap-1 text-xs text-[var(--danger)]"><AlertCircle className="size-3" /> Overdue</span>}
+        {p.target_date && <span className="ml-auto whitespace-nowrap text-xs tabular-nums text-[var(--muted)]">Due {new Date(p.target_date).toLocaleDateString()}</span>}
       </div>
       {p.progress && p.progress.total > 0 && (
-        <div className="flex items-center gap-2">
+        <div className="mt-auto flex items-center gap-2">
           <ProgressBar value={p.progress.percent} label={`${p.name} progress`} />
-          <span className="w-10 text-right text-xs text-[var(--muted)]">{p.progress.percent}%</span>
+          <span className="w-10 shrink-0 text-right text-xs tabular-nums text-[var(--muted)]">{p.progress.percent}%</span>
         </div>
       )}
     </Card>
@@ -86,6 +86,13 @@ export function ProjectList({ workspace: ws, searchParams }: ModulePageProps) {
   const status = searchParams.get("status") ?? "";
   const canCreate = usePermission("project.create");
   const [open, setOpen] = React.useState(false);
+  // `?new=1` (from the command palette's "/new project") opens the create dialog.
+  const wantsNew = searchParams.get("new") === "1";
+  React.useEffect(() => {
+    if (!wantsNew || !canCreate) return;
+    setOpen(true);
+    router.replace(`/w/${ws.slug}/projects${status ? `?status=${status}` : ""}`);
+  }, [wantsNew, canCreate, router, ws.slug, status]);
   const { data, isLoading, error, refetch } = useQuery({
     queryKey: ["workspace", ws.id, "projects", { status }],
     queryFn: () => projectsApi.list(ws.id, status || undefined),
@@ -107,7 +114,7 @@ export function ProjectList({ workspace: ws, searchParams }: ModulePageProps) {
           description={canCreate ? "Projects have one owner and a team, so everyone knows who's accountable." : "You'll see projects here once someone adds you."}
           action={canCreate ? <Button onClick={() => setOpen(true)}><Plus /> Create a project</Button> : undefined} />
       ) : (
-        <div className="grid gap-3 lg:grid-cols-2">{data!.map((p) => <ProjectRow key={p.id} ws={ws} p={p} />)}</div>
+        <div className="grid auto-rows-fr gap-3 lg:grid-cols-2">{data!.map((p) => <ProjectRow key={p.id} ws={ws} p={p} />)}</div>
       )}
       <NewProjectDialog ws={ws} open={open} onOpenChange={setOpen} />
     </>

@@ -83,8 +83,8 @@ export function Timer({ ws }: { ws: WorkspaceInfo }) {
     <Card className="flex flex-wrap items-center gap-3 p-3">
       {state ? (
         <>
-          <span className="font-mono text-lg tabular-nums" role="timer" aria-live="off" aria-label="Elapsed time">{clock(now - state.started_at)}</span>
-          <span className="min-w-0 flex-1 truncate text-sm text-[var(--muted)]">{state.target?.title ?? "No task"}{state.note ? ` · ${state.note}` : ""}</span>
+          <span className="shrink-0 font-mono text-lg tabular-nums" role="timer" aria-live="off" aria-label="Elapsed time">{clock(now - state.started_at)}</span>
+          <span className="min-w-0 flex-1 truncate text-sm text-[var(--muted)]" title={`${state.target?.title ?? "No task"}${state.note ? ` · ${state.note}` : ""}`}>{state.target?.title ?? "No task"}{state.note ? ` · ${state.note}` : ""}</span>
           <Button variant="danger" onClick={() => stop.mutate(state)} loading={stop.isPending}><Square /> Stop &amp; log</Button>
           <Button variant="ghost" size="sm" onClick={() => { if (confirm("Discard this timer without logging?")) { write(ws.id, null); setState(null); } }}>Discard</Button>
         </>

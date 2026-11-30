@@ -6,11 +6,13 @@ from fastapi import APIRouter, Depends, Query, Request, Response
 
 from aayama_api.sdk import ModuleContext, idempotent, module_context
 
-from . import service
+from . import service, sync
 from .schemas import (
     Account,
     AccountCreate,
+    ApplyRulesOut,
     Category,
+    ClientEmail,
     Counts,
     Message,
     MessageCreate,
@@ -19,6 +21,10 @@ from .schemas import (
     Rule,
     RuleCreate,
     RuleUpdate,
+    SyncAccount,
+    SyncConfigIn,
+    SyncFolder,
+    SyncRunOut,
 )
 
 router = APIRouter()
@@ -94,6 +100,48 @@ async def delete_rule(rule_id: uuid.UUID, ctx: ModuleContext = Depends(ctx_dep))
     await ctx.ensure("mail.delete")
     await service.delete_rule(ctx, rule_id)
     return Response(status_code=204)
+
+
+@router.post("/mailbox/rules/apply", response_model=ApplyRulesOut)
+async def apply_rules(ctx: ModuleContext = Depends(ctx_dep)) -> ApplyRulesOut:
+    """Run your rules over your existing messages (Inbox → category, unlinked → project)."""
+    await ctx.ensure("mail.update")
+    return await service.apply_rules(ctx)
+
+
+@router.get("/mailbox/client-emails", response_model=list[ClientEmail])
+async def client_emails(ctx: ModuleContext = Depends(ctx_dep)) -> list[ClientEmail]:
+    """Client addresses (Clients module) for one-click routing rules; [] when Clients is off."""
+    await ctx.ensure("mail.create")
+    return await service.client_emails(ctx)
+
+
+# --------------------------------------------------------------------------- account sync
+@router.get("/mailbox/sync", response_model=list[SyncAccount])
+async def list_sync(ctx: ModuleContext = Depends(ctx_dep)) -> list[SyncAccount]:
+    await ctx.ensure("mail.read")
+    return await sync.list_accounts(ctx)
+
+
+@router.put("/mailbox/sync/{provider}", response_model=SyncAccount)
+async def configure_sync(provider: str, body: SyncConfigIn, ctx: ModuleContext = Depends(ctx_dep)) -> SyncAccount:
+    return await sync.configure(ctx, provider, body)
+
+
+@router.delete("/mailbox/sync/{provider}", status_code=204)
+async def remove_sync(provider: str, ctx: ModuleContext = Depends(ctx_dep)) -> Response:
+    await sync.remove(ctx, provider)
+    return Response(status_code=204)
+
+
+@router.get("/mailbox/sync/{provider}/folders", response_model=list[SyncFolder])
+async def sync_folders(provider: str, ctx: ModuleContext = Depends(ctx_dep)) -> list[SyncFolder]:
+    return await sync.folders(ctx, provider)
+
+
+@router.post("/mailbox/sync/{provider}/run", response_model=SyncRunOut)
+async def run_sync(provider: str, ctx: ModuleContext = Depends(ctx_dep)) -> SyncRunOut:
+    return await sync.run_now(ctx, provider)
 
 
 # --------------------------------------------------------------------------- accounts

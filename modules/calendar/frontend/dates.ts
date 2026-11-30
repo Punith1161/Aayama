@@ -4,17 +4,25 @@ import {
 } from "date-fns";
 import type { CalendarEvent } from "./api";
 
-export type View = "month" | "week" | "agenda";
-export const VIEWS: { key: View; label: string }[] = [
-  { key: "month", label: "Month" }, { key: "week", label: "Week" }, { key: "agenda", label: "Agenda" },
+export type View = "day" | "4days" | "week" | "month" | "agenda";
+/** `shortcut` is the single-key accelerator handled by the calendar page. */
+export const VIEWS: { key: View; label: string; short: string; shortcut: string }[] = [
+  { key: "day", label: "Day", short: "D", shortcut: "d" },
+  { key: "4days", label: "4 days", short: "4D", shortcut: "x" },
+  { key: "week", label: "Week", short: "W", shortcut: "w" },
+  { key: "month", label: "Month", short: "M", shortcut: "m" },
+  { key: "agenda", label: "Agenda", short: "A", shortcut: "a" },
 ];
+/** Views drawn on the hourly time grid, and how many days each shows. */
+export const GRID_DAYS: Partial<Record<View, number>> = { day: 1, "4days": 4, week: 7 };
+export const isGridView = (v: View) => GRID_DAYS[v] !== undefined;
 export const WEEK_START = 1 as const; // Monday
 export const AGENDA_DAYS = 30;
 
 export const browserTimeZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone;
 
-export function parseView(v: string | null): View {
-  return v === "week" || v === "agenda" ? v : "month";
+export function parseView(v: string | null, fallback: View = "month"): View {
+  return VIEWS.some((x) => x.key === v) ? (v as View) : fallback;
 }
 
 /** `?date=2026-12-01` as a local date; falls back to today. */
@@ -40,6 +48,10 @@ export function rangeFor(view: View, anchor: Date): { start: Date; end: Date } {
     const start = startOfWeek(anchor, { weekStartsOn: WEEK_START });
     return { start, end: addDays(start, 7) };
   }
+  if (view === "day" || view === "4days") {
+    const start = startOfDay(anchor);
+    return { start, end: addDays(start, GRID_DAYS[view]!) };
+  }
   const start = startOfDay(anchor);
   return { start, end: addDays(start, AGENDA_DAYS) };
 }
@@ -47,14 +59,16 @@ export function rangeFor(view: View, anchor: Date): { start: Date; end: Date } {
 export function step(view: View, anchor: Date, dir: 1 | -1): Date {
   if (view === "month") return startOfMonth(addMonths(anchor, dir));
   if (view === "week") return addWeeks(anchor, dir);
+  if (view === "day" || view === "4days") return addDays(anchor, dir * GRID_DAYS[view]!);
   return addDays(anchor, dir * AGENDA_DAYS);
 }
 
 export function titleFor(view: View, anchor: Date): string {
   if (view === "month") return format(anchor, "MMMM yyyy");
+  if (view === "day") return format(anchor, "EEEE, d MMMM yyyy");
   const { start, end } = rangeFor(view, anchor);
   const last = addDays(end, -1);
-  return `${format(start, "d MMM")} – ${format(last, start.getFullYear() === last.getFullYear() ? "d MMM yyyy" : "d MMM yyyy")}`;
+  return `${format(start, start.getFullYear() === last.getFullYear() ? "d MMM" : "d MMM yyyy")} – ${format(last, "d MMM yyyy")}`;
 }
 
 /** Does the event overlap the local day `day`? (zero-length events count on their start day) */

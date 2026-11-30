@@ -1,0 +1,44 @@
+# Render Blueprint for the Aayama API (FastAPI). The web app deploys separately to Cloudflare.
+# Render → New → Blueprint → pick this repo. It auto-deploys on every push to main.
+# Secrets marked `sync: false` are entered once in the Render dashboard (never committed).
+services:
+  - type: web
+    name: aayama-api
+    runtime: docker
+    dockerfilePath: ./infra/api.Dockerfile
+    dockerContext: .
+    region: singapore
+    plan: starter            # "free" also works, but it sleeps when idle (background mail sync pauses)
+    branch: main
+    autoDeploy: true
+    healthCheckPath: /readyz
+    buildFilter:
+      paths: ["apps/api/**", "modules/**", "infra/api.Dockerfile", "render.yaml"]
+    envVars:
+      - key: PORT
+        value: "8000"
+      - key: APP_ENV
+        value: production
+      - key: LOG_LEVEL
+        value: INFO
+      # Supabase → Connect → "Session pooler" URI (IPv4), with the driver prefix:
+      # postgresql+asyncpg://postgres.<ref>:<password>@aws-0-<region>.pooler.supabase.com:5432/postgres
+      - key: DATABASE_URL
+        sync: false
+      - key: DB_POOL_SIZE
+        value: "5"
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_JWKS_URL          # https://<ref>.supabase.co/auth/v1/.well-known/jwks.json
+        sync: false
+      - key: SUPABASE_JWT_SECRET        # only for legacy HS256 projects
+        sync: false
+      - key: SUPABASE_SERVICE_ROLE_KEY
+        sync: false
+      - key: JOIN_CODE_PEPPER
+        generateValue: true
+      # Your Cloudflare web URL(s), comma separated, e.g. https://aayama.<you>.workers.dev
+      - key: APP_BASE_URL
+        sync: false
+      - key: CORS_ORIGINS
+        sync: false

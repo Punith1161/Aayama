@@ -35,14 +35,14 @@ function JoinSuccess({ result, preview }: { result: JoinResult; preview: JoinPre
         </>
       ) : (
         <>
-          <h1 ref={ref} tabIndex={-1} className="text-xl font-semibold outline-none">Welcome to {result.organisation.name}!</h1>
+          <h1 ref={ref} tabIndex={-1} className="text-xl font-semibold outline-none [overflow-wrap:anywhere]">Welcome to {result.organisation.name}!</h1>
           <p className="flex flex-wrap items-center justify-center gap-2 text-sm text-[var(--muted)]">You joined as <RoleChip role={result.role ?? preview.role} /></p>
           {preview.workspaces.length > 0 ? (
             <nav aria-label="Your new workspaces" className="grid w-full max-w-sm gap-2">
               {preview.workspaces.map((w) => (
                 <Link key={w.id} href={`/w/${w.slug}`}
-                  className="flex items-center justify-between rounded-md border border-[var(--border)] px-3 py-2 text-left text-sm hover:bg-[var(--surface-2)]">
-                  {w.name} <ArrowRight className="size-4" aria-hidden />
+                  className="flex min-w-0 items-center justify-between gap-2 rounded-md border border-[var(--border)] px-3 py-2 text-left text-sm hover:bg-[var(--surface-2)]">
+                  <span className="min-w-0 truncate" title={w.name}>{w.name}</span> <ArrowRight className="size-4 shrink-0" aria-hidden />
                 </Link>
               ))}
             </nav>

@@ -29,13 +29,13 @@ function ActivityPage({ workspace: ws }: ModulePageProps) {
           <ol className="divide-y divide-[var(--border)]">
             {items.map((e) => (
               <li key={e.id} className="flex items-start gap-3 px-4 py-3">
-                <Avatar name={e.actor_name ?? "Aayama"} src={e.actor_avatar} size={28} />
+                <Avatar name={e.actor_name ?? "Aayama"} src={e.actor_avatar} size={28} className="shrink-0" />
                 <div className="min-w-0 flex-1 text-sm">
-                  <p><span className="font-medium">{e.actor_name ?? "Aayama"}</span>{" "}
+                  <p className="line-clamp-3 [overflow-wrap:anywhere]"><span className="font-medium">{e.actor_name ?? "Aayama"}</span>{" "}
                     {e.path ? <Link className="hover:underline" href={`/w/${ws.slug}/${e.path}`}>{e.summary}</Link> : e.summary}</p>
                   <time className="text-xs text-[var(--muted)]" dateTime={e.occurred_at}>{formatDistanceToNow(new Date(e.occurred_at), { addSuffix: true })}</time>
                 </div>
-                <Icon name={e.icon} className="text-[var(--muted)]" />
+                <Icon name={e.icon} className="mt-0.5 shrink-0 text-[var(--muted)]" />
               </li>
             ))}
           </ol>

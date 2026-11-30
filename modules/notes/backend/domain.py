@@ -1,6 +1,6 @@
 """Pure note rules: TipTap JSON allow-list validation, plain text, tags, slugs. No framework imports.
 
-Rich text is stored ONLY as TipTap/ProseMirror JSON. Anything outside the StarterKit allow-list
+Rich text is stored ONLY as TipTap/ProseMirror JSON. Anything outside the editor allow-list
 (node types, mark types, link schemes) is rejected; unknown attributes are dropped, so stored content
 never carries raw HTML, scripts, event handlers or style attributes.
 """
@@ -13,10 +13,20 @@ import uuid
 from typing import Any
 
 BLOCK_NODES = {"doc", "paragraph", "heading", "bulletList", "orderedList", "listItem", "blockquote", "codeBlock",
-               "horizontalRule"}
+               "horizontalRule", "taskList", "taskItem", "details", "detailsSummary", "detailsContent", "callout"}
 INLINE_NODES = {"text", "hardBreak"}
 ALLOWED_NODES = BLOCK_NODES | INLINE_NODES
-ALLOWED_MARKS = {"bold", "italic", "strike", "code", "link"}
+ALLOWED_MARKS = {"bold", "italic", "underline", "strike", "code", "highlight", "link"}
+# nodes that only make sense directly inside a specific parent (mirrors the editor schema)
+REQUIRED_PARENTS: dict[str, frozenset[str]] = {
+    "listItem": frozenset({"bulletList", "orderedList"}),
+    "taskItem": frozenset({"taskList"}),
+    "detailsSummary": frozenset({"details"}),
+    "detailsContent": frozenset({"details"}),
+}
+# containers: their plain text comes from their children, they add no line break of their own
+CONTAINER_NODES = {"doc", "bulletList", "orderedList", "listItem", "blockquote", "taskList", "taskItem", "details",
+                   "detailsContent", "callout"}
 SAFE_SCHEMES = ("http://", "https://", "mailto:")
 
 MAX_DEPTH = 40
@@ -62,6 +72,12 @@ def _clean_attrs(node_type: str, attrs: Any) -> dict[str, Any] | None:
             if list_type not in ("1", "a", "A", "i", "I"):
                 raise UnsafeContent("orderedList.type is invalid")
             out["type"] = list_type
+    elif node_type in ("taskItem", "details"):
+        key = "checked" if node_type == "taskItem" else "open"
+        value = attrs.get(key, node_type == "details")
+        if not isinstance(value, bool):
+            raise UnsafeContent(f"{node_type}.{key} must be a boolean")
+        out[key] = value
     elif node_type == "codeBlock":
         lang = _str_or_none(attrs.get("language"), max_len=40)
         if lang is not None and not re.fullmatch(r"[A-Za-z0-9_+#.-]*", lang):
@@ -111,6 +127,8 @@ class _Walker:
             raise UnsafeContent(f"node type {t!r} is not allowed")
         if (t == "doc") != (parent is None):
             raise UnsafeContent("the root node must be a doc, and only the root")
+        if t in REQUIRED_PARENTS and parent not in REQUIRED_PARENTS[t]:
+            raise UnsafeContent(f"{t} must be inside {' or '.join(sorted(REQUIRED_PARENTS[t]))}")
         out: dict[str, Any] = {"type": t}
         attrs = _clean_attrs(t, n.get("attrs"))
         if attrs:
@@ -139,7 +157,7 @@ class _Walker:
                 raise UnsafeContent("content must be a list")
             if children:
                 out["content"] = [self.node(c, depth + 1, t) for c in children]
-        if t in BLOCK_NODES and t not in ("doc", "bulletList", "orderedList", "listItem", "blockquote"):
+        if t in BLOCK_NODES and t not in CONTAINER_NODES:
             self.parts.append("\n")
         return out
 

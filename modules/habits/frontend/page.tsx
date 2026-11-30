@@ -31,7 +31,7 @@ export function HabitsPage({ workspace: ws }: ModulePageProps) {
     <>
       <PageHeader title="Habits" icon="target" description="Small things, done often. Streaks, water, reading and learning."
         actions={<>
-          <div role="group" aria-label="Range" className="flex rounded-[var(--radius-md)] bg-[var(--surface-2)] p-0.5">
+          <div role="group" aria-label="Range" className="flex shrink-0 rounded-[var(--radius-md)] bg-[var(--surface-2)] p-0.5">
             {([7, 30] as const).map((r) => (
               <button key={r} type="button" aria-pressed={range === r} onClick={() => setRange(r)}
                 className={`rounded px-2.5 py-1 text-xs ${range === r ? "bg-[var(--surface)] font-medium shadow-sm" : "text-[var(--muted)]"}`}>{r} days</button>
@@ -40,7 +40,7 @@ export function HabitsPage({ workspace: ws }: ModulePageProps) {
           {canCreate && <Button onClick={() => setAdding(true)}><Plus /> New habit</Button>}
         </>} />
       <HabitGrid ws={ws} days={range} onAdd={canCreate ? () => setAdding(true) : undefined} />
-      <div className="mt-6 grid gap-4 lg:grid-cols-3">
+      <div className="mt-6 grid gap-4 md:grid-cols-2 xl:grid-cols-3">
         <WaterCard ws={ws} />
         <ReadingCard ws={ws} />
         <GoalsCard ws={ws} />
@@ -91,12 +91,12 @@ function HabitGrid({ ws, days, onAdd }: { ws: WorkspaceInfo; days: 7 | 30; onAdd
         <tbody className="divide-y divide-[var(--border)]">
           {items.map((h) => (
             <tr key={h.id}>
-              <th scope="row" className="px-4 py-2 text-left font-normal">
-                <div className="flex items-center gap-2">
+              <th scope="row" className="min-w-40 max-w-64 px-4 py-2 text-left font-normal">
+                <div className="flex min-w-0 items-center gap-2">
                   <span className="size-2.5 shrink-0 rounded-full" style={{ background: h.color }} aria-hidden />
-                  <span className="font-medium">{h.name}</span>
+                  <span className="min-w-0 truncate font-medium" title={h.name}>{h.name}</span>
                 </div>
-                <div className="text-xs text-[var(--muted)]">
+                <div className="truncate pl-[18px] text-xs tabular-nums text-[var(--muted)]">
                   {h.cadence === "daily" ? (h.target_per_period > 1 ? `${h.target_per_period}× a day` : "Daily") : `${h.period_progress}/${h.target_per_period} days this week`}
                 </div>
               </th>
@@ -201,7 +201,7 @@ export function WaterCard({ ws, compact }: { ws: WorkspaceInfo; compact?: boolea
   });
   const body = q.isLoading ? <LoadingRows rows={2} /> : q.error ? <ErrorState error={q.error} retry={q.refetch} /> : (
     <div className="grid gap-3">
-      <p className="text-2xl font-semibold tabular-nums">{(q.data!.ml / 1000).toFixed(2)} L <span className="text-sm font-normal text-[var(--muted)]">of {(q.data!.goal_ml / 1000).toFixed(1)} L</span></p>
+      <p className="flex flex-wrap items-baseline gap-x-1 text-2xl font-semibold tabular-nums">{(q.data!.ml / 1000).toFixed(2)} L <span className="text-sm font-normal text-[var(--muted)]">of {(q.data!.goal_ml / 1000).toFixed(1)} L</span></p>
       <ProgressBar value={q.data!.percent} label={`Water: ${q.data!.ml} of ${q.data!.goal_ml} ml`} />
       {canUpdate && (
         <div className="flex gap-2">
@@ -223,7 +223,7 @@ export function WaterCard({ ws, compact }: { ws: WorkspaceInfo; compact?: boolea
     </div>
   );
   if (compact) return body;
-  return <Card><CardHeader><CardTitle className="flex items-center gap-2"><Droplets className="size-4 text-[var(--accent)]" aria-hidden /> Water</CardTitle></CardHeader><CardContent>{body}</CardContent></Card>;
+  return <Card className="h-full"><CardHeader><CardTitle className="flex items-center gap-2"><Droplets className="size-4 text-[var(--accent)]" aria-hidden /> Water</CardTitle></CardHeader><CardContent>{body}</CardContent></Card>;
 }
 
 export function ReadingCard({ ws, compact }: { ws: WorkspaceInfo; compact?: boolean }) {
@@ -255,10 +255,10 @@ export function ReadingCard({ ws, compact }: { ws: WorkspaceInfo; compact?: bool
         {books.slice(0, compact ? 3 : 20).map((b) => (
           <li key={b.id} className="grid gap-1.5">
             <div className="flex items-start justify-between gap-2 text-sm">
-              <span><span className="font-medium">{b.title}</span>{b.author && <span className="text-[var(--muted)]"> · {b.author}</span>}</span>
-              {b.status !== "reading" && <Badge tone={b.status === "finished" ? "success" : "neutral"}>{b.status === "finished" ? "Finished" : "Want to read"}</Badge>}
+              <span className="line-clamp-2 min-w-0 [overflow-wrap:anywhere]" title={b.author ? `${b.title} · ${b.author}` : b.title}><span className="font-medium">{b.title}</span>{b.author && <span className="text-[var(--muted)]"> · {b.author}</span>}</span>
+              {b.status !== "reading" && <Badge className="shrink-0" tone={b.status === "finished" ? "success" : "neutral"}>{b.status === "finished" ? "Finished" : "Want to read"}</Badge>}
             </div>
-            {b.status !== "want" && <div className="flex items-center gap-2"><ProgressBar value={b.progress_percent} label={`${b.title} progress`} /><span className="w-24 text-right text-xs text-[var(--muted)]">{b.total_pages ? `${b.pages_read}/${b.total_pages} p` : `${b.pages_read} p`}</span></div>}
+            {b.status !== "want" && <div className="flex items-center gap-2"><ProgressBar value={b.progress_percent} label={`${b.title} progress`} /><span className="w-24 shrink-0 text-right text-xs tabular-nums text-[var(--muted)]">{b.total_pages ? `${b.pages_read}/${b.total_pages} p` : `${b.pages_read} p`}</span></div>}
             {!compact && canUpdate && b.status !== "finished" && (
               <form className="flex gap-2" onSubmit={(e) => { e.preventDefault(); const n = Math.trunc(Number(pagesFor[b.id])); if (n > 0) log.mutate({ b, pages: n }); }}>
                 <label htmlFor={`pages-${b.id}`} className="sr-only">Pages read in {b.title}</label>
@@ -280,7 +280,7 @@ export function ReadingCard({ ws, compact }: { ws: WorkspaceInfo; compact?: bool
     </div>
   );
   if (compact) return body;
-  return <Card><CardHeader><CardTitle className="flex items-center gap-2"><BookOpen className="size-4 text-[var(--accent)]" aria-hidden /> Reading</CardTitle></CardHeader><CardContent>{body}</CardContent></Card>;
+  return <Card className="h-full"><CardHeader><CardTitle className="flex items-center gap-2"><BookOpen className="size-4 text-[var(--accent)]" aria-hidden /> Reading</CardTitle></CardHeader><CardContent>{body}</CardContent></Card>;
 }
 
 function GoalsCard({ ws }: { ws: WorkspaceInfo }) {
@@ -303,7 +303,7 @@ function GoalsCard({ ws }: { ws: WorkspaceInfo }) {
     onSuccess: () => qc.invalidateQueries({ queryKey: hk.goals(ws.id) }),
   });
   return (
-    <Card>
+    <Card className="h-full">
       <CardHeader><CardTitle className="flex items-center gap-2"><GraduationCap className="size-4 text-[var(--accent)]" aria-hidden /> Learning goals</CardTitle></CardHeader>
       <CardContent className="grid gap-3">
         {q.isLoading ? <LoadingRows rows={2} /> : q.error ? <ErrorState error={q.error} retry={q.refetch} /> : (
@@ -312,9 +312,9 @@ function GoalsCard({ ws }: { ws: WorkspaceInfo }) {
             <ul className="grid gap-3">
               {q.data!.map((g) => (
                 <li key={g.id} className="grid gap-1.5">
-                  <div className="flex items-center justify-between gap-2 text-sm">
-                    <span className="font-medium">{g.progress_percent === 100 && <Trophy className="mr-1 inline size-3.5 text-[var(--warning)]" aria-hidden />}{g.title}</span>
-                    {g.target_date && <span className="text-xs text-[var(--muted)]">by {new Date(`${g.target_date}T00:00:00`).toLocaleDateString()}</span>}
+                  <div className="flex items-start justify-between gap-2 text-sm">
+                    <span className="line-clamp-2 min-w-0 font-medium [overflow-wrap:anywhere]" title={g.title}>{g.progress_percent === 100 && <Trophy className="mr-1 inline size-3.5 text-[var(--warning)]" aria-hidden />}{g.title}</span>
+                    {g.target_date && <span className="shrink-0 whitespace-nowrap text-xs tabular-nums text-[var(--muted)]">by {new Date(`${g.target_date}T00:00:00`).toLocaleDateString()}</span>}
                   </div>
                   {canUpdate ? (
                     <div className="flex items-center gap-2">

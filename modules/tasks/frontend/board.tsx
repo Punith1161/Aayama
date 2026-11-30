@@ -32,7 +32,7 @@ function SortableCard({ task, disabled, onOpen, onKeyMove, showProject }: {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: task.id, data: { status: task.status }, disabled });
   return (
     <li ref={setNodeRef} style={{ transform: CSS.Transform.toString(transform), transition }}
-      className={cn("rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--surface)] p-3 shadow-[var(--shadow-sm)] motion-reduce:transition-none",
+      className={cn("min-w-0 rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--surface)] p-3 shadow-[var(--shadow-sm)] transition-[border-color,box-shadow] hover:border-[color-mix(in_srgb,var(--accent)_35%,var(--border))] hover:shadow-[var(--shadow-md)] motion-reduce:transition-none",
         isDragging && "opacity-40")}>
       <div
         {...attributes} {...listeners}
@@ -58,9 +58,9 @@ function SortableCard({ task, disabled, onOpen, onKeyMove, showProject }: {
 function Column({ status, tasks, children }: { status: Status; tasks: Task[]; children: React.ReactNode }) {
   const { setNodeRef, isOver } = useDroppable({ id: COL_PREFIX + status });
   return (
-    <section aria-labelledby={`col-${status}`} className="flex min-w-64 flex-1 flex-col rounded-[var(--radius-lg)] bg-[var(--surface-2)] p-2">
-      <h2 id={`col-${status}`} className="flex items-center justify-between px-1 pb-2 text-sm font-semibold">
-        {STATUS_LABEL[status]} <span className="text-xs font-normal text-[var(--muted)]">{tasks.length}</span>
+    <section aria-labelledby={`col-${status}`} className="flex w-64 min-w-64 flex-1 flex-col rounded-[var(--radius-lg)] bg-[var(--surface-2)] p-2">
+      <h2 id={`col-${status}`} className="flex items-center justify-between gap-2 px-1 pb-2 text-sm font-semibold">
+        <span className="aay-section-title min-w-0 truncate">{STATUS_LABEL[status]}</span> <span className="shrink-0 rounded-full bg-[var(--surface)] px-1.5 text-xs font-normal tabular-nums text-[var(--muted)]">{tasks.length}</span>
       </h2>
       <SortableContext id={status} items={tasks.map((t) => t.id)} strategy={verticalListSortingStrategy}>
         <ol ref={setNodeRef} className={cn("grid min-h-24 content-start gap-2 rounded-md p-0.5", isOver && "ring-2 ring-[var(--accent)]")}>

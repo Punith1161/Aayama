@@ -12,11 +12,11 @@ export function TargetPicker({ ws, value, onChange, fixedProject }: {
   ws: WorkspaceInfo; value: Target | null; onChange: (t: Target | null) => void; fixedProject?: boolean;
 }) {
   return value ? (
-    <span className="inline-flex max-w-full items-center gap-1.5 rounded-md border border-[var(--border)] px-2 py-1 text-sm">
-      <Icon name={value.type === "task" ? "check-square" : "folder-kanban"} className="text-[var(--muted)]" />
-      <span className="truncate">{value.title}</span>
+    <span className="inline-flex min-w-0 max-w-full items-center gap-1.5 justify-self-start rounded-md border border-[var(--border)] px-2 py-1 text-sm">
+      <Icon name={value.type === "task" ? "check-square" : "folder-kanban"} className="shrink-0 text-[var(--muted)]" />
+      <span className="min-w-0 truncate" title={value.title}>{value.title}</span>
       {!fixedProject && (
-        <button type="button" onClick={() => onChange(null)} aria-label="Clear" className="rounded p-0.5 text-[var(--muted)] hover:bg-[var(--surface-2)]"><X className="size-3" /></button>
+        <button type="button" onClick={() => onChange(null)} aria-label="Clear" className="shrink-0 rounded p-0.5 text-[var(--muted)] hover:bg-[var(--surface-2)]"><X className="size-3" /></button>
       )}
     </span>
   ) : (

@@ -1,9 +1,9 @@
 key: whiteboards
-version: 1.0.0
+version: 1.1.0
 name: Whiteboards
 category: collaboration
 icon: pen-tool
-description: Sketch, diagram and brainstorm on an infinite canvas (tldraw).
+description: Sketch, diagram and brainstorm on an infinite, hand-drawn canvas (Excalidraw).
 system: false
 requires: []
 optional_with: [projects]

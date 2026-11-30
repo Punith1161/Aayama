@@ -1,20 +1,11 @@
 "use client";
 import { accessToken } from "@/lib/supabase";
+import { ApiError, NetworkError, type Problem } from "./errors";
+
+export { ApiError, NetworkError } from "./errors";
+export type { Problem } from "./errors";
 
 const BASE = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
-
-/** RFC 7807 problem returned by the API. */
-export class ApiError extends Error {
-  constructor(
-    public status: number,
-    public problem: { type?: string; title?: string; detail?: string; errors?: { loc: (string | number)[]; msg: string }[]; [k: string]: unknown },
-  ) {
-    super(problem.detail || problem.title || `Request failed (${status})`);
-  }
-  get code() {
-    return (this.problem.type ?? "").split("/").pop() ?? "";
-  }
-}
 
 export interface RequestOptions {
   body?: unknown;
@@ -50,14 +41,34 @@ export async function request<T>(method: string, path: string, opts: RequestOpti
   if (opts.body !== undefined) headers["Content-Type"] = "application/json";
   if (opts.etag) headers["If-Match"] = opts.etag;
   if (opts.idempotencyKey) headers["Idempotency-Key"] = opts.idempotencyKey;
-  const res = await fetch(buildUrl(path, opts.query), {
-    method, headers, signal: opts.signal,
-    body: opts.body === undefined ? undefined : JSON.stringify(opts.body),
-  });
+  let res: Response;
+  try {
+    res = await fetch(buildUrl(path, opts.query), {
+      method, headers, signal: opts.signal,
+      body: opts.body === undefined ? undefined : JSON.stringify(opts.body),
+    });
+  } catch (err) {
+    // Cancellation is not a failure: let React Query / callers see the AbortError as-is.
+    if (opts.signal?.aborted || (err instanceof DOMException && err.name === "AbortError")) throw err;
+    throw new NetworkError(err);
+  }
   const text = await res.text();
-  const data = text ? JSON.parse(text) : null;
-  if (!res.ok) throw new ApiError(res.status, data ?? { title: res.statusText });
-  return { data: data as T, etag: res.headers.get("etag"), status: res.status };
+  if (!res.ok) throw new ApiError(res.status, problemFrom(res, text));
+  return { data: (text ? JSON.parse(text) : null) as T, etag: res.headers.get("etag"), status: res.status };
+}
+
+/** Error body as a problem. Proxies (Cloudflare, Render, nginx) answer 413/502/503/504 with HTML, not JSON. */
+function problemFrom(res: Response, text: string): Problem {
+  let problem: Problem = { title: res.statusText || `HTTP ${res.status}`, status: res.status };
+  if (text) {
+    try {
+      const parsed: unknown = JSON.parse(text);
+      if (parsed && typeof parsed === "object") problem = parsed as Problem;
+    } catch { /* non-JSON error page from a proxy */ }
+  }
+  const retryAfter = res.headers.get("retry-after");
+  if (problem.retry_after === undefined && retryAfter && /^\d+$/.test(retryAfter)) problem.retry_after = Number(retryAfter);
+  return problem;
 }
 
 /** Paths are relative to /api/v1 (e.g. `/workspaces/${id}/tasks`). */

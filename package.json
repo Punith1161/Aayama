@@ -14,5 +14,14 @@
   "devDependencies": {
     "turbo": "^2.5.4",
     "yaml": "^2.8.0"
+  },
+  "pnpm": {
+    "onlyBuiltDependencies": [
+      "workerd",
+      "esbuild"
+    ],
+    "overrides": {
+      "sharp": "-"
+    }
   }
 }

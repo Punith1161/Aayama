@@ -7,11 +7,12 @@ const isDev = process.env.NODE_ENV !== "production";
 
 const csp = [
   "default-src 'self'",
-  `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ""}`,
+  // 'wasm-unsafe-eval': the whiteboard (Excalidraw) compiles a WebAssembly font subsetter for SVG/PNG export.
+  `script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'${isDev ? " 'unsafe-eval'" : ""}`,
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: blob: https:",
   "font-src 'self' data:",
-  `connect-src 'self' ${api} ${supabase} ${supabase.replace(/^http/, "ws")} https://*.supabase.co wss://*.supabase.co https://*.ingest.sentry.io`,
+  `connect-src 'self' ${api} ${supabase} ${supabase.replace(/^http/, "ws")} https://*.supabase.co wss://*.supabase.co https://*.ingest.sentry.io https://libraries.excalidraw.com`,   // whiteboard: user-installed shape libraries
   "frame-ancestors 'none'",
   "base-uri 'self'",
   "form-action 'self'",
@@ -19,6 +20,10 @@ const csp = [
 
 const config: NextConfig = {
   reactStrictMode: true,
+  // `next dev` writes to its own folder so a production/Cloudflare build can run next to a dev server.
+  distDir: process.env.NODE_ENV === "development" ? ".next-dev" : ".next",
+  // No next/image in the app; Cloudflare Workers can't run sharp, so skip the optimizer entirely.
+  images: { unoptimized: true },
   // Feature modules live in ../../modules/<key>/frontend and are compiled as app code.
   experimental: { externalDir: true },
   outputFileTracingRoot: path.join(__dirname, "../.."),

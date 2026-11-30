@@ -78,8 +78,8 @@ function RecentDocuments({ workspace: ws, size }: WidgetProps) {
         return (
           <li key={d.id} className="flex items-center gap-2 text-sm">
             <Glyph className="size-4 shrink-0 text-[var(--muted)]" aria-hidden />
-            <Link href={`/w/${ws.slug}/documents?doc=${d.id}`} className="min-w-0 flex-1 truncate hover:underline">{d.name}</Link>
-            <time className="shrink-0 text-xs text-[var(--muted)]" dateTime={d.created_at}>{formatDistanceToNow(new Date(d.created_at), { addSuffix: true })}</time>
+            <Link href={`/w/${ws.slug}/documents?doc=${d.id}`} className="min-w-0 flex-1 truncate hover:underline" title={d.name}>{d.name}</Link>
+            <time className="shrink-0 whitespace-nowrap text-xs text-[var(--muted)]" dateTime={d.created_at}>{formatDistanceToNow(new Date(d.created_at), { addSuffix: true })}</time>
           </li>
         );
       })}

@@ -141,6 +141,9 @@ class Event(BaseModel):
     updated_at: datetime
     attendee_count: int = 0
     my_response: Response | None = None
+    # The row's version, as sent in the ETag header of GET /events/{id}. List items carry it too so a
+    # client can PATCH (drag to move/resize) with If-Match against exactly the version it rendered.
+    etag: str | None = None
 
 
 class EventDetail(Event):

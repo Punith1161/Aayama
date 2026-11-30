@@ -40,10 +40,10 @@ function OutstandingWidget({ workspace: ws }: WidgetProps) {
     <ul className="grid gap-3">
       {data.totals.map((t) => (
         <li key={t.currency}>
-          <Link href={`/w/${ws.slug}/invoices?status=sent`} className="block hover:underline">
+          <Link href={`/w/${ws.slug}/invoices?status=sent`} className="block truncate hover:underline">
             <span className="text-2xl font-semibold tabular-nums">{formatMoney(t.outstanding_minor, t.currency)}</span>
           </Link>
-          <p className="text-xs text-[var(--muted)]">
+          <p className="text-xs tabular-nums text-[var(--muted)]">
             {t.outstanding_count} awaiting payment{t.overdue_count > 0 && <> · <span className="text-[var(--danger)]">{t.overdue_count} overdue ({formatMoney(t.overdue_minor, t.currency)})</span></>}
           </p>
         </li>
@@ -63,10 +63,10 @@ function OverdueWidget({ workspace: ws, size }: WidgetProps) {
   return (
     <ul className="grid gap-2">
       {overdue.slice(0, Math.max(3, size.h * 2)).map((i) => (
-        <li key={i.id} className="flex items-baseline gap-2 text-sm">
-          <Link href={`/w/${ws.slug}/invoices/${i.number}`} className="font-medium tabular-nums hover:underline">{i.number}</Link>
-          <span className="min-w-0 flex-1 truncate text-[var(--muted)]">{i.client?.name}</span>
-          <span className="tabular-nums text-[var(--danger)]">{formatMoney(i.total_minor, i.currency)}</span>
+        <li key={i.id} className="flex min-w-0 items-baseline gap-2 text-sm">
+          <Link href={`/w/${ws.slug}/invoices/${i.number}`} className="shrink-0 font-medium tabular-nums hover:underline">{i.number}</Link>
+          <span className="min-w-0 flex-1 truncate text-[var(--muted)]" title={i.client?.name}>{i.client?.name}</span>
+          <span className="shrink-0 whitespace-nowrap tabular-nums text-[var(--danger)]">{formatMoney(i.total_minor, i.currency)}</span>
         </li>
       ))}
     </ul>
@@ -83,10 +83,10 @@ function TodayInvoices({ workspace: ws }: { workspace: WorkspaceInfo }) {
       <h3 id={`today-inv-${ws.id}`} className="text-sm font-medium">Invoices due</h3>
       <ul className="grid gap-1">
         {due.map((i) => (
-          <li key={i.id} className="flex flex-wrap items-center gap-2 text-sm">
-            <Link href={`/w/${ws.slug}/invoices/${i.number}`} className="font-medium tabular-nums hover:underline">{i.number}</Link>
-            <span className="text-[var(--muted)]">{i.client?.name}</span>
-            <span className="ml-auto tabular-nums">{formatMoney(i.total_minor, i.currency)}</span>
+          <li key={i.id} className="flex min-w-0 flex-wrap items-center gap-2 text-sm">
+            <Link href={`/w/${ws.slug}/invoices/${i.number}`} className="shrink-0 font-medium tabular-nums hover:underline">{i.number}</Link>
+            <span className="min-w-0 max-w-[16rem] truncate text-[var(--muted)]" title={i.client?.name}>{i.client?.name}</span>
+            <span className="ml-auto whitespace-nowrap tabular-nums">{formatMoney(i.total_minor, i.currency)}</span>
             <Badge tone={STATUS_TONE[i.status]}>{i.due_date === data?.today ? "Due today" : `${STATUS_LABEL[i.status]} · ${formatDate(i.due_date)}`}</Badge>
           </li>
         ))}

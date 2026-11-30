@@ -56,3 +56,30 @@ async def on_action_item(conn: AsyncConnection, ev: Event) -> None:
     )
     if row is None:
         log.info("action item already converted", extra={"event_id": str(ev.id)})
+
+
+async def on_worklog_logged(conn: AsyncConnection, ev: Event) -> None:
+    """worklog.logged@1 → a "logged 45m" entry in the task's history (once per event).
+
+    Payload contract (Worklogs): {worklog_id, user_id, task_id|null, project_id|null, minutes, work_date, note?}.
+    Totals are not kept here — the drawer reads them from the Worklogs API so edits/deletes stay correct.
+    """
+    task_id = _uuid(ev.payload.get("task_id"))
+    if ev.workspace_id is None or task_id is None:
+        return
+    row = await repository.get_task(conn, ev.workspace_id, task_id, None)
+    if row is None:
+        return
+    try:
+        minutes = int(ev.payload.get("minutes") or 0)
+    except (TypeError, ValueError):
+        minutes = 0
+    if minutes <= 0:
+        return
+    await repository.insert_activity(
+        conn, workspace_id=ev.workspace_id, task_id=task_id, project_id=row["project_id"],
+        actor_id=_uuid(ev.payload.get("user_id")) or ev.actor_id, kind="time_logged", to_value=str(minutes),
+        data={"minutes": minutes, "work_date": ev.payload.get("work_date"),
+              "worklog_id": ev.payload.get("worklog_id")},
+        source_event_id=ev.id,
+    )

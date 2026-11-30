@@ -155,7 +155,7 @@ function EditorForm({ ws, invoice, etag, clients, projects }: {
         <Card>
           <CardHeader><CardTitle>Line items</CardTitle></CardHeader>
           <CardContent className="grid gap-3">
-            <div className="hidden grid-cols-[1fr_6rem_8rem_5rem_8rem_6.5rem] gap-2 text-xs font-medium text-[var(--muted)] md:grid" aria-hidden>
+            <div className="hidden grid-cols-[minmax(0,1fr)_6rem_8rem_5rem_8rem_6.5rem] gap-2 text-xs font-medium text-[var(--muted)] md:grid" aria-hidden>
               <span>Description</span><span>Qty</span><span>Unit price</span><span>Tax %</span><span className="text-right">Amount</span><span />
             </div>
             <ol className="grid gap-3">
@@ -163,7 +163,7 @@ function EditorForm({ ws, invoice, etag, clients, projects }: {
                 const p = parsed[i]!;
                 const n = i + 1;
                 return (
-                  <li key={r.key} className="grid grid-cols-2 gap-2 rounded-[var(--radius-md)] border border-[var(--border)] p-2 md:grid-cols-[1fr_6rem_8rem_5rem_8rem_6.5rem] md:items-start md:border-0 md:p-0">
+                  <li key={r.key} className="grid grid-cols-2 gap-2 [&>div]:min-w-0 rounded-[var(--radius-md)] border border-[var(--border)] p-2 md:grid-cols-[minmax(0,1fr)_6rem_8rem_5rem_8rem_6.5rem] md:items-start md:border-0 md:p-0">
                     <div className="col-span-2 md:col-span-1">
                       <label htmlFor={`${r.key}-d`} className="sr-only">Line {n} description</label>
                       <Input id={`${r.key}-d`} value={r.description} maxLength={1000} placeholder="What you did" aria-invalid={!!p.errors.description && !!r.description}
@@ -181,7 +181,7 @@ function EditorForm({ ws, invoice, etag, clients, projects }: {
                       <label htmlFor={`${r.key}-t`} className="text-xs text-[var(--muted)] md:sr-only">Tax %</label>
                       <Input id={`${r.key}-t`} inputMode="decimal" value={r.tax} aria-invalid={!!p.errors.tax} onChange={(e) => update(i, { tax: e.target.value })} />
                     </div>
-                    <p className="self-center text-right text-sm tabular-nums" aria-label={`Line ${n} amount`}>{formatMoney(p.lt, cur)}</p>
+                    <p className="min-w-0 self-center truncate text-right text-sm tabular-nums" title={formatMoney(p.lt, cur)} aria-label={`Line ${n} amount`}>{formatMoney(p.lt, cur)}</p>
                     <div className="flex justify-end gap-1">
                       <Button type="button" variant="ghost" size="icon-sm" aria-label={`Move line ${n} up`} disabled={i === 0} onClick={() => move(i, -1)}><ArrowUp /></Button>
                       <Button type="button" variant="ghost" size="icon-sm" aria-label={`Move line ${n} down`} disabled={i === rows.length - 1} onClick={() => move(i, 1)}><ArrowDown /></Button>
@@ -192,7 +192,7 @@ function EditorForm({ ws, invoice, etag, clients, projects }: {
               })}
             </ol>
             <div><Button type="button" variant="secondary" size="sm" onClick={() => setRows([...rows, newRow()])}><Plus /> Add line</Button></div>
-            <dl className="ml-auto grid w-full max-w-xs grid-cols-2 gap-1 text-sm" aria-live="polite">
+            <dl className="ml-auto grid w-full max-w-xs grid-cols-[1fr_auto] gap-x-4 gap-y-1 text-sm" aria-live="polite">
               <dt className="text-[var(--muted)]">Subtotal</dt><dd className="text-right tabular-nums">{formatMoney(subtotal, cur)}</dd>
               <dt className="text-[var(--muted)]">Tax</dt><dd className="text-right tabular-nums">{formatMoney(taxTotal, cur)}</dd>
               <dt className="font-semibold">Total</dt><dd className="text-right font-semibold tabular-nums">{formatMoney(subtotal + taxTotal, cur)}</dd>

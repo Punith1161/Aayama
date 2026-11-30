@@ -7,12 +7,14 @@ from collections.abc import AsyncIterator
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import JSONResponse
 from sqlalchemy import text
 
 from aayama_api.core.db import fetch_val, get_engine
-from aayama_api.core.errors import install_error_handlers
+from aayama_api.core.errors import UnhandledErrorMiddleware, install_error_handlers
 from aayama_api.core.events import Dispatcher
+from aayama_api.core.http import BodySizeLimitMiddleware
 from aayama_api.core.jobs import JobRunner
 from aayama_api.core.observability import configure_logging, init_sentry, install_middleware
 from aayama_api.core.registry import ModuleRegistry, get_registry, set_registry
@@ -57,10 +59,15 @@ def create_app(registry: ModuleRegistry | None = None, *, start_dispatcher: bool
         title="Aayama API", version="0.1.0", lifespan=lifespan,
         openapi_url="/api/v1/openapi.json", docs_url="/api/v1/docs", redoc_url=None,
     )
+    # Order: middleware added first runs innermost. Both sit inside CORS so their responses carry CORS headers.
+    app.add_middleware(BodySizeLimitMiddleware, max_bytes=s.max_request_body_bytes)
+    app.add_middleware(UnhandledErrorMiddleware)
     app.add_middleware(
         CORSMiddleware, allow_origins=s.cors_origins, allow_credentials=True,
         allow_methods=["*"], allow_headers=["*"], expose_headers=["ETag", "X-Request-ID", "Retry-After"],
     )
+    # Outermost: compress JSON responses (lists, dashboards) for the browser. Small bodies are left as-is.
+    app.add_middleware(GZipMiddleware, minimum_size=1024, compresslevel=5)
     install_middleware(app)
     install_error_handlers(app)
     for r in (me.router, organisations.router, workspaces.router, projects.router, dashboard.router, links.router):

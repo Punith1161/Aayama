@@ -98,3 +98,25 @@ Returned dicts: `{id, workspace_id, project_id, milestone_id, title, status, pri
 * Widgets `tasks.my_open`, `tasks.due_soon`, `tasks.overdue`; `Today` section (mine, due today or overdue).
 * Quick capture “Task”: `Call bank tomorrow !high #finance @me` → “Task: Call bank · due Tue 1 Dec · high · #finance · assigned to me”.
   Understands today, tomorrow, (next) weekday, in N days, (on) 12 Dec / Dec 12, `!low|medium|high|urgent`, `#label`, `@me`.
+
+## Team collaboration (v1.1)
+
+Migration `20261217000200_tasks_activity.sql`: `tasks.tasks` gains `assigned_by`, `assigned_at`, `accepted_at`,
+`started_at`, `blocked_reason`; new `tasks.task_activity` (history: who, kind, from → to, note) and
+`tasks.task_reminders` (due-reminder dedupe). Same read RLS as the parent task.
+
+| Route | Purpose |
+|---|---|
+| `POST /tasks/{id}/actions/{start\|pause\|block\|done\|reopen}` `{reason?}` | Work actions (`task.update`); `block` needs a reason |
+| `POST /tasks/{id}/accept` | Assignee acknowledges; notifies the assigner |
+| `GET /tasks/{id}/activity` | History timeline (status, assignment, accept, comments, time logged) |
+| `POST /tasks/bulk` `{task_ids, assignee_id?, status?, priority?}` | All-or-nothing bulk assign / status |
+| `GET /projects/{pid}/task-team` | Per-member workload; everyone with `task.team.read` (project lead+/ws manager), else own row |
+| `GET /tasks?assigned_by=me` | "Assigned by me" |
+
+Notifications (in-app, `core.notifications`, link `/w/{ws}/tasks?task=<id>`, actor recorded, never the actor):
+`task.assigned`, `task.unassigned`, `task.accepted`, `task.status_changed` / `task.completed` (project owner +
+leads, creator, assigner, assignee), `task.commented`, `task.mentioned` (`@firstname`, `@fullname`, `@email-local`),
+`task.due_soon` / `task.overdue` (job `tasks.due_reminders`, hourly, once per task/person/day; overdue also to the
+assigner). Consumes `worklog.logged@1` → `time_logged` history rows. Frontend: drawer work bar, Time (Worklogs
+API), History; "My tasks" view; list bulk bar; project tab "Team".

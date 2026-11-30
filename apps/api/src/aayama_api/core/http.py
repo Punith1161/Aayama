@@ -5,18 +5,27 @@ from __future__ import annotations
 import base64
 import hashlib
 import json
+import re
 import uuid
 from collections.abc import Awaitable, Callable
 from datetime import datetime
 from typing import Any, Generic, TypeVar
 
-from fastapi import Request, Response
+from fastapi import HTTPException, Request, Response
 from fastapi.encoders import jsonable_encoder
 from pydantic import BaseModel
 from sqlalchemy.ext.asyncio import AsyncConnection
+from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 from aayama_api.core.db import as_json, execute, fetch_one
-from aayama_api.core.errors import Conflict, PreconditionFailed, PreconditionRequired, ValidationFailed
+from aayama_api.core.errors import (
+    HTTP_PROBLEMS,
+    Conflict,
+    PreconditionFailed,
+    PreconditionRequired,
+    ValidationFailed,
+    problem,
+)
 
 T = TypeVar("T")
 
@@ -99,3 +108,80 @@ async def idempotent(
         b=as_json(jsonable_encoder(result)),
     )
     return result
+
+
+# ---------------------------------------------------------------- request body size limit
+
+MB = 1024 * 1024
+
+# Routes whose bodies may exceed the global limit: (path regex, max bytes). Whiteboard snapshots are
+# capped at 5 MB of scene JSON + a 512 KB thumbnail by the module itself; JSON-escaping the thumbnail
+# SVG can roughly double it, so allow 16 MB at the HTTP layer and let the module return its own 413.
+BODY_LIMIT_OVERRIDES: list[tuple[re.Pattern[str], int]] = [
+    (re.compile(r"^/api/v1/workspaces/[^/]+/whiteboards/[^/]+/snapshot$"), 16 * MB),
+]
+
+
+def _mb(n: int) -> str:
+    return f"{n / MB:.0f} MB" if n % MB == 0 else f"{n / MB:.1f} MB"
+
+
+class BodyTooLarge(HTTPException):
+    """Raised while streaming a body without Content-Length. An HTTPException so FastAPI re-raises it
+    from body parsing (instead of turning it into a 400) and the problem+json handler renders it."""
+
+    def __init__(self, limit: int) -> None:
+        super().__init__(413, f"Request body exceeds the {_mb(limit)} limit")
+        self.extra = {"limit_bytes": limit}
+
+
+class BodySizeLimitMiddleware:
+    """Rejects request bodies over the configured limit with 413 problem+json.
+
+    A declared Content-Length is checked before the app runs; chunked bodies are counted as they stream."""
+
+    def __init__(self, app: ASGIApp, max_bytes: int,
+                 overrides: list[tuple[re.Pattern[str], int]] | None = None) -> None:
+        self.app = app
+        self.max_bytes = max_bytes
+        self.overrides = BODY_LIMIT_OVERRIDES if overrides is None else overrides
+
+    def limit_for(self, path: str) -> int:
+        for pattern, limit in self.overrides:
+            if pattern.match(path):
+                return max(limit, self.max_bytes)
+        return self.max_bytes
+
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        if scope["type"] != "http" or scope["method"] in ("GET", "HEAD", "OPTIONS"):
+            await self.app(scope, receive, send)
+            return
+        path = scope.get("path", "")
+        limit = self.limit_for(path)
+        declared = next((v for k, v in scope.get("headers", []) if k == b"content-length"), None)
+        if declared is not None:
+            try:
+                too_big = int(declared) > limit
+            except ValueError:
+                code, title = HTTP_PROBLEMS[400]
+                await problem(400, code, title, "Invalid Content-Length header", path)(scope, receive, send)
+                return
+            if too_big:
+                code, title = HTTP_PROBLEMS[413]
+                response = problem(413, code, title, f"Request body exceeds the {_mb(limit)} limit", path,
+                                   headers={"Connection": "close"}, limit_bytes=limit)
+                await response(scope, receive, send)
+                return
+
+        received = 0
+
+        async def _receive() -> Message:
+            nonlocal received
+            message = await receive()
+            if message["type"] == "http.request":
+                received += len(message.get("body", b""))
+                if received > limit:
+                    raise BodyTooLarge(limit)
+            return message
+
+        await self.app(scope, _receive, send)

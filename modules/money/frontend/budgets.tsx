@@ -27,16 +27,16 @@ export function BudgetLine({ b }: { b: Budget }) {
   const left = b.amount_minor - b.spent_minor;
   return (
     <div className="grid gap-1.5">
-      <div className="flex items-center justify-between gap-2 text-sm">
-        <span className="flex items-center gap-1.5 font-medium">
-          {b.category}
-          {b.over ? <Badge tone="danger"><AlertTriangle className="size-3" aria-hidden /> Over budget</Badge>
-            : b.percent >= WARN_AT ? <Badge tone="warning">{b.percent}% used</Badge> : null}
+      <div className="flex min-w-0 items-center justify-between gap-2 text-sm">
+        <span className="flex min-w-0 items-center gap-1.5 font-medium">
+          <span className="min-w-0 truncate" title={b.category}>{b.category}</span>
+          {b.over ? <Badge tone="danger" className="shrink-0"><AlertTriangle className="size-3" aria-hidden /> Over budget</Badge>
+            : b.percent >= WARN_AT ? <Badge tone="warning" className="shrink-0">{b.percent}% used</Badge> : null}
         </span>
-        <span className="tabular-nums text-[var(--muted)]">{formatMoney(b.spent_minor, b.currency)} / {formatMoney(b.amount_minor, b.currency)}</span>
+        <span className="shrink-0 whitespace-nowrap tabular-nums text-[var(--muted)]">{formatMoney(b.spent_minor, b.currency)} / {formatMoney(b.amount_minor, b.currency)}</span>
       </div>
       <BudgetBar b={b} />
-      <p className={`text-xs ${left < 0 ? "text-[var(--danger)]" : "text-[var(--muted)]"}`}>
+      <p className={`text-xs tabular-nums ${left < 0 ? "text-[var(--danger)]" : "text-[var(--muted)]"}`}>
         {left < 0 ? `${formatMoney(-left, b.currency)} over` : `${formatMoney(left, b.currency)} left`}
       </p>
     </div>
@@ -55,23 +55,23 @@ export function BudgetsView({ ws, month }: { ws: WorkspaceInfo; month: string })
   const over = (q.data ?? []).filter((b) => b.over);
   return (
     <>
-      <div className="mb-4 flex items-center justify-between gap-2">
-        <p className="text-sm text-[var(--muted)]">Monthly limits per category for {monthLabel(month)}.</p>
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+        <p className="min-w-0 text-sm text-[var(--muted)]">Monthly limits per category for {monthLabel(month)}.</p>
         {canManage && <Button onClick={() => setOpen("new")}><Plus /> Set budget</Button>}
       </div>
       {over.length > 0 && (
         <div role="alert" className="mb-4 flex items-start gap-2 rounded-[var(--radius-md)] bg-[var(--danger-soft)] p-3 text-sm text-[var(--danger)]">
           <AlertTriangle className="mt-0.5 size-4 shrink-0" aria-hidden />
-          <span>Over budget in {over.map((b) => b.category).join(", ")}.</span>
+          <span className="min-w-0 [overflow-wrap:anywhere]">Over budget in {over.map((b) => b.category).join(", ")}.</span>
         </div>
       )}
       {q.isLoading ? <LoadingRows rows={4} /> : q.error ? <ErrorState error={q.error} retry={q.refetch} /> : q.data!.length === 0 ? (
         <KiriEmpty icon="wallet" title="No budgets this month" description={canManage ? "Set a monthly limit for a category and we'll warn you before you go over." : "Budgets set by editors appear here."}
           action={canManage ? <Button onClick={() => setOpen("new")}><Plus /> Set a budget</Button> : undefined} />
       ) : (
-        <div className="grid gap-3 md:grid-cols-2">
+        <div className="grid auto-rows-fr gap-3 md:grid-cols-2">
           {q.data!.map((b) => (
-            <Card key={b.id} className="grid gap-2 p-4">
+            <Card key={b.id} className="flex h-full flex-col justify-between gap-2 p-4">
               <BudgetLine b={b} />
               {canManage && (
                 <div className="flex justify-end gap-1">

@@ -55,7 +55,7 @@ function ConditionEditor({ value, onChange }: { value: FlatCondition; onChange: 
       {value.rows.length === 0 && <p className="text-sm text-[var(--muted)]">Always — every matching event runs the action.</p>}
       <datalist id="automation-fields">{FIELD_HINTS.map((f) => <option key={f} value={f} />)}</datalist>
       {value.rows.map((row, i) => (
-        <div key={i} className="grid grid-cols-1 gap-2 sm:grid-cols-[1fr_9rem_1fr_auto]">
+        <div key={i} className="grid grid-cols-1 gap-2 sm:grid-cols-[minmax(0,1fr)_9rem_minmax(0,1fr)_auto]">
           <Input aria-label={`Condition ${i + 1} field`} list="automation-fields" placeholder="payload.priority" value={row.field}
             onChange={(e) => setRow(i, { field: e.target.value })} />
           <NativeSelect aria-label={`Condition ${i + 1} operator`} value={row.op}
@@ -179,7 +179,7 @@ export function RuleBuilder({ workspace: ws, catalogue, rule, onDone }: { worksp
     <form className="grid gap-5" onSubmit={(e) => { e.preventDefault(); setError(null); save.mutate(); }}>
       <Field id="rule-name" label="Name"><Input required maxLength={200} value={name} onChange={(e) => setName(e.target.value)} placeholder="Tell me about urgent tasks" /></Field>
 
-      <section className="grid gap-2 rounded-[var(--radius-md)] border border-[var(--border)] p-3">
+      <section className="grid min-w-0 gap-2 rounded-[var(--radius-md)] border border-[var(--border)] p-3">
         <Label htmlFor="rule-trigger">When</Label>
         <NativeSelect id="rule-trigger" value={triggerKnown ? trigger : "__custom"} onChange={(e) => setTrigger(e.target.value === "__custom" ? "" : e.target.value)}>
           {catalogue.triggers.map((t) => <option key={t.key} value={t.key}>{t.module_name}: {t.key}</option>)}
@@ -216,9 +216,9 @@ export function RuleBuilder({ workspace: ws, catalogue, rule, onDone }: { worksp
         <div className="flex flex-wrap items-center gap-2">
           <Button type="button" variant="secondary" size="sm" loading={runTest.isPending} onClick={() => runTest.mutate()}>Test rule</Button>
           {test && (
-            <span role="status" className="flex flex-wrap items-center gap-2 text-sm">
+            <span role="status" className="flex min-w-0 flex-wrap items-center gap-2 text-sm">
               <Badge tone={test.would_run ? "success" : "warning"}>{test.would_run ? "Would run" : "Would not run"}</Badge>
-              {test.reason && <span className="text-[var(--muted)]">{test.reason}</span>}
+              {test.reason && <span className="min-w-0 text-[var(--muted)] [overflow-wrap:anywhere]">{test.reason}</span>}
             </span>
           )}
         </div>
@@ -229,7 +229,7 @@ export function RuleBuilder({ workspace: ws, catalogue, rule, onDone }: { worksp
         <Switch id="rule-enabled" checked={enabled} onCheckedChange={setEnabled} />
         <Label htmlFor="rule-enabled">Enabled</Label>
       </div>
-      {error && <p role="alert" className="text-sm text-[var(--danger)]">{error}</p>}
+      {error && <p role="alert" className="text-sm text-[var(--danger)] [overflow-wrap:anywhere]">{error}</p>}
       <DialogFooter>
         <Button type="button" variant="ghost" onClick={onDone}>Cancel</Button>
         <Button type="submit" loading={save.isPending} disabled={!name.trim() || !trigger.trim() || !actionKey}>{rule ? "Save rule" : "Create rule"}</Button>

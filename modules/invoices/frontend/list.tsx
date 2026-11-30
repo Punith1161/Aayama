@@ -25,16 +25,16 @@ export function SummaryCards({ ws }: { ws: WorkspaceInfo }) {
   const totals = data?.totals ?? [];
   if (!totals.length) return null;
   return (
-    <div className="mb-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+    <div className="mb-4 grid auto-rows-fr gap-3 sm:grid-cols-2 lg:grid-cols-4">
       {totals.map((t) => (
         <React.Fragment key={t.currency}>
-          <Card className="p-4">
-            <p className="text-xs text-[var(--muted)]">Outstanding · {t.outstanding_count} invoice{t.outstanding_count === 1 ? "" : "s"}</p>
-            <p className="text-xl font-semibold tabular-nums">{formatMoney(t.outstanding_minor, t.currency)}</p>
+          <Card className="aay-sheen h-full min-w-0 p-4">
+            <p className="truncate text-xs text-[var(--muted)]">Outstanding · {t.outstanding_count} invoice{t.outstanding_count === 1 ? "" : "s"}</p>
+            <p title={formatMoney(t.outstanding_minor, t.currency)} className="mt-1 truncate text-xl font-semibold tabular-nums">{formatMoney(t.outstanding_minor, t.currency)}</p>
           </Card>
-          <Card className={cn("p-4", t.overdue_count > 0 && "border-[var(--danger)]")}>
-            <p className="text-xs text-[var(--muted)]">Overdue · {t.overdue_count} invoice{t.overdue_count === 1 ? "" : "s"}</p>
-            <p className={cn("text-xl font-semibold tabular-nums", t.overdue_count > 0 && "text-[var(--danger)]")}>{formatMoney(t.overdue_minor, t.currency)}</p>
+          <Card className={cn("h-full min-w-0 p-4", t.overdue_count > 0 && "border-[var(--danger)]")}>
+            <p className="truncate text-xs text-[var(--muted)]">Overdue · {t.overdue_count} invoice{t.overdue_count === 1 ? "" : "s"}</p>
+            <p title={formatMoney(t.overdue_minor, t.currency)} className={cn("mt-1 truncate text-xl font-semibold tabular-nums", t.overdue_count > 0 && "text-[var(--danger)]")}>{formatMoney(t.overdue_minor, t.currency)}</p>
           </Card>
         </React.Fragment>
       ))}
@@ -44,12 +44,12 @@ export function SummaryCards({ ws }: { ws: WorkspaceInfo }) {
 
 export function InvoiceRow({ ws, inv }: { ws: WorkspaceInfo; inv: Invoice }) {
   return (
-    <li className="relative grid grid-cols-[1fr_auto] items-center gap-x-3 gap-y-1 px-4 py-3 hover:bg-[var(--surface-2)] sm:grid-cols-[10rem_1fr_8rem_8rem_6rem]">
-      <Link href={`/w/${ws.slug}/invoices/${inv.number}`} className="font-medium tabular-nums after:absolute after:inset-0 hover:underline focus-visible:underline">{inv.number}</Link>
-      <span className="truncate text-sm text-[var(--muted)] sm:text-[var(--fg)]">{inv.client?.name ?? "Unknown client"}</span>
-      <span className="text-xs text-[var(--muted)]">Due {formatDate(inv.due_date)}</span>
-      <span className="text-right text-sm font-medium tabular-nums">{formatMoney(inv.total_minor, inv.currency)}</span>
-      <span className="justify-self-end"><Badge tone={STATUS_TONE[inv.status]}>{STATUS_LABEL[inv.status]}</Badge></span>
+    <li className="relative grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 px-4 py-3 hover:bg-[var(--surface-2)] sm:grid-cols-[10rem_minmax(0,1fr)_8rem_8rem_6rem]">
+      <Link href={`/w/${ws.slug}/invoices/${inv.number}`} title={inv.number} className="min-w-0 truncate font-medium tabular-nums after:absolute after:inset-0 hover:underline focus-visible:underline">{inv.number}</Link>
+      <span className="min-w-0 truncate text-sm text-[var(--muted)] sm:text-[var(--fg)]" title={inv.client?.name}>{inv.client?.name ?? "Unknown client"}</span>
+      <span className="whitespace-nowrap text-xs tabular-nums text-[var(--muted)]">Due {formatDate(inv.due_date)}</span>
+      <span className="whitespace-nowrap text-right text-sm font-medium tabular-nums">{formatMoney(inv.total_minor, inv.currency)}</span>
+      <span className="min-w-0 max-w-full justify-self-end"><Badge tone={STATUS_TONE[inv.status]}>{STATUS_LABEL[inv.status]}</Badge></span>
     </li>
   );
 }
@@ -81,7 +81,7 @@ export function InvoiceList({ workspace: ws, searchParams }: ModulePageProps) {
   } else {
     body = (
       <Card>
-        <div className="hidden grid-cols-[10rem_1fr_8rem_8rem_6rem] gap-3 border-b border-[var(--border)] px-4 py-2 text-xs font-medium text-[var(--muted)] sm:grid" aria-hidden>
+        <div className="hidden grid-cols-[10rem_minmax(0,1fr)_8rem_8rem_6rem] gap-3 border-b border-[var(--border)] px-4 py-2 text-xs font-medium text-[var(--muted)] sm:grid" aria-hidden>
           <span>Number</span><span>Client</span><span>Due</span><span className="text-right">Total</span><span className="text-right">Status</span>
         </div>
         <ul className="divide-y divide-[var(--border)]">{items.map((inv) => <InvoiceRow key={inv.id} ws={ws} inv={inv} />)}</ul>

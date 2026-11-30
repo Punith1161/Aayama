@@ -62,7 +62,7 @@ function Profile({ user, announce }: { user: UserInfo; announce: (m: string) => 
         <form className="grid max-w-lg gap-4" onSubmit={form.handleSubmit((v) => save.mutate(v))}>
           <div className="flex items-center gap-3">
             <Avatar name={form.watch("display_name") || user.email} src={avatar || null} size={48} />
-            <p className="text-sm text-[var(--muted)]">{user.email}</p>
+            <p className="min-w-0 truncate text-sm text-[var(--muted)]" title={user.email}>{user.email}</p>
           </div>
           <Field id="acc-name" label="Display name" error={err.display_name?.message}><Input {...form.register("display_name")} autoComplete="name" /></Field>
           <Field id="acc-avatar" label="Avatar URL" error={err.avatar_url?.message}><Input type="url" {...form.register("avatar_url")} placeholder="https://…" /></Field>
@@ -112,7 +112,7 @@ function Security() {
       <CardHeader><CardTitle>Security</CardTitle></CardHeader>
       <CardContent className="grid max-w-lg gap-3 text-sm">
         {session ? (
-          <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1">
+          <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-1">
             <dt className="text-[var(--muted)]">Signed in with</dt><dd className="capitalize">{provider === "email" ? "Email link" : provider}</dd>
             {session.user.last_sign_in_at && <><dt className="text-[var(--muted)]">Last sign-in</dt><dd>{formatDistanceToNow(new Date(session.user.last_sign_in_at), { addSuffix: true })}</dd></>}
             {session.expires_at && <><dt className="text-[var(--muted)]">This session renews</dt><dd>{formatDistanceToNow(new Date(session.expires_at * 1000), { addSuffix: true })}</dd></>}
@@ -147,7 +147,7 @@ function Invitations({ me, announce }: { me: Me; announce: (m: string) => void }
           <ul className="grid gap-2">
             {me.invitations.map((i) => (
               <li key={i.id} className="flex flex-wrap items-center gap-3 text-sm">
-                <span className="flex-1 font-medium">{i.org_name}</span><RoleChip role={i.role} />
+                <span className="min-w-0 flex-1 truncate font-medium" title={i.org_name}>{i.org_name}</span><RoleChip role={i.role} />
                 <Button size="sm" loading={accept.isPending && accept.variables === i.id} onClick={() => accept.mutate(i.id)}>Accept</Button>
               </li>
             ))}
@@ -177,7 +177,7 @@ function RecentlyDeleted({ announce }: { announce: (m: string) => void }) {
             <ul className="grid gap-2">
               {list.data!.map((w) => (
                 <li key={w.id} className="flex flex-wrap items-center gap-3 text-sm">
-                  <span className="flex-1"><span className="font-medium">{w.name}</span>
+                  <span className="min-w-0 flex-1"><span className="block truncate font-medium" title={w.name}>{w.name}</span>
                     <span className="block text-xs text-[var(--muted)]">Deleted {formatDistanceToNow(new Date(w.deleted_at), { addSuffix: true })} · gone for good {formatDistanceToNow(new Date(w.purge_after), { addSuffix: true })}</span></span>
                   <Button size="sm" variant="secondary" loading={restore.isPending && restore.variables?.id === w.id} onClick={() => restore.mutate(w)}><RotateCcw /> Restore</Button>
                 </li>
@@ -200,8 +200,8 @@ export default function AccountPage() {
       <PageHeader title="Account" description="Your profile, appearance and security." icon="settings" />
       {!me ? <LoadingRows /> : (
         <div className="grid gap-6 lg:grid-cols-2">
-          <div className="grid content-start gap-6"><Profile user={me.user} announce={announce} /><Appearance /></div>
-          <div className="grid content-start gap-6"><Security /><Invitations me={me} announce={announce} /><RecentlyDeleted announce={announce} /></div>
+          <div className="grid min-w-0 content-start gap-6"><Profile user={me.user} announce={announce} /><Appearance /></div>
+          <div className="grid min-w-0 content-start gap-6"><Security /><Invitations me={me} announce={announce} /><RecentlyDeleted announce={announce} /></div>
         </div>
       )}
     </AppShell>

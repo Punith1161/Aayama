@@ -16,7 +16,7 @@ from urllib.parse import urlencode
 
 import httpx
 
-from .providers import GMAIL, ONEDRIVE, client_credentials, oauth_config, redirect_uri
+from .providers import GMAIL, ONEDRIVE, AppCredentials, oauth_config
 
 TIMEOUT = httpx.Timeout(15.0, connect=5.0)
 _transport: httpx.AsyncBaseTransport | None = None
@@ -73,11 +73,10 @@ def hash_state(state: str) -> str:
     return hashlib.sha256(state.encode()).hexdigest()
 
 
-def authorization_url(provider: str, state: str, verifier: str) -> str:
-    cfg = oauth_config(provider)
-    client_id, _ = client_credentials(provider)
+def authorization_url(provider: str, state: str, verifier: str, app: AppCredentials, redirect_uri: str) -> str:
+    cfg = oauth_config(provider, app.values)
     params = {
-        "client_id": client_id, "response_type": "code", "redirect_uri": redirect_uri(),
+        "client_id": app.client_id, "response_type": "code", "redirect_uri": redirect_uri,
         "scope": " ".join(cfg.scopes), "state": state,
         "code_challenge": challenge(verifier), "code_challenge_method": "S256",
         **cfg.extra_authorize_params,
@@ -97,10 +96,9 @@ def _token_set(data: dict[str, Any], previous_refresh: str | None = None) -> Tok
                     expires_at=expires_at, scopes=[s for s in str(scope).split(" ") if s])
 
 
-async def _token_request(provider: str, form: dict[str, str]) -> dict[str, Any]:
-    cfg = oauth_config(provider)
-    client_id, client_secret = client_credentials(provider)
-    body = {"client_id": client_id, "client_secret": client_secret, **form}
+async def _token_request(provider: str, app: AppCredentials, form: dict[str, str]) -> dict[str, Any]:
+    cfg = oauth_config(provider, app.values)
+    body = {"client_id": app.client_id, "client_secret": app.client_secret, **form}
     try:
         async with http_client() as c:
             r = await c.post(cfg.token_url, data=body, headers={"Accept": "application/json"})
@@ -117,9 +115,9 @@ async def _token_request(provider: str, form: dict[str, str]) -> dict[str, Any]:
     return data
 
 
-async def exchange_code(provider: str, code: str, verifier: str) -> TokenSet:
-    data = await _token_request(provider, {
-        "grant_type": "authorization_code", "code": code, "redirect_uri": redirect_uri(), "code_verifier": verifier,
+async def exchange_code(provider: str, code: str, verifier: str, app: AppCredentials, redirect_uri: str) -> TokenSet:
+    data = await _token_request(provider, app, {
+        "grant_type": "authorization_code", "code": code, "redirect_uri": redirect_uri, "code_verifier": verifier,
     })
     tokens = _token_set(data)
     if not tokens.refresh_token:
@@ -127,11 +125,11 @@ async def exchange_code(provider: str, code: str, verifier: str) -> TokenSet:
     return tokens
 
 
-async def refresh(provider: str, refresh_token: str) -> TokenSet:
+async def refresh(provider: str, refresh_token: str, app: AppCredentials) -> TokenSet:
     form = {"grant_type": "refresh_token", "refresh_token": refresh_token}
     if provider == ONEDRIVE:
-        form["scope"] = " ".join(oauth_config(provider).scopes)
-    return _token_set(await _token_request(provider, form), previous_refresh=refresh_token)
+        form["scope"] = " ".join(oauth_config(provider, app.values).scopes)
+    return _token_set(await _token_request(provider, app, form), previous_refresh=refresh_token)
 
 
 async def revoke(provider: str, refresh_token: str | None) -> None:

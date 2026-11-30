@@ -28,11 +28,11 @@ export function InsightsView({ ws, month }: { ws: WorkspaceInfo; month: string }
         <Button variant="ghost" size="sm" aria-pressed={tables} onClick={() => setTables(!tables)}>{tables ? "Show charts" : "Show as tables"}</Button>
       </div>
       <div className="grid gap-4 lg:grid-cols-2">
-        <Card>
+        <Card className="h-full">
           <CardHeader><CardTitle>Spending by category · {monthLabel(month)}</CardTitle></CardHeader>
           <CardContent>{tables ? <CategoryTable s={s} /> : <CategoryChart s={s} />}</CardContent>
         </Card>
-        <Card>
+        <Card className="h-full">
           <CardHeader><CardTitle>Income vs spending · last {s.trend.length} months</CardTitle></CardHeader>
           <CardContent>{tables ? <TrendTable s={s} /> : <TrendChart s={s} />}</CardContent>
         </Card>
@@ -84,25 +84,27 @@ function CategoryTable({ s }: { s: Summary }) {
   return (
     <table className="w-full text-sm">
       <caption className="sr-only">Spending by category</caption>
-      <thead><tr className="text-left text-xs text-[var(--muted)]"><th scope="col" className="py-1">Category</th><th scope="col" className="py-1 text-right">Spent</th></tr></thead>
-      <tbody>{s.by_category.map((c) => <tr key={c.category} className="border-t border-[var(--border)]"><td className="py-1.5">{c.category}</td><td className="py-1.5 text-right tabular-nums">{formatMoney(c.amount_minor, s.currency)}</td></tr>)}</tbody>
+      <thead><tr className="text-left text-xs text-[var(--muted)]"><th scope="col" className="w-full py-1">Category</th><th scope="col" className="py-1 text-right">Spent</th></tr></thead>
+      <tbody>{s.by_category.map((c) => <tr key={c.category} className="border-t border-[var(--border)]"><td className="max-w-0 truncate py-1.5 pr-3" title={c.category}>{c.category}</td><td className="whitespace-nowrap py-1.5 text-right tabular-nums">{formatMoney(c.amount_minor, s.currency)}</td></tr>)}</tbody>
     </table>
   );
 }
 
 function TrendTable({ s }: { s: Summary }) {
   return (
-    <table className="w-full text-sm">
+    <div className="overflow-x-auto">
+    <table className="w-full min-w-[22rem] text-sm">
       <caption className="sr-only">Income and spending by month</caption>
       <thead><tr className="text-left text-xs text-[var(--muted)]"><th scope="col" className="py-1">Month</th><th scope="col" className="py-1 text-right">Income</th><th scope="col" className="py-1 text-right">Spent</th><th scope="col" className="py-1 text-right">Net</th></tr></thead>
       <tbody>{s.trend.map((t) => (
         <tr key={t.month} className="border-t border-[var(--border)]">
-          <td className="py-1.5">{monthLabel(t.month.slice(0, 7), "short")}</td>
-          <td className="py-1.5 text-right tabular-nums">{formatMoney(t.income_minor, s.currency)}</td>
-          <td className="py-1.5 text-right tabular-nums">{formatMoney(t.expense_minor, s.currency)}</td>
-          <td className="py-1.5 text-right tabular-nums">{formatMoney(t.income_minor - t.expense_minor, s.currency)}</td>
+          <td className="whitespace-nowrap py-1.5">{monthLabel(t.month.slice(0, 7), "short")}</td>
+          <td className="whitespace-nowrap py-1.5 pl-3 text-right tabular-nums">{formatMoney(t.income_minor, s.currency)}</td>
+          <td className="whitespace-nowrap py-1.5 pl-3 text-right tabular-nums">{formatMoney(t.expense_minor, s.currency)}</td>
+          <td className="whitespace-nowrap py-1.5 pl-3 text-right tabular-nums">{formatMoney(t.income_minor - t.expense_minor, s.currency)}</td>
         </tr>))}
       </tbody>
     </table>
+    </div>
   );
 }

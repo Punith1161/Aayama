@@ -5,7 +5,16 @@ from fastapi import APIRouter, Depends, Response
 from aayama_api.sdk import ModuleContext, module_context
 
 from . import service
-from .schemas import AuthorizeOut, CallbackIn, CallbackOut, CredentialsIn, ProviderOut, TestOut
+from .schemas import (
+    AppCredentialsIn,
+    AuthorizeIn,
+    AuthorizeOut,
+    CallbackIn,
+    CallbackOut,
+    CredentialsIn,
+    ProviderOut,
+    TestOut,
+)
 
 router = APIRouter()
 ctx_dep = module_context("connectivity")
@@ -22,8 +31,24 @@ async def oauth_callback(body: CallbackIn, ctx: ModuleContext = Depends(ctx_dep)
 
 
 @router.post("/connectivity/{provider}/authorize", response_model=AuthorizeOut)
-async def authorize(provider: str, ctx: ModuleContext = Depends(ctx_dep)) -> AuthorizeOut:
-    return await service.authorize(ctx, provider)
+async def authorize(provider: str, body: AuthorizeIn | None = None,
+                    ctx: ModuleContext = Depends(ctx_dep)) -> AuthorizeOut:
+    """Optional body `{redirect_uri}`: the web app's own `<origin>/connect/callback`; only origins in
+    APP_BASE_URL / CORS_ORIGINS are accepted. Default: APP_BASE_URL."""
+    return await service.authorize(ctx, provider, body)
+
+
+@router.put("/connectivity/{provider}/app-credentials", response_model=ProviderOut)
+async def save_app_credentials(provider: str, body: AppCredentialsIn,
+                               ctx: ModuleContext = Depends(ctx_dep)) -> ProviderOut:
+    """Managers: the provider's OAuth app registration for this workspace. Secrets are write-only."""
+    return await service.save_app_credentials(ctx, provider, body)
+
+
+@router.delete("/connectivity/{provider}/app-credentials", status_code=204)
+async def delete_app_credentials(provider: str, ctx: ModuleContext = Depends(ctx_dep)) -> Response:
+    await service.delete_app_credentials(ctx, provider)
+    return Response(status_code=204)
 
 
 @router.post("/connectivity/{provider}/credentials", response_model=ProviderOut)

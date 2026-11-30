@@ -43,12 +43,12 @@ export function JoinPreviewCard({ preview, className }: { preview: JoinPreview; 
       className={cn("rounded-[var(--radius-lg)]", className)}>
       <Card className="grid gap-3 p-4" aria-label={`Preview: ${o.name}`}>
         <div className="flex items-center gap-3">
-          {o.logo_url ? <img src={o.logo_url} alt="" className="size-10 rounded-md object-cover" /> : (
-            <span className="grid size-10 place-items-center rounded-md bg-[var(--accent-soft)] text-[var(--accent-strong)]"><Building2 className="size-5" aria-hidden /></span>
+          {o.logo_url ? <img src={o.logo_url} alt="" className="size-10 shrink-0 rounded-md object-cover" /> : (
+            <span className="grid size-10 shrink-0 place-items-center rounded-md bg-[var(--accent-soft)] text-[var(--accent-strong)]"><Building2 className="size-5" aria-hidden /></span>
           )}
           <div className="min-w-0">
-            <p className="truncate font-semibold">{o.name}</p>
-            <p className="flex items-center gap-1 text-sm text-[var(--muted)]"><Users className="size-3.5" aria-hidden /> {o.member_count} {o.member_count === 1 ? "member" : "members"}</p>
+            <p className="truncate font-semibold" title={o.name}>{o.name}</p>
+            <p className="flex items-center gap-1 text-sm tabular-nums text-[var(--muted)]"><Users className="size-3.5 shrink-0" aria-hidden /> {o.member_count} {o.member_count === 1 ? "member" : "members"}</p>
           </div>
         </div>
         <dl className="grid gap-2 text-sm">
@@ -57,7 +57,7 @@ export function JoinPreviewCard({ preview, className }: { preview: JoinPreview; 
             <dt className="text-[var(--muted)]">Workspaces you'll get</dt>
             <dd>
               {preview.workspaces.length ? (
-                <ul className="flex flex-wrap gap-1.5">{preview.workspaces.map((w) => <li key={w.id}><Badge>{w.name}</Badge></li>)}</ul>
+                <ul className="flex min-w-0 flex-wrap gap-1.5">{preview.workspaces.map((w) => <li key={w.id} className="min-w-0 max-w-full"><Badge>{w.name}</Badge></li>)}</ul>
               ) : <span>None yet — an admin can add you to workspaces or projects.</span>}
             </dd>
           </div>
@@ -93,9 +93,9 @@ export function OneTimeCode({ code, orgName }: { code: string; orgName?: string 
   const link = typeof window !== "undefined" ? `${window.location.origin}/join/${code}` : `/join/${code}`;
   return (
     <div className="grid gap-3 rounded-[var(--radius-lg)] border border-[var(--accent)] bg-[var(--accent-soft)] p-4" role="group" aria-label="New join code">
-      <p className="text-sm">Share this code{orgName ? ` so people can join ${orgName}` : ""}.</p>
+      <p className="text-sm [overflow-wrap:anywhere]">Share this code{orgName ? ` so people can join ${orgName}` : ""}.</p>
       <div className="flex flex-wrap items-center gap-2">
-        <code className="rounded-md bg-[var(--surface)] px-3 py-2 font-mono text-lg font-semibold tracking-[0.15em]" data-testid="join-code">{code}</code>
+        <code className="max-w-full rounded-md bg-[var(--surface)] px-3 py-2 font-mono text-lg font-semibold tracking-[0.15em] [overflow-wrap:anywhere]" data-testid="join-code">{code}</code>
         <CopyButton text={code} label="Copy code" />
         <CopyButton text={link} label="Copy link" />
       </div>

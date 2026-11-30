@@ -12,6 +12,7 @@ import {
 import { addDays, fmtMinutes, isoDate, parseIso, weekStart, wk, worklogsApi, type Worklog } from "./api";
 import { LogTimeDialog, type Target } from "./log-dialog";
 import { Timer } from "./timer";
+import { ProjectWorkLog, TodayLogSummary, TodayLogWidget, WorkLogPage } from "./work-log";
 
 const DAY = (d: Date) => d.toLocaleDateString("en-GB", { weekday: "short", day: "numeric" });
 
@@ -63,10 +64,10 @@ function TimesheetPage({ workspace: ws, searchParams }: ModulePageProps) {
       {canLog && <div className="mb-4"><Timer ws={ws} /></div>}
       <div className="mb-3 flex flex-wrap items-center gap-2">
         <Button variant="ghost" size="icon-sm" aria-label="Previous week" onClick={() => go(addDays(monday, -7))}><ChevronLeft /></Button>
-        <h2 className="text-sm font-semibold" aria-live="polite">Week of {monday.toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" })}</h2>
+        <h2 className="aay-section-title whitespace-nowrap text-sm font-semibold tabular-nums" aria-live="polite">Week of {monday.toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" })}</h2>
         <Button variant="ghost" size="icon-sm" aria-label="Next week" onClick={() => go(addDays(monday, 7))}><ChevronRight /></Button>
         <Button variant="secondary" size="sm" onClick={() => go(new Date())}>This week</Button>
-        <span className="ml-auto text-sm">Total <strong>{fmtMinutes(data?.total_minutes ?? 0)}</strong></span>
+        <span className="ml-auto whitespace-nowrap text-sm tabular-nums">Total <strong>{fmtMinutes(data?.total_minutes ?? 0)}</strong></span>
       </div>
       {isLoading ? <LoadingRows rows={5} /> : error ? <ErrorState error={error} retry={refetch} /> : (
         <>
@@ -75,9 +76,9 @@ function TimesheetPage({ workspace: ws, searchParams }: ModulePageProps) {
               <caption className="sr-only">Minutes logged per day this week</caption>
               <thead>
                 <tr className="border-b border-[var(--border)] text-left text-xs text-[var(--muted)]">
-                  <th scope="col" className="px-3 py-2 font-medium">Task / project</th>
-                  {days.map((d) => <th key={isoDate(d)} scope="col" className={cn("px-2 py-2 text-right font-medium", isoDate(d) === today && "text-[var(--accent-strong)]")}>{DAY(d)}</th>)}
-                  <th scope="col" className="px-3 py-2 text-right font-medium">Total</th>
+                  <th scope="col" className="w-full px-3 py-2 font-medium">Task / project</th>
+                  {days.map((d) => <th key={isoDate(d)} scope="col" className={cn("whitespace-nowrap px-2 py-2 text-right font-medium", isoDate(d) === today && "text-[var(--accent-strong)]")}>{DAY(d)}</th>)}
+                  <th scope="col" className="whitespace-nowrap px-3 py-2 text-right font-medium">Total</th>
                 </tr>
               </thead>
               <tbody>
@@ -90,7 +91,7 @@ function TimesheetPage({ workspace: ws, searchParams }: ModulePageProps) {
                   const total = Object.values(r.byDay).reduce((a, b) => a + b, 0);
                   return (
                     <tr key={key} className="border-b border-[var(--border)]">
-                      <th scope="row" className="max-w-56 truncate px-3 py-2 text-left font-normal">{r.target?.title ?? "General"}</th>
+                      <th scope="row" className="max-w-56 truncate px-3 py-2 text-left font-normal" title={r.target?.title ?? "General"}>{r.target?.title ?? "General"}</th>
                       {days.map((d) => {
                         const iso = isoDate(d);
                         const v = r.byDay[iso];
@@ -99,14 +100,14 @@ function TimesheetPage({ workspace: ws, searchParams }: ModulePageProps) {
                             {canLog ? (
                               <button type="button" onClick={() => setDialog({ open: true, date: iso, target: r.target })}
                                 aria-label={`Log time on ${r.target?.title ?? "general"} for ${DAY(d)}${v ? ` (currently ${fmtMinutes(v)})` : ""}`}
-                                className="w-full rounded px-1 py-1 tabular-nums hover:bg-[var(--surface-2)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)]">
+                                className="w-full whitespace-nowrap rounded px-1 py-1 tabular-nums hover:bg-[var(--surface-2)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)]">
                                 {v ? fmtMinutes(v) : <span className="text-[var(--muted)]">·</span>}
                               </button>
                             ) : <span className="tabular-nums">{v ? fmtMinutes(v) : "·"}</span>}
                           </td>
                         );
                       })}
-                      <td className="px-3 py-2 text-right font-medium tabular-nums">{fmtMinutes(total)}</td>
+                      <td className="whitespace-nowrap px-3 py-2 text-right font-medium tabular-nums">{fmtMinutes(total)}</td>
                     </tr>
                   );
                 })}
@@ -114,8 +115,8 @@ function TimesheetPage({ workspace: ws, searchParams }: ModulePageProps) {
               <tfoot>
                 <tr className="text-xs">
                   <th scope="row" className="px-3 py-2 text-left font-medium">Day total</th>
-                  {days.map((d) => <td key={isoDate(d)} className="px-2 py-2 text-right tabular-nums">{fmtMinutes(dayTotal(isoDate(d)))}</td>)}
-                  <td className="px-3 py-2 text-right font-semibold tabular-nums">{fmtMinutes(data?.total_minutes ?? 0)}</td>
+                  {days.map((d) => <td key={isoDate(d)} className="whitespace-nowrap px-2 py-2 text-right tabular-nums">{fmtMinutes(dayTotal(isoDate(d)))}</td>)}
+                  <td className="whitespace-nowrap px-3 py-2 text-right font-semibold tabular-nums">{fmtMinutes(data?.total_minutes ?? 0)}</td>
                 </tr>
               </tfoot>
             </table>
@@ -125,13 +126,13 @@ function TimesheetPage({ workspace: ws, searchParams }: ModulePageProps) {
               <CardHeader><CardTitle>Entries</CardTitle></CardHeader>
               <ul className="divide-y divide-[var(--border)]">
                 {items.map((w) => (
-                  <li key={w.id} className="flex flex-wrap items-center gap-3 px-4 py-2 text-sm">
-                    <span className="w-20 text-xs text-[var(--muted)]">{DAY(parseIso(w.work_date))}</span>
-                    <span className="min-w-0 flex-1 truncate">{w.task_title ?? w.project_name ?? "General"}{w.note && <span className="text-[var(--muted)]"> · {w.note}</span>}</span>
-                    {w.billable && <Badge tone="success">Billable</Badge>}
-                    <span className="w-16 text-right font-medium tabular-nums">{fmtMinutes(w.minutes)}</span>
+                  <li key={w.id} className="flex items-center gap-3 px-4 py-2 text-sm">
+                    <span className="w-14 shrink-0 whitespace-nowrap text-xs tabular-nums text-[var(--muted)] sm:w-20">{DAY(parseIso(w.work_date))}</span>
+                    <span className="min-w-0 flex-1 truncate" title={[w.task_title ?? w.project_name ?? "General", w.note].filter(Boolean).join(" · ")}>{w.task_title ?? w.project_name ?? "General"}{w.note && <span className="text-[var(--muted)]"> · {w.note}</span>}</span>
+                    {w.billable && <Badge tone="success" className="shrink-0">Billable</Badge>}
+                    <span className="w-16 shrink-0 whitespace-nowrap text-right font-medium tabular-nums">{fmtMinutes(w.minutes)}</span>
                     {w.user.id === me?.user.id && (
-                      <span className="flex gap-1">
+                      <span className="flex shrink-0 gap-1">
                         <Button variant="ghost" size="icon-sm" aria-label={`Edit ${fmtMinutes(w.minutes)} entry`} onClick={() => setDialog({ open: true, editing: w })}><Pencil /></Button>
                         <Button variant="ghost" size="icon-sm" aria-label={`Delete ${fmtMinutes(w.minutes)} entry`} onClick={() => confirm("Delete this worklog?") && remove.mutate(w.id)}><Trash2 /></Button>
                       </span>
@@ -177,7 +178,7 @@ function ProjectTime({ workspace: ws, project }: ProjectTabProps) {
         <NativeSelect id="pt-range" className="w-36" value={range} onChange={(e) => setRange(e.target.value as typeof range)}>
           <option value="all">All time</option><option value="month">This month</option><option value="week">This week</option>
         </NativeSelect>
-        <span className="text-sm">Total <strong>{fmtMinutes(t.minutes)}</strong> · billable {fmtMinutes(t.billable_minutes)}</span>
+        <span className="text-sm tabular-nums">Total <strong>{fmtMinutes(t.minutes)}</strong> · billable {fmtMinutes(t.billable_minutes)}</span>
         {canLog && <Button className="ml-auto" onClick={() => setOpen(true)}><Plus /> Log time</Button>}
       </div>
       {t.members.length === 0 ? (
@@ -186,7 +187,7 @@ function ProjectTime({ workspace: ws, project }: ProjectTabProps) {
           action={canLog ? <Button onClick={() => setOpen(true)}><Plus /> Log time</Button> : undefined} />
       ) : (
         <div className="grid gap-4 lg:grid-cols-2">
-          <Card>
+          <Card className="h-full">
             <CardHeader><CardTitle>By member</CardTitle></CardHeader>
             <CardContent>
               <ul className="grid gap-2">
@@ -194,8 +195,8 @@ function ProjectTime({ workspace: ws, project }: ProjectTabProps) {
                   <li key={m.user.id} className="grid gap-1">
                     <div className="flex items-center gap-2 text-sm">
                       <Avatar name={m.user.display_name} src={m.user.avatar_url} size={22} />
-                      <span className="flex-1 truncate">{m.user.display_name}</span>
-                      <span className="tabular-nums">{fmtMinutes(m.minutes)}</span>
+                      <span className="min-w-0 flex-1 truncate" title={m.user.display_name}>{m.user.display_name}</span>
+                      <span className="shrink-0 whitespace-nowrap tabular-nums">{fmtMinutes(m.minutes)}</span>
                     </div>
                     <div className="h-1.5 overflow-hidden rounded-full bg-[var(--surface-2)]" aria-hidden>
                       <div className="h-full rounded-full bg-[var(--accent)]" style={{ width: `${Math.round((100 * m.minutes) / Math.max(1, t.members[0]!.minutes))}%` }} />
@@ -205,15 +206,15 @@ function ProjectTime({ workspace: ws, project }: ProjectTabProps) {
               </ul>
             </CardContent>
           </Card>
-          <Card>
+          <Card className="h-full">
             <CardHeader><CardTitle>Recent entries</CardTitle></CardHeader>
             <ul className="divide-y divide-[var(--border)]">
               {(recent.data?.items ?? []).slice(0, 20).map((w) => (
                 <li key={w.id} className="flex items-center gap-2 px-4 py-2 text-sm">
                   <Avatar name={w.user.display_name} src={w.user.avatar_url} size={20} />
-                  <span className="min-w-0 flex-1 truncate">{w.task_title ?? "Project"}{w.note && <span className="text-[var(--muted)]"> · {w.note}</span>}</span>
-                  <span className="text-xs text-[var(--muted)]">{DAY(parseIso(w.work_date))}</span>
-                  <span className="w-14 text-right tabular-nums">{fmtMinutes(w.minutes)}</span>
+                  <span className="min-w-0 flex-1 truncate" title={[w.task_title ?? "Project", w.note].filter(Boolean).join(" · ")}>{w.task_title ?? "Project"}{w.note && <span className="text-[var(--muted)]"> · {w.note}</span>}</span>
+                  <span className="shrink-0 whitespace-nowrap text-xs tabular-nums text-[var(--muted)]">{DAY(parseIso(w.work_date))}</span>
+                  <span className="w-14 shrink-0 whitespace-nowrap text-right tabular-nums">{fmtMinutes(w.minutes)}</span>
                   {(canManage || w.user.id === me?.user.id) && (
                     <Button variant="ghost" size="icon-sm" aria-label="Delete entry" onClick={() => confirm("Delete this worklog?") && remove.mutate(w.id)}><Trash2 /></Button>
                   )}
@@ -239,7 +240,7 @@ function ThisWeekWidget({ workspace: ws }: WidgetProps) {
   const max = Math.max(60, ...per);
   return (
     <div className="grid gap-3">
-      <p className="text-2xl font-semibold tabular-nums">{fmtMinutes(data?.total_minutes ?? 0)}<span className="ml-1 text-sm font-normal text-[var(--muted)]">this week</span></p>
+      <p className="truncate text-2xl font-semibold tabular-nums">{fmtMinutes(data?.total_minutes ?? 0)}<span className="ml-1 text-sm font-normal text-[var(--muted)]">this week</span></p>
       <ol className="flex h-16 items-end gap-1" aria-label="Minutes per day">
         {per.map((m, i) => (
           <li key={days[i]} className="flex flex-1 flex-col items-center gap-1">
@@ -259,14 +260,20 @@ function TodayTime({ workspace: ws }: { workspace: WorkspaceInfo }) {
   const { data } = useQuery({ queryKey: wk.list(ws.id, q), queryFn: () => worklogsApi.list(ws.id, q) });
   if (!data) return null;
   return (
-    <p className="text-sm">Time logged today: <strong>{fmtMinutes(data.total_minutes)}</strong> · <Link className="underline" href={`/w/${ws.slug}/time`}>Timesheet</Link></p>
+    <div className="grid gap-1">
+      <p className="text-sm">Time logged today: <strong>{fmtMinutes(data.total_minutes)}</strong> · <Link className="underline" href={`/w/${ws.slug}/time`}>Timesheet</Link></p>
+      <TodayLogSummary ws={ws} />
+    </div>
   );
 }
 
 export default defineModule({
   key: "worklogs",
-  pages: { time: TimesheetPage },
-  widgets: { "worklogs.this_week": ThisWeekWidget },
-  projectTabs: [{ key: "time", label: "Time", order: 30, Component: ProjectTime }],
+  pages: { time: TimesheetPage, "work-log": WorkLogPage },
+  widgets: { "worklogs.this_week": ThisWeekWidget, "worklogs.today_log": TodayLogWidget },
+  projectTabs: [
+    { key: "time", label: "Time", order: 30, Component: ProjectTime },
+    { key: "work-log", label: "Work log", order: 31, Component: ProjectWorkLog },
+  ],
   Today: TodayTime,
 });

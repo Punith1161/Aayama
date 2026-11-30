@@ -14,7 +14,7 @@ export default defineConfig({
   esbuild: { jsx: "automatic" },
   test: {
     environment: "node",
-    include: ["src/**/*.test.{ts,tsx}"],
+    include: ["src/**/*.test.{ts,tsx}", "../../modules/*/frontend/**/*.test.{ts,tsx}"],
     exclude: ["e2e/**", "node_modules/**"],
   },
 });

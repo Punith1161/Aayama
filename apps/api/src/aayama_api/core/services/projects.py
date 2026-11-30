@@ -177,9 +177,13 @@ async def add_member(conn: AsyncConnection, actor: Actor, ws_id: uuid.UUID, proj
                 entity_type="user", entity_id=user_id, actor_id=actor.id, workspace_id=ws_id,
                 data={"project_id": str(project_id), "role": role, "previous": existing}, ip=actor.ip)
     if existing is None:
-        name = await fetch_val(conn, "select name from core.projects where id = :p", p=project_id)
+        proj = await fetch_one(conn, """select p.name, p.slug, w.slug as ws_slug from core.projects p
+                                        join core.workspaces w on w.id = p.workspace_id where p.id = :p""",
+                               p=project_id)
+        assert proj is not None
         await notify(conn, user_id=user_id, workspace_id=ws_id, type="project.member_added",
-                     title=f"You were added to {name}", body=f"Role: {role}")
+                     title=f"You were added to {proj['name']}", body=f"Role: {role}",
+                     link=f"/w/{proj['ws_slug']}/projects/{proj['slug']}", actor_id=actor.id)
         await publish(conn, "project.member_added", {"project_id": str(project_id), "user_id": str(user_id),
                                                      "role": role}, workspace_id=ws_id, actor_id=actor.id)
 

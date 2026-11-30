@@ -56,7 +56,7 @@ def test_sanitize_allow_list_and_plain_text():
         {"type": "doc", "content": [{"type": "paragraph", "content": [{"type": "text", "text": "x", "marks": [
             {"type": "link", "attrs": {"href": " jav\tascript:alert(1)"}}]}]}]},
         {"type": "doc", "content": [{"type": "paragraph", "content": [{"type": "text", "text": "x", "marks": [
-            {"type": "underline"}]}]}]},
+            {"type": "textStyle"}]}]}]},
         {"type": "doc", "content": [{"type": "image", "attrs": {"src": "x"}}]},
         {"type": "paragraph"},
         {"type": "doc", "content": [{"type": "doc"}]},
@@ -67,6 +67,56 @@ def test_sanitize_allow_list_and_plain_text():
             sanitize_doc(bad)
     assert sanitize_doc({"type": "doc", "content": [{"type": "paragraph", "content": [{"type": "text", "text": "m", "marks": [
         {"type": "link", "attrs": {"href": "mailto:a@b.co"}}]}]}]})[1] == "m"
+
+
+def test_sanitize_block_editor_nodes():
+    content = {"type": "doc", "content": [
+        {"type": "taskList", "content": [
+            {"type": "taskItem", "attrs": {"checked": True, "data-x": "1"}, "content": [
+                {"type": "paragraph", "content": [{"type": "text", "text": "Done"}]}]},
+            {"type": "taskItem", "content": [
+                {"type": "paragraph", "content": [{"type": "text", "text": "Todo", "marks": [
+                    {"type": "highlight", "attrs": {"color": "red"}}, {"type": "underline"}]}]}]},
+        ]},
+        {"type": "details", "attrs": {"open": False}, "content": [
+            {"type": "detailsSummary", "content": [{"type": "text", "text": "More"}]},
+            {"type": "detailsContent", "content": [{"type": "paragraph", "content": [{"type": "text", "text": "Hidden"}]}]},
+        ]},
+        {"type": "callout", "attrs": {"style": "x"}, "content": [
+            {"type": "paragraph", "content": [{"type": "text", "text": "Heads up"}]}]},
+        {"type": "horizontalRule"},
+    ]}
+    clean, plain = sanitize_doc(content)
+    tasks = clean["content"][0]["content"]
+    assert tasks[0]["attrs"] == {"checked": True} and "attrs" not in tasks[1]
+    assert tasks[1]["content"][0]["content"][0]["marks"] == [{"type": "highlight"}, {"type": "underline"}]
+    assert clean["content"][1]["attrs"] == {"open": False}
+    assert "attrs" not in clean["content"][2]
+    assert plain == "Done\nTodo\nMore\nHidden\nHeads up"
+    for bad in (
+        {"type": "doc", "content": [{"type": "taskList", "content": [{"type": "taskItem", "attrs": {"checked": "yes"}}]}]},
+        {"type": "doc", "content": [{"type": "taskItem", "content": [{"type": "paragraph"}]}]},
+        {"type": "doc", "content": [{"type": "bulletList", "content": [{"type": "taskItem"}]}]},
+        {"type": "doc", "content": [{"type": "detailsSummary"}]},
+        {"type": "doc", "content": [{"type": "details", "attrs": {"open": 1}}]},
+        {"type": "doc", "content": [{"type": "paragraph", "content": [{"type": "listItem"}]}]},
+    ):
+        with pytest.raises(UnsafeContent):
+            sanitize_doc(bad)
+
+
+async def test_block_nodes_round_trip(api, office):
+    base, editor = office["base"], office["editor"]
+    body = {"type": "doc", "content": [
+        {"type": "taskList", "content": [{"type": "taskItem", "attrs": {"checked": False}, "content": [
+            {"type": "paragraph", "content": [{"type": "text", "text": "Call the plumber"}]}]}]},
+        {"type": "callout", "content": [{"type": "paragraph", "content": [
+            {"type": "text", "text": "Remember", "marks": [{"type": "highlight"}]}]}]},
+    ]}
+    n = await api.req("POST", f"{base}/notes", editor, 201, json={"title": "Blocks", "content": body})
+    assert n["content"] == body and n["excerpt"] == "Call the plumber Remember"
+    hit = await api.req("GET", f"{base}/notes?q=plumber", editor, 200)
+    assert [x["id"] for x in hit["items"]] == [n["id"]]
 
 
 async def test_note_crud_etag_and_events(api, office, migrated_dsn, dispatcher):

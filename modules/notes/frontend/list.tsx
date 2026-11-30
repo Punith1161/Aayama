@@ -10,6 +10,7 @@ import {
   ApiError, ErrorState, LoadingRows, PageHeader, KiriEmpty, toast, usePermission, type ModulePageProps, type WorkspaceInfo,
 } from "@aayama/sdk";
 import { displayTitle, noteKeys, notesApi, type NoteFilters, type NoteSummary } from "./api";
+import { keysFor } from "./menus";
 
 export function useCreateNote(ws: WorkspaceInfo, projectId?: string | null) {
   const router = useRouter();
@@ -32,20 +33,20 @@ function NoteCard({ ws, n }: { ws: WorkspaceInfo; n: NoteSummary }) {
     onSettled: () => qc.invalidateQueries({ queryKey: [...noteKeys.all(ws.id), "list"] }),
   });
   return (
-    <Card className="relative grid gap-1.5 p-4 transition-shadow hover:shadow-[var(--shadow-lg)]">
-      <div className="flex items-start gap-2">
-        <Link href={`/w/${ws.slug}/notes/${n.slug}`} className={cn("min-w-0 flex-1 truncate font-medium after:absolute after:inset-0 hover:underline", !n.title.trim() && "text-[var(--muted)]")}>
+    <Card interactive className="relative flex h-full flex-col gap-1.5 p-4">
+      <div className="flex min-w-0 items-start gap-2">
+        <Link href={`/w/${ws.slug}/notes/${n.slug}`} title={displayTitle(n.title)} className={cn("min-w-0 flex-1 truncate font-medium after:absolute after:inset-0 after:rounded-[inherit] hover:underline", !n.title.trim() && "text-[var(--muted)]")}>
           {displayTitle(n.title)}
         </Link>
         <button type="button" onClick={() => toggle.mutate(!fav)} aria-pressed={fav} aria-label={fav ? `Unstar ${displayTitle(n.title)}` : `Star ${displayTitle(n.title)}`}
-          className="relative z-10 rounded p-0.5 text-[var(--muted)] hover:text-[var(--warning)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)]">
+          className="relative z-10 -mr-0.5 shrink-0 rounded p-0.5 text-[var(--muted)] hover:text-[var(--warning)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)]">
           <Star className={cn("size-4", fav && "fill-[var(--warning)] text-[var(--warning)]")} />
         </button>
       </div>
-      {n.excerpt && <p className="line-clamp-2 text-sm text-[var(--muted)]">{n.excerpt}</p>}
-      <div className="flex flex-wrap items-center gap-1.5 text-xs text-[var(--muted)]">
-        {n.tags.map((t) => <Badge key={t}>#{t}</Badge>)}
-        <span className="ml-auto">{formatDistanceToNow(new Date(n.updated_at), { addSuffix: true })}</span>
+      {n.excerpt && <p className="line-clamp-2 text-sm text-[var(--muted)] [overflow-wrap:anywhere]">{n.excerpt}</p>}
+      <div className="mt-auto flex min-w-0 items-center gap-1.5 pt-1 text-xs text-[var(--muted)]">
+        <div className="flex min-w-0 flex-1 flex-wrap gap-1.5 [&>*]:max-w-[10rem]">{n.tags.map((t) => <Badge key={t}>{`#${t}`}</Badge>)}</div>
+        <span className="shrink-0 whitespace-nowrap">{formatDistanceToNow(new Date(n.updated_at), { addSuffix: true })}</span>
       </div>
     </Card>
   );
@@ -69,7 +70,7 @@ export function NotesList({ ws, filters, emptyAction }: { ws: WorkspaceInfo; fil
   }
   return (
     <>
-      <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">{items.map((n) => <NoteCard key={n.id} ws={ws} n={n} />)}</div>
+      <div className="grid auto-rows-fr gap-3 md:grid-cols-2 xl:grid-cols-3">{items.map((n) => <NoteCard key={n.id} ws={ws} n={n} />)}</div>
       {q.hasNextPage && <div className="mt-4 text-center"><Button variant="ghost" onClick={() => q.fetchNextPage()} loading={q.isFetchingNextPage}>Load more</Button></div>}
     </>
   );
@@ -97,13 +98,15 @@ export function NotesIndex({ workspace: ws, searchParams }: ModulePageProps) {
     return () => clearTimeout(t);
   }, [text, qParam, go]);
 
-  const newBtn = canCreate ? <Button onClick={() => create.mutate()} loading={create.isPending}><Plus /> New note</Button> : undefined;
+  const newBtn = canCreate
+    ? <Button onClick={() => create.mutate()} loading={create.isPending} title={`New note (${keysFor("Mod+Alt+N").join("+")})`}><Plus /> New note</Button>
+    : undefined;
   return (
     <>
       <PageHeader title="Notes" icon="notebook" description="Ideas, meeting notes and plans." actions={newBtn} />
       <div className="mb-4 grid gap-3">
         <div className="flex flex-wrap items-center gap-2">
-          <div className="relative min-w-56 flex-1">
+          <div className="relative min-w-0 flex-[1_1_14rem]">
             <Search className="pointer-events-none absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-[var(--muted)]" aria-hidden />
             <label htmlFor="notes-q" className="sr-only">Search notes</label>
             <Input id="notes-q" type="search" className="pl-8" placeholder="Search titles and text…  (use quotes for phrases, -word to exclude)"
@@ -117,9 +120,9 @@ export function NotesIndex({ workspace: ws, searchParams }: ModulePageProps) {
           <div className="flex flex-wrap gap-1.5" role="group" aria-label="Filter by tag">
             {tags.data!.map((t) => (
               <button key={t.tag} type="button" aria-pressed={tag === t.tag} onClick={() => go({ tag: tag === t.tag ? null : t.tag })}
-                className={cn("rounded-full border px-2 py-0.5 text-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)]",
+                title={`#${t.tag}`} className={cn("inline-flex max-w-[14rem] items-center gap-1 rounded-full border px-2 py-0.5 text-xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)]",
                   tag === t.tag ? "border-transparent bg-[var(--accent)] text-[var(--accent-fg)]" : "border-[var(--border)] hover:bg-[var(--surface-2)]")}>
-                #{t.tag} <span className="opacity-70">{t.count}</span>
+                <span className="min-w-0 truncate">#{t.tag}</span> <span className="shrink-0 tabular-nums opacity-70">{t.count}</span>
               </button>
             ))}
           </div>

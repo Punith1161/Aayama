@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { format, formatDistanceToNow } from "date-fns";
-import { ArrowLeft, Link2, Mail, MailOpen, PenSquare, Plug, Search, Settings2, Trash2 } from "lucide-react";
+import { ArrowLeft, FolderInput, Link2, Mail, MailOpen, PenSquare, Plug, Search, Settings2, Trash2, Wand2 } from "lucide-react";
 import {
   Badge, Button, Card, Dialog, DialogContent, DialogFooter, Field, Input, NativeSelect, Textarea, cn,
 } from "@aayama/ui";
@@ -12,7 +12,10 @@ import {
   ApiError, ErrorState, Icon, LinkedItemsPanel, LoadingRows, PageHeader, KiriEmpty, api, defineModule, toast,
   usePermission, type ModulePageProps, type Project, type ProjectTabProps, type WidgetProps, type WorkspaceInfo,
 } from "@aayama/sdk";
-import { CATEGORIES, CATEGORY_LABEL, mailApi, type Category, type Message, type MessageInput } from "./api";
+import {
+  CATEGORIES, CATEGORY_LABEL, mailApi, type Category, type MatchType, type Message, type MessageInput, type RuleField,
+} from "./api";
+import { MailAccountsDialog, MailAccountsPanel } from "./sync";
 
 const errMsg = (e: unknown, fallback: string) => (e instanceof ApiError ? e.message : fallback);
 const key = (ws: WorkspaceInfo, ...rest: unknown[]) => ["workspace", ws.id, "mailbox", ...rest];
@@ -38,7 +41,9 @@ function ComposeDialog({ ws, open, onOpenChange, onLogged }: { ws: WorkspaceInfo
         direction: f.direction, from_address: f.from_address.trim(), subject: f.subject, body_text: f.body_text,
         to_addresses: f.to.split(/[,;]/).map((s) => s.trim()).filter(Boolean),
         received_at: f.received_at ? new Date(f.received_at).toISOString() : undefined,
-        category: (f.category || undefined) as Category | undefined, project_id: f.project_id || null,
+        category: (f.category || undefined) as Category | undefined,
+        // "" → let rules route it (field omitted); "none" → private
+        ...(f.project_id ? { project_id: f.project_id === "none" ? null : f.project_id } : {}),
       };
       return mailApi.log(ws.id, body);
     },
@@ -70,7 +75,8 @@ function ComposeDialog({ ws, open, onOpenChange, onLogged }: { ws: WorkspaceInfo
             {ws.modules.includes("projects") && (
               <Field id="mb-proj" label="Project" hint="Project members will be able to read it">
                 <NativeSelect value={f.project_id} onChange={set("project_id")}>
-                  <option value="">Private (no project)</option>
+                  <option value="">Automatic (rules decide)</option>
+                  <option value="none">Private (no project)</option>
                   {(projects.data ?? []).map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
                 </NativeSelect>
               </Field>
@@ -84,49 +90,110 @@ function ComposeDialog({ ws, open, onOpenChange, onLogged }: { ws: WorkspaceInfo
 }
 
 // ------------------------------------------------------------------ rules
+const FIELD_LABEL: Record<RuleField, string> = { from: "Sender", subject: "Subject", body: "Message", folder: "Folder / label" };
+
 function RulesDialog({ ws, open, onOpenChange }: { ws: WorkspaceInfo; open: boolean; onOpenChange: (o: boolean) => void }) {
   const qc = useQueryClient();
   const canCreate = usePermission("mail.create");
   const canDelete = usePermission("mail.delete");
+  const canUpdate = usePermission("mail.update");
+  const hasProjects = ws.modules.includes("projects");
   const rules = useQuery({ queryKey: key(ws, "rules"), queryFn: () => mailApi.rules(ws.id), enabled: open });
-  const [f, setF] = React.useState({ field: "from" as "from" | "subject" | "body", contains: "", category: "important" as Category });
+  const projects = useProjects(ws, open && canCreate);
+  const clients = useQuery({ queryKey: key(ws, "client-emails"), queryFn: () => mailApi.clientEmails(ws.id),
+    enabled: open && canCreate && hasProjects && ws.modules.includes("clients") });
+  const empty = { field: "from" as RuleField, match_type: "contains" as MatchType, contains: "", category: "" as Category | "", project_id: "" };
+  const [f, setF] = React.useState(empty);
+  const valid = !!f.contains.trim() && (!!f.category || !!f.project_id);
   const add = useMutation({
-    mutationFn: () => mailApi.addRule(ws.id, { ...f, contains: f.contains.trim(), position: (rules.data?.length ?? 0) }),
-    onSuccess: () => { setF({ ...f, contains: "" }); qc.invalidateQueries({ queryKey: key(ws, "rules") }); },
+    mutationFn: () => mailApi.addRule(ws.id, {
+      field: f.field, match_type: f.match_type, contains: f.contains.trim(), category: f.category || null,
+      project_id: f.project_id || null, position: (rules.data?.length ?? 0),
+    }),
+    onSuccess: (r) => {
+      setF({ ...f, contains: "" }); qc.invalidateQueries({ queryKey: key(ws, "rules") });
+      toast.success(r.project_name ? `New mail matching “${r.contains}” will go to ${r.project_name}` : "Rule added");
+    },
     onError: (e) => toast.error(errMsg(e, "Couldn't add the rule")),
   });
   const remove = useMutation({
     mutationFn: (id: string) => mailApi.removeRule(ws.id, id),
     onSuccess: () => qc.invalidateQueries({ queryKey: key(ws, "rules") }),
+    onError: (e) => toast.error(errMsg(e, "Couldn't delete the rule")),
   });
-  const FIELD_LABEL = { from: "Sender", subject: "Subject", body: "Message" };
+  const apply = useMutation({
+    mutationFn: () => mailApi.applyRules(ws.id),
+    onSuccess: (r) => {
+      qc.invalidateQueries({ queryKey: key(ws) });
+      toast.success(r.linked || r.categorised
+        ? `Filed ${r.linked} message${r.linked === 1 ? "" : "s"} into projects and sorted ${r.categorised}`
+        : `Checked ${r.scanned} messages. Nothing to change.`);
+    },
+    onError: (e) => toast.error(errMsg(e, "Couldn't apply the rules")),
+  });
+  const fromClient = (email: string) => { if (email) setF({ ...f, field: "from", match_type: "contains", contains: email }); };
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent wide title="Sorting rules" description="When you log a message without choosing a category, the first matching rule decides where it goes. Rules are personal.">
+      <DialogContent wide title="Sorting rules" description="Rules run in order on new mail (synced or logged). The first matching rule with a category sorts it; the first matching rule with a project files it there. Rules are personal.">
         {rules.isLoading ? <LoadingRows rows={2} /> : rules.error ? <ErrorState error={rules.error} retry={rules.refetch} /> : (
-          (rules.data ?? []).length === 0 ? <p className="text-sm text-[var(--muted)]">No rules yet. Everything lands in Inbox.</p> : (
+          (rules.data ?? []).length === 0 ? <p className="text-sm text-[var(--muted)]">No rules yet. Everything lands in Inbox, unfiled. Tip: “Sender contains @yourclient.com → move to project” files a client's mail automatically.</p> : (
             <ol className="grid gap-2">
               {rules.data!.map((r, i) => (
                 <li key={r.id} className="flex items-center gap-2 rounded-md border border-[var(--border)] px-3 py-2 text-sm">
-                  <span className="text-xs text-[var(--muted)]">{i + 1}.</span>
-                  <span className="flex-1">If <strong>{FIELD_LABEL[r.field]}</strong> contains “{r.contains}” → <Badge>{CATEGORY_LABEL[r.category]}</Badge></span>
-                  {canDelete && <Button variant="ghost" size="icon-sm" aria-label={`Delete rule ${r.contains}`} onClick={() => remove.mutate(r.id)}><Trash2 /></Button>}
+                  <span className="w-5 shrink-0 text-right text-xs tabular-nums text-[var(--muted)]">{i + 1}.</span>
+                  <span className="flex min-w-0 flex-1 flex-wrap items-center gap-1">
+                    If <strong>{FIELD_LABEL[r.field]}</strong> {r.match_type === "equals" ? "is" : "contains"} <span className="min-w-0 [overflow-wrap:anywhere]">“{r.contains}”</span> →
+                    {r.category && <Badge>{CATEGORY_LABEL[r.category]}</Badge>}
+                    {r.project_id && <Badge tone="accent" title={r.project_name ?? "Project"}><FolderInput className="size-3" aria-hidden /> <span className="min-w-0 truncate">{r.project_name ?? "Project"}</span></Badge>}
+                  </span>
+                  {canDelete && <Button variant="ghost" size="icon-sm" className="shrink-0" aria-label={`Delete rule ${r.contains}`} onClick={() => remove.mutate(r.id)}><Trash2 /></Button>}
                 </li>
               ))}
             </ol>
           )
         )}
         {canCreate && (
-          <form className="grid gap-2 sm:grid-cols-[8rem_1fr_9rem_auto] sm:items-end" onSubmit={(e) => { e.preventDefault(); if (f.contains.trim()) add.mutate(); }}>
-            <Field id="rule-field" label="If"><NativeSelect value={f.field} onChange={(e) => setF({ ...f, field: e.target.value as typeof f.field })}>
-              <option value="from">Sender</option><option value="subject">Subject</option><option value="body">Message</option>
-            </NativeSelect></Field>
-            <Field id="rule-contains" label="contains"><Input maxLength={200} value={f.contains} onChange={(e) => setF({ ...f, contains: e.target.value })} placeholder="@bank.com" /></Field>
-            <Field id="rule-cat" label="move to"><NativeSelect value={f.category} onChange={(e) => setF({ ...f, category: e.target.value as Category })}>
-              {CATEGORIES.map((c) => <option key={c.key} value={c.key}>{c.label}</option>)}
-            </NativeSelect></Field>
-            <Button type="submit" loading={add.isPending} disabled={!f.contains.trim()}>Add rule</Button>
+          <form className="grid gap-2 rounded-md border border-[var(--border)] p-3" onSubmit={(e) => { e.preventDefault(); if (valid) add.mutate(); }}>
+            {(clients.data ?? []).length > 0 && (
+              <Field id="rule-client" label="Start from a client" hint="Fills in the client's email address">
+                <NativeSelect value="" onChange={(e) => fromClient(e.target.value)}>
+                  <option value="">Choose a client…</option>
+                  {clients.data!.map((c) => <option key={c.client_id} value={c.email}>{c.name} — {c.email}</option>)}
+                </NativeSelect>
+              </Field>
+            )}
+            <div className="grid gap-2 sm:grid-cols-[9rem_8rem_1fr]">
+              <Field id="rule-field" label="If"><NativeSelect value={f.field} onChange={(e) => setF({ ...f, field: e.target.value as RuleField, match_type: e.target.value === "folder" ? "equals" : f.match_type })}>
+                <option value="from">Sender</option><option value="subject">Subject</option><option value="body">Message</option><option value="folder">Folder / label</option>
+              </NativeSelect></Field>
+              <Field id="rule-match" label="Match"><NativeSelect value={f.match_type} onChange={(e) => setF({ ...f, match_type: e.target.value as MatchType })}>
+                <option value="contains">contains</option><option value="equals">is exactly</option>
+              </NativeSelect></Field>
+              <Field id="rule-contains" label="Text"><Input maxLength={200} value={f.contains} onChange={(e) => setF({ ...f, contains: e.target.value })}
+                placeholder={f.field === "folder" ? "Clients/Acme" : f.field === "from" ? "@acmeclient.com" : "invoice"} /></Field>
+            </div>
+            <div className="grid gap-2 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
+              <Field id="rule-cat" label="Category"><NativeSelect value={f.category} onChange={(e) => setF({ ...f, category: e.target.value as Category | "" })}>
+                <option value="">Don't change</option>
+                {CATEGORIES.map((c) => <option key={c.key} value={c.key}>{c.label}</option>)}
+              </NativeSelect></Field>
+              {hasProjects ? (
+                <Field id="rule-proj" label="Move to project" hint="Project members can read filed mail">
+                  <NativeSelect value={f.project_id} onChange={(e) => setF({ ...f, project_id: e.target.value })}>
+                    <option value="">No project</option>
+                    {(projects.data ?? []).map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
+                  </NativeSelect>
+                </Field>
+              ) : <span />}
+              <Button type="submit" loading={add.isPending} disabled={!valid}>Add rule</Button>
+            </div>
+            {!f.category && !f.project_id && f.contains.trim() && <p className="text-xs text-[var(--muted)]">Choose a category, a project, or both.</p>}
           </form>
+        )}
+        {canUpdate && (rules.data ?? []).length > 0 && (
+          <DialogFooter>
+            <Button variant="secondary" loading={apply.isPending} onClick={() => apply.mutate()}><Wand2 /> Apply to existing messages</Button>
+          </DialogFooter>
         )}
       </DialogContent>
     </Dialog>
@@ -168,11 +235,15 @@ function Reader({ ws, id, onBack, onDeleted }: { ws: WorkspaceInfo; id: string; 
   return (
     <article className="grid min-w-0 content-start gap-4 p-4" aria-labelledby="mb-subject-h">
       <Button variant="ghost" size="sm" className="w-fit lg:hidden" onClick={onBack}><ArrowLeft /> Back to list</Button>
-      <header className="grid gap-1">
-        <h2 id="mb-subject-h" className="text-lg font-semibold">{m.subject || "(no subject)"}</h2>
-        <p className="text-sm"><span className="text-[var(--muted)]">{m.direction === "inbound" ? "From" : "Sent by"}</span> {m.from_address}</p>
-        {m.to_addresses.length > 0 && <p className="text-sm"><span className="text-[var(--muted)]">To</span> {m.to_addresses.join(", ")}</p>}
-        <p className="text-xs text-[var(--muted)]"><time dateTime={m.received_at}>{format(new Date(m.received_at), "PPpp")}</time>{!m.is_mine && m.owner_name ? ` · logged by ${m.owner_name}` : ""}</p>
+      <header className="grid min-w-0 gap-1">
+        <h2 id="mb-subject-h" className="text-lg font-semibold leading-snug [overflow-wrap:anywhere]">{m.subject || "(no subject)"}</h2>
+        <p className="text-sm [overflow-wrap:anywhere]"><span className="text-[var(--muted)]">{m.direction === "inbound" ? "From" : "Sent by"}</span> {m.from_address}</p>
+        {m.to_addresses.length > 0 && <p className="line-clamp-3 text-sm [overflow-wrap:anywhere]" title={m.to_addresses.join(", ")}><span className="text-[var(--muted)]">To</span> {m.to_addresses.join(", ")}</p>}
+        <p className="text-xs text-[var(--muted)] [overflow-wrap:anywhere]">
+          <time dateTime={m.received_at}>{format(new Date(m.received_at), "PPpp")}</time>
+          {m.source !== "manual" && ` · synced from ${m.source === "gmail" ? "Gmail" : "Hostinger Mail"}${m.source_folder ? ` (${m.source_folder})` : ""}`}
+          {!m.is_mine && m.owner_name ? ` · ${m.source === "manual" ? "logged" : "synced"} by ${m.owner_name}` : ""}
+        </p>
       </header>
       {editable ? (
         <div className="flex flex-wrap items-end gap-2">
@@ -185,7 +256,7 @@ function Reader({ ws, id, onBack, onDeleted }: { ws: WorkspaceInfo; id: string; 
           {ws.modules.includes("projects") && (
             <div className="grid gap-1">
               <label htmlFor="mb-link" className="text-xs text-[var(--muted)]">Project</label>
-              <NativeSelect id="mb-link" className="w-48" value={m.project_id ?? ""}
+              <NativeSelect id="mb-link" className="w-48 max-w-full" value={m.project_id ?? ""}
                 onChange={(e) => update.mutate({ project_id: e.target.value || null }, { onSuccess: (r) => toast.success(r.project_id ? `Linked to ${r.project_name}. Project members can read it now.` : "Unlinked. Only you can read it now.") })}>
                 <option value="">Private (no project)</option>
                 {(projects.data ?? []).map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
@@ -198,9 +269,9 @@ function Reader({ ws, id, onBack, onDeleted }: { ws: WorkspaceInfo; id: string; 
           {canDelete && <Button variant="ghost" size="sm" className="text-[var(--danger)]" onClick={() => confirm("Delete this message?") && del.mutate()}><Trash2 /> Delete</Button>}
         </div>
       ) : (
-        <p className="flex flex-wrap items-center gap-2 text-sm"><Badge>{CATEGORY_LABEL[m.category]}</Badge>{m.project_name && <Badge tone="accent"><Link2 className="size-3" /> {m.project_name}</Badge>}</p>
+        <p className="flex min-w-0 flex-wrap items-center gap-2 text-sm"><Badge>{CATEGORY_LABEL[m.category]}</Badge>{m.project_name && <Badge tone="accent" title={m.project_name}><Link2 className="size-3" /> <span className="min-w-0 truncate">{m.project_name}</span></Badge>}</p>
       )}
-      <div className="whitespace-pre-wrap break-words rounded-md bg-[var(--surface-2)] p-4 text-sm">{m.body_text || <span className="text-[var(--muted)]">No message body.</span>}</div>
+      <div className="whitespace-pre-wrap rounded-md [overflow-wrap:anywhere] bg-[var(--surface-2)] p-4 text-sm">{m.body_text || <span className="text-[var(--muted)]">No message body.</span>}</div>
       <LinkedItemsPanel workspace={ws} entity={{ type: "mail", id: m.id }} canEdit={editable} />
     </article>
   );
@@ -216,11 +287,11 @@ function MessageList({ items, selected, onSelect }: { items: Message[]; selected
               selected === m.id && "bg-[var(--accent-soft)]")}>
             <span className="flex items-center gap-2">
               {!m.is_read && <span className="size-2 shrink-0 rounded-full bg-[var(--accent)]" aria-label="Unread" />}
-              <span className={cn("min-w-0 flex-1 truncate text-sm", !m.is_read && "font-semibold")}>{m.direction === "outbound" ? `To: ${m.to_addresses[0] ?? "—"}` : m.from_address}</span>
-              <time className="shrink-0 text-xs text-[var(--muted)]" dateTime={m.received_at}>{formatDistanceToNow(new Date(m.received_at), { addSuffix: true })}</time>
+              <span title={m.direction === "outbound" ? m.to_addresses.join(", ") : m.from_address} className={cn("min-w-0 flex-1 truncate text-sm", !m.is_read && "font-semibold")}>{m.direction === "outbound" ? `To: ${m.to_addresses[0] ?? "—"}` : m.from_address}</span>
+              <time className="shrink-0 whitespace-nowrap text-xs text-[var(--muted)]" dateTime={m.received_at}>{formatDistanceToNow(new Date(m.received_at), { addSuffix: true })}</time>
             </span>
-            <span className={cn("truncate text-sm", m.is_read && "text-[var(--muted)]")}>{m.subject || "(no subject)"}</span>
-            {m.project_name && <span className="truncate text-xs text-[var(--accent-strong)]">{m.project_name}</span>}
+            <span title={m.subject || undefined} className={cn("min-w-0 truncate text-sm", m.is_read && "text-[var(--muted)]")}>{m.subject || "(no subject)"}</span>
+            {m.project_name && <span className="flex min-w-0"><Badge tone="accent" className="max-w-full truncate"><Link2 className="size-3 shrink-0" aria-hidden /> <span className="truncate">{m.project_name}</span></Badge></span>}
           </button>
         </li>
       ))}
@@ -240,6 +311,9 @@ function MailboxPage({ workspace: ws, searchParams }: ModulePageProps) {
   React.useEffect(() => { const t = setTimeout(() => setDebounced(q.trim()), 250); return () => clearTimeout(t); }, [q]);
   const [compose, setCompose] = React.useState(false);
   const [rules, setRules] = React.useState(false);
+  const [accounts, setAccounts] = React.useState(false);
+  const projectFilter = searchParams.get("project");
+  const projects = useProjects(ws);
   const setParams = (p: Record<string, string | null>) => {
     const next = new URLSearchParams(searchParams.toString());
     for (const [k, v] of Object.entries(p)) { if (v) next.set(k, v); else next.delete(k); }
@@ -247,10 +321,13 @@ function MailboxPage({ workspace: ws, searchParams }: ModulePageProps) {
     router.replace(`${pathname}${qs ? `?${qs}` : ""}`, { scroll: false });
   };
   const counts = useQuery({ queryKey: key(ws, "counts"), queryFn: () => mailApi.counts(ws.id) });
-  const flags = useQuery({ queryKey: ["feature-flags", ws.id], queryFn: () => mailApi.flags(ws.id), staleTime: 300_000 });
+  // A project filter shows everything filed into that project (any category); search spans all categories.
+  const useCategory = !debounced && !projectFilter;
   const list = useInfiniteQuery({
-    queryKey: key(ws, "list", { category: debounced ? null : category, q: debounced }),
-    queryFn: ({ pageParam }) => mailApi.list(ws.id, { category: debounced ? undefined : category, q: debounced || undefined, cursor: pageParam }),
+    queryKey: key(ws, "list", { category: useCategory ? category : null, q: debounced, project: projectFilter }),
+    queryFn: ({ pageParam }) => mailApi.list(ws.id, {
+      category: useCategory ? category : undefined, q: debounced || undefined, projectId: projectFilter ?? undefined, cursor: pageParam,
+    }),
     initialPageParam: undefined as string | undefined,
     getNextPageParam: (last) => last.next_cursor ?? undefined,
   });
@@ -259,8 +336,9 @@ function MailboxPage({ workspace: ws, searchParams }: ModulePageProps) {
 
   return (
     <>
-      <PageHeader title="Mailbox" icon="mail" description="Messages you log are private to you until you link them to a project."
+      <PageHeader title="Mailbox" icon="mail" description="Your mail is private to you until a rule or you file it into a project."
         actions={<>
+          <Button variant="secondary" onClick={() => setAccounts(true)}><Plug /> Accounts</Button>
           <Button variant="secondary" onClick={() => setRules(true)}><Settings2 /> Rules</Button>
           {canCreate && <Button onClick={() => setCompose(true)}><PenSquare /> Log message</Button>}
         </>} />
@@ -268,25 +346,22 @@ function MailboxPage({ workspace: ws, searchParams }: ModulePageProps) {
         {/* categories: sidebar on desktop, select on phone */}
         <nav aria-label="Mail categories" className={cn("border-b border-[var(--border)] p-2 lg:border-b-0 lg:border-r", selected && "hidden lg:block")}>
           <label htmlFor="mb-cat-mobile" className="sr-only">Category</label>
-          <NativeSelect id="mb-cat-mobile" className="lg:hidden" value={category} onChange={(e) => setParams({ category: e.target.value, mail: null })}>
+          <NativeSelect id="mb-cat-mobile" className="lg:hidden" value={category} onChange={(e) => setParams({ category: e.target.value, mail: null, project: null })}>
             {CATEGORIES.map((c) => <option key={c.key} value={c.key}>{c.label}{countOf(c.key)?.unread ? ` (${countOf(c.key)!.unread})` : ""}</option>)}
           </NativeSelect>
           <ul className="hidden gap-0.5 lg:grid">
             {CATEGORIES.map((c) => (
               <li key={c.key}>
-                <button type="button" onClick={() => { setQ(""); setParams({ category: c.key, mail: null }); }} aria-current={category === c.key && !debounced ? "page" : undefined}
+                <button type="button" onClick={() => { setQ(""); setParams({ category: c.key, mail: null, project: null }); }} aria-current={category === c.key && useCategory ? "page" : undefined}
                   className={cn("flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-sm hover:bg-[var(--surface-2)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)]",
-                    category === c.key && !debounced && "bg-[var(--accent-soft)] text-[var(--accent-strong)]")}>
-                  <Icon name={c.icon} /><span className="flex-1 text-left">{c.label}</span>
-                  {!!countOf(c.key)?.unread && <span className="text-xs font-semibold">{countOf(c.key)!.unread}<span className="sr-only"> unread</span></span>}
+                    category === c.key && useCategory && "bg-[var(--accent-soft)] text-[var(--accent-strong)]")}>
+                  <Icon name={c.icon} className="shrink-0" /><span className="min-w-0 flex-1 truncate text-left">{c.label}</span>
+                  {!!countOf(c.key)?.unread && <span className="shrink-0 text-xs font-semibold tabular-nums">{countOf(c.key)!.unread}<span className="sr-only"> unread</span></span>}
                 </button>
               </li>
             ))}
           </ul>
-          <div className="mt-4 hidden rounded-md border border-dashed border-[var(--border)] p-2 text-xs text-[var(--muted)] lg:block">
-            <Button variant="secondary" size="sm" className="mb-1 w-full" disabled aria-disabled><Plug /> Connect account</Button>
-            {flags.data?.mail_sync ? "Account sync is being rolled out — coming soon." : "Coming soon: IMAP and Gmail sync. Until then, log messages manually."}
-          </div>
+          <MailAccountsPanel ws={ws} onManage={() => setAccounts(true)} />
         </nav>
 
         <section aria-label="Message list" className={cn("min-w-0 border-b border-[var(--border)] lg:border-b-0 lg:border-r", selected && "hidden lg:block")}>
@@ -294,12 +369,25 @@ function MailboxPage({ workspace: ws, searchParams }: ModulePageProps) {
             <label htmlFor="mb-search" className="sr-only">Search subject or sender</label>
             <Search className="pointer-events-none absolute left-4 top-4.5 size-4 text-[var(--muted)]" aria-hidden />
             <Input id="mb-search" className="pl-8" placeholder="Search subject or sender" value={q} onChange={(e) => setQ(e.target.value)} />
+            {ws.modules.includes("projects") && (projects.data ?? []).length > 0 && (
+              <>
+                <label htmlFor="mb-project-filter" className="sr-only">Filter by project</label>
+                <NativeSelect id="mb-project-filter" className="mt-2" value={projectFilter ?? ""} onChange={(e) => setParams({ project: e.target.value || null, mail: null })}>
+                  <option value="">My mail ({CATEGORY_LABEL[category]})</option>
+                  {projects.data!.map((p) => <option key={p.id} value={p.id}>Project: {p.name}</option>)}
+                </NativeSelect>
+              </>
+            )}
           </div>
           {list.isLoading ? <div className="p-3"><LoadingRows rows={6} /></div> : list.error ? <div className="p-3"><ErrorState error={list.error} retry={list.refetch} /></div> : items.length === 0 ? (
             <div className="p-3">
-              {debounced ? <KiriEmpty title="No messages match" icon="search" /> : (
+              {debounced ? <KiriEmpty title="No messages match" icon="search" /> : projectFilter ? (
+                <KiriEmpty title="No mail filed into this project yet" icon="mail"
+                  description="Add a rule like “Sender contains @client.com → move to project”, or open a message and choose the project."
+                  action={<Button variant="secondary" onClick={() => setRules(true)}><Settings2 /> Rules</Button>} />
+              ) : (
                 <KiriEmpty title={`Nothing in ${CATEGORY_LABEL[category]}`} icon="mail"
-                  description={canCreate ? "Log an important email to keep it with your work." : "Messages you can read appear here."}
+                  description={canCreate ? "Sync a connected mail account, or log an important email to keep it with your work." : "Messages you can read appear here."}
                   action={canCreate && category === "inbox" ? <Button onClick={() => setCompose(true)}><PenSquare /> Log a message</Button> : undefined} />
               )}
             </div>
@@ -319,6 +407,7 @@ function MailboxPage({ workspace: ws, searchParams }: ModulePageProps) {
       </Card>
       <ComposeDialog ws={ws} open={compose} onOpenChange={setCompose} onLogged={(m) => setParams({ category: m.category, mail: m.id })} />
       <RulesDialog ws={ws} open={rules} onOpenChange={setRules} />
+      <MailAccountsDialog ws={ws} open={accounts} onOpenChange={setAccounts} />
     </>
   );
 }
@@ -329,13 +418,13 @@ function ProjectMail({ workspace: ws, project }: ProjectTabProps) {
   if (list.isLoading) return <LoadingRows rows={4} />;
   if (list.error) return <ErrorState error={list.error} retry={list.refetch} />;
   const items = list.data?.items ?? [];
-  if (!items.length) return <KiriEmpty title="No messages linked yet" icon="mail" description="Open a message in your Mailbox and choose this project to share it with the team." />;
+  if (!items.length) return <KiriEmpty title="No messages linked yet" icon="mail" description="Open a message in your Mailbox and choose this project, or add a Mailbox rule (sender, subject or folder) that files a client's mail here automatically." />;
   return (
     <Card className="grid overflow-hidden lg:grid-cols-[minmax(16rem,22rem)_minmax(0,1fr)]">
       <div className={cn("border-b border-[var(--border)] lg:border-b-0 lg:border-r", selected && "hidden lg:block")}>
         <MessageList items={items} selected={selected} onSelect={setSelected} />
       </div>
-      <div className={cn(!selected && "hidden lg:block")}>
+      <div className={cn("min-w-0", !selected && "hidden lg:block")}>
         {selected ? <Reader key={selected} ws={ws} id={selected} onBack={() => setSelected(null)} onDeleted={() => setSelected(null)} />
           : <p className="p-6 text-center text-sm text-[var(--muted)]">Select a message to read it.</p>}
       </div>
@@ -351,13 +440,13 @@ function UnreadWidget({ workspace: ws }: WidgetProps) {
   const items = (latest.data?.items ?? []).filter((m) => m.category !== "archived");
   return (
     <div className="grid gap-3">
-      <p className="text-sm"><span className="text-2xl font-semibold">{counts.data?.unread ?? 0}</span> <span className="text-[var(--muted)]">unread</span></p>
+      <p className="text-sm"><span className="text-2xl font-semibold tabular-nums">{counts.data?.unread ?? 0}</span> <span className="text-[var(--muted)]">unread</span></p>
       {items.length === 0 ? <p className="text-sm text-[var(--muted)]">You're all caught up. <Link className="underline" href={`/w/${ws.slug}/mailbox`}>Open Mailbox</Link></p> : (
         <ul className="grid gap-2">
           {items.map((m) => (
-            <li key={m.id} className="grid text-sm">
-              <Link href={`/w/${ws.slug}/mailbox?category=${m.category}&mail=${m.id}`} className="truncate font-medium hover:underline">{m.subject || "(no subject)"}</Link>
-              <span className="truncate text-xs text-[var(--muted)]">{m.from_address}</span>
+            <li key={m.id} className="grid min-w-0 text-sm">
+              <Link href={`/w/${ws.slug}/mailbox?category=${m.category}&mail=${m.id}`} className="truncate font-medium hover:underline" title={m.subject || undefined}>{m.subject || "(no subject)"}</Link>
+              <span className="truncate text-xs text-[var(--muted)]" title={m.from_address}>{m.from_address}</span>
             </li>
           ))}
         </ul>

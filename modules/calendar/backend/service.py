@@ -59,7 +59,7 @@ async def _for_write(ctx: ModuleContext, event_id: uuid.UUID, capability: str) -
 async def _detail(ctx: ModuleContext, row: dict[str, Any]) -> EventDetail:
     attendees = await repository.list_attendees(ctx.conn, row["id"])
     items = await repository.list_action_items(ctx.conn, row["id"])
-    return EventDetail(**Event.model_validate(row).model_dump(),
+    return EventDetail(**Event.model_validate(row | {"etag": etag(row)}).model_dump(),
                        attendees=[Attendee.model_validate(a) for a in attendees],
                        action_items=[ActionItem.model_validate(i) for i in items])
 
@@ -96,7 +96,7 @@ async def list_events(ctx: ModuleContext, *, start: datetime | None, end: dateti
         project_id=project_id, kind=kind, mine=mine, limit=n + 1,
         after=(datetime.fromisoformat(after[0]), uuid.UUID(after[1])) if after else None,
     )
-    items = [Event.model_validate(r) for r in rows[:n]]
+    items = [Event.model_validate(r | {"etag": etag(r)}) for r in rows[:n]]
     nxt = encode_cursor(items[-1].starts_at, items[-1].id) if len(rows) > n else None
     return EventPage(items=items, next_cursor=nxt)
 

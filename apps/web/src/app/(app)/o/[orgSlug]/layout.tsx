@@ -48,7 +48,7 @@ export default function OrgLayout({ children }: { children: React.ReactNode }) {
         <OrgProvider org={org}>
           <div className="mb-4 flex flex-wrap items-center gap-3">
             <OrgAvatar name={org.name} logo={org.logo_url} size={36} />
-            <p className="text-sm text-[var(--muted)]"><span className="font-medium text-[var(--fg)]">{org.name}</span> · organisation</p>
+            <p className="min-w-0 truncate text-sm text-[var(--muted)]" title={org.name}><span className="font-medium text-[var(--fg)]">{org.name}</span> · organisation</p>
             <RoleChip role={org.role} />
           </div>
           <nav aria-label="Organisation" className="mb-6 flex gap-1 overflow-x-auto border-b border-[var(--border)]">

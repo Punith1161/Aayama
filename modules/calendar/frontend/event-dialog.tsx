@@ -11,7 +11,11 @@ export interface EventDraft {
   title?: string;
   kind?: EventKind;
   start?: Date;
+  /** Exclusive end; for all-day drafts the day after the last day. Defaults to start + 1h / 1 day. */
+  end?: Date;
   allDay?: boolean;
+  location?: string;
+  description?: string;
   projectId?: string | null;
 }
 
@@ -32,11 +36,13 @@ function initial(existing?: EventDetail | null, draft?: EventDraft): FormState {
     };
   }
   const start = draft?.start ?? new Date(Math.ceil(Date.now() / 1_800_000) * 1_800_000);
-  const end = new Date(start.getTime() + 3_600_000);
+  const end = draft?.end && draft.end > start ? draft.end : new Date(start.getTime() + 3_600_000);
+  // all-day drafts carry an exclusive end; the form shows the last day
+  const endShown = draft?.allDay && draft.end && draft.end > start ? addDays(draft.end, -1) : end;
   return {
     title: draft?.title ?? "", kind: draft?.kind ?? "event", allDay: draft?.allDay ?? false,
-    date: format(start, "yyyy-MM-dd"), start: format(start, "HH:mm"), endDate: format(end, "yyyy-MM-dd"), end: format(end, "HH:mm"),
-    location: "", description: "", agenda: "", projectId: draft?.projectId ?? "",
+    date: format(start, "yyyy-MM-dd"), start: format(start, "HH:mm"), endDate: format(endShown, "yyyy-MM-dd"), end: format(end, "HH:mm"),
+    location: draft?.location ?? "", description: draft?.description ?? "", agenda: "", projectId: draft?.projectId ?? "",
   };
 }
 

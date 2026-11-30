@@ -11,6 +11,7 @@ import { tasksApi, tk, type Task, type TaskFilters } from "./api";
 import { DueBadge } from "./card";
 import { ProjectMilestones } from "./milestones";
 import { taskCapture } from "./quick-capture";
+import { ProjectTeam } from "./team";
 import { TasksView } from "./views";
 
 function TasksPage({ workspace: ws }: ModulePageProps) {
@@ -58,10 +59,10 @@ function CompactTasks({ ws, filters, empty, limit }: { ws: WorkspaceInfo; filter
   return (
     <ul className="grid gap-1.5">
       {data.map((t) => (
-        <li key={t.id} className="flex items-center gap-2 text-sm">
+        <li key={t.id} className="flex min-w-0 items-center gap-2 text-sm">
           <Checkbox checked={false} onCheckedChange={() => complete.mutate(t)} aria-label={`Complete ${t.title}`} />
-          <Link href={`/w/${ws.slug}/${t.path}`} className="min-w-0 flex-1 truncate hover:underline">{t.title}</Link>
-          <DueBadge task={t} />
+          <Link href={`/w/${ws.slug}/${t.path}`} title={t.title} className="min-w-0 flex-1 truncate hover:underline">{t.title}</Link>
+          <span className="shrink-0"><DueBadge task={t} /></span>
         </li>
       ))}
     </ul>
@@ -82,7 +83,7 @@ function TaskWidget({ workspace, widgetId, size }: WidgetProps) {
 function TodayTasks({ workspace }: { workspace: WorkspaceInfo }) {
   return (
     <section aria-label="My tasks due today or overdue" className="grid gap-2">
-      <h3 className="text-sm font-semibold">Tasks due today</h3>
+      <h3 className="aay-section-title text-sm font-semibold">Tasks due today</h3>
       <CompactTasks ws={workspace} filters={{ assignee: "me", due: "today_or_overdue" }} empty="No tasks due today." limit={10} />
     </section>
   );
@@ -95,6 +96,7 @@ export default defineModule({
   projectTabs: [
     { key: "tasks", label: "Tasks", order: 10, Component: ProjectTasks },
     { key: "milestones", label: "Milestones", order: 11, Component: ProjectMilestones },
+    { key: "team", label: "Team", order: 12, Component: ProjectTeam },
   ],
   Today: TodayTasks,
   quickCapture: [taskCapture],
