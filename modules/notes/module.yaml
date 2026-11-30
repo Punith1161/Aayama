@@ -1,0 +1,32 @@
+key: notes
+version: 1.0.0
+name: Notes
+category: collaboration
+icon: notebook
+description: Rich-text notes with tags, favourites and full-text search.
+system: false
+requires: []
+optional_with: [projects]
+scopes: [workspace, project]
+workspace_types: [personal, organisation]
+recommended_for: [personal, office, freelance, other]
+capabilities_provided:
+  - linkable:note
+  - search:provider
+events_emitted:
+  - note.created@1
+  - note.updated@1
+  - note.deleted@1
+events_consumed: []
+nav:
+  - { label: Notes, path: notes, icon: notebook, order: 40 }
+widgets:
+  - { id: notes.recent, title: Recent notes, description: Notes edited most recently, default_size: [4, 4], min_size: [3, 3], max_size: [8, 10], capabilities_required: [note.read] }
+  - { id: notes.favourites, title: Favourite notes, description: Notes you starred, default_size: [4, 4], min_size: [3, 3], max_size: [8, 10], capabilities_required: [note.read] }
+permissions:
+  - note.read
+  - note.create
+  - note.update
+  - note.delete
+database_schema: notes
+phase: 5
