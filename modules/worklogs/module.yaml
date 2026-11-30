@@ -1,0 +1,29 @@
+key: worklogs
+version: 1.0.0
+name: Worklogs
+category: work
+icon: timer
+description: Log time against tasks and projects with a weekly timesheet and a start/stop timer.
+system: false
+requires: [tasks]
+optional_with: [projects]
+scopes: [workspace, project]
+workspace_types: [personal, organisation]
+recommended_for: [office, freelance]
+capabilities_provided: []
+events_emitted:
+  - worklog.logged@1
+events_consumed: []
+nav:
+  - { label: Time, path: time, icon: timer, order: 25 }
+widgets:
+  - { id: worklogs.this_week, title: Time this week, description: Hours you logged this week by day, default_size: [4, 3], min_size: [3, 3], max_size: [8, 6], capabilities_required: [worklog.read] }
+permissions:
+  - worklog.read
+  - worklog.create
+  # Your own logs: you can always edit/delete them while you can still read the scope.
+  # Someone else's logs: project lead (or workspace manager for workspace-level logs).
+  - { key: worklog.update, min_workspace_role: manager, min_project_role: lead }
+  - { key: worklog.delete, min_workspace_role: manager, min_project_role: lead }
+database_schema: worklogs
+phase: 6
