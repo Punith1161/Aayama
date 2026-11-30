@@ -2,7 +2,7 @@
 import * as React from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 
-/** View state lives in the query string (§10): ?view=board&status=blocked&assignee=me&task=<id>. */
+/** View state lives in the query string: ?view=board&status=blocked&assignee=me&task=<id>. */
 export function useQueryState() {
   const router = useRouter();
   const pathname = usePathname();

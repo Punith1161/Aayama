@@ -23,7 +23,7 @@ const SAFE_URL = /^(https?:\/\/|mailto:)/i;
 
 export const editorExtensions = [
   StarterKit.configure({
-    underline: false, // not in the server allow-list (§14)
+    underline: false, // not in the server allow-list
     link: {
       openOnClick: false,
       autolink: true,

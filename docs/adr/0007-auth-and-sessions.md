@@ -2,11 +2,10 @@
 
 - **Status:** Accepted (implemented on `main`)
 - **Date:** 2026-11-30
-- Shaped by skill: engineering:architecture (security lens from engineering:code-review)
 
 ## Context
 
-§2 step 1 asks for passwordless sign-in (email magic link or Google). §14 asks for short-lived JWTs
+Onboarding asks for passwordless sign-in (email magic link or Google). Security requirements ask for short-lived JWTs
 (1 hour) with refresh-token rotation and a sessions list with revoke. The API must verify tokens without
 calling Supabase on every request.
 
@@ -47,7 +46,7 @@ calling Supabase on every request.
   migration window.
 - Client-only gating means protected page shells can be fetched without a session (they render nothing
   useful); acceptable because all data requires a valid JWT.
-- A per-device sessions list with individual revoke (§14) is not possible client-side with supabase-js;
+- A per-device sessions list with individual revoke is not possible client-side with supabase-js;
   `/account` with "sign out everywhere" is _planned_ (the route does not exist yet; DECISIONS n).
 
 ## Alternatives considered

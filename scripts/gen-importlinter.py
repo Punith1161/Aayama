@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate apps/api/.importlinter from the modules folder (§8.3 rules 1 + kernel surface).
+"""Generate apps/api/.importlinter from the modules folder.
 
 Contracts:
   1. modules-independent: modules.<a> never imports modules.<b> internals. The ONLY allowed

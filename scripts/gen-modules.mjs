@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Generates apps/web/src/generated/modules.ts from modules/*/module.yaml (§8.5).
+// Generates apps/web/src/generated/modules.ts from modules/*/module.yaml.
 // Adding a module = adding a folder and running `pnpm gen:modules` (runs on dev/build automatically).
 import { readdirSync, readFileSync, existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";

@@ -17,7 +17,7 @@ export const useTour = create<{ step: number | null; start: () => void; set: (s:
   set: (step) => set({ step }),
 }));
 
-/** Kiri's three-stop tour (§2 step 8). Optional; replayable from the account menu. */
+/** Kiri's three-stop tour. Optional; replayable from the account menu. */
 export function Tour() {
   const { step, set } = useTour();
   const kiri = useUi((s) => s.kiriEnabled);

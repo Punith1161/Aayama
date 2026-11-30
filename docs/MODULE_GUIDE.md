@@ -243,7 +243,7 @@ Run one module: `cd apps/api && uv run pytest -c pyproject.toml --rootdir . ../.
 
 ## 6. Definition of Done
 
-See BUILD_PROMPT §22. In short: manifest + `docs/modules/<key>.md` (port, events, routes), boundaries
+Manifest + `docs/modules/<key>.md` (port, events, routes), boundaries
 pass, own-schema migration with RLS, permissions in manifest, four UI states, a11y, telemetry via the
 platform middleware, tests green.
 

@@ -1,4 +1,4 @@
-"""Projects, owners, members (§5) — the Phase 2 gate."""
+"""Projects, owners, members — the Phase 2 gate."""
 
 import asyncpg
 import pytest

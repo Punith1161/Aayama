@@ -1,5 +1,5 @@
 # Projects lives in the shared kernel (core.projects / core.project_members) because other
-# modules may hold a foreign key to core.projects (§8.3 rule 3). This manifest switches the
+# modules may hold a foreign key to core.projects. This manifest switches the
 # feature on/off per workspace and contributes nav + widgets; routes are core routes.
 key: projects
 version: 1.0.0

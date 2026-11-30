@@ -33,7 +33,7 @@ export default function ModulesSettings() {
       await qc.invalidateQueries({ queryKey: qk.me });
       await qc.invalidateQueries({ queryKey: ["workspace", ws.id, "dashboard"] });
       const names = res.changed.map((c) => res.modules.find((m) => m.key === c)?.name ?? c).join(", ");
-      // Changes apply immediately, with an undo toast (§4.2).
+      // Changes apply immediately, with an undo toast.
       toast.success(`${vars.enabled ? "Enabled" : "Disabled"} ${names}`, {
         action: { label: "Undo", onClick: () => res.changed.slice().reverse().forEach((c) => toggle.mutate({ k: c, enabled: !vars.enabled })) },
       });

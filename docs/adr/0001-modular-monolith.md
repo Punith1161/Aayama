@@ -2,13 +2,12 @@
 
 - **Status:** Accepted (implemented on `main`, 2430f17)
 - **Date:** 2026-11-30
-- Shaped by skill: engineering:architecture (with engineering:system-design for the scaling path)
 
 ## Context
 
 Aayama must let each workspace switch feature modules on and off, keep modules independent enough to be
-built on parallel branches, and stay cheap to run for a single owner while leaving a path to scale
-(§12, §17). The team is small; operational overhead must be low. The spec asks to choose one migration
+built on parallel branches, and stay cheap to run for a single owner while leaving a path to scale.
+The team is small; operational overhead must be low. The spec asks to choose one migration
 tool (Alembic or Supabase SQL migrations) here.
 
 ## Decision
@@ -29,7 +28,7 @@ tool (Alembic or Supabase SQL migrations) here.
 
 ### Honest note on the repository layer
 
-The kernel does not yet follow the "repository is the only layer that builds queries" rule (§12):
+The kernel does not yet follow the "repository is the only layer that builds queries" rule:
 `core/services/*.py` and a few routers (`core/routers/me.py`, `organisations.py` audit/invitations,
 `workspaces.py` audit, `links.py` access checks, `main.py` `/readyz`) contain SQL directly. Modules are
 expected to follow the rule; extracting `core/repositories/` is tracked as tech debt, not a blocker.
@@ -51,7 +50,7 @@ expected to follow the rule; extracting `core/repositories/` is tracked as tech 
 
 | Option | Why not |
 |---|---|
-| Microservices per module | Operational cost far above stage 1 needs; ports make later extraction possible (§17 stage 3). |
+| Microservices per module | Operational cost far above stage 1 needs; ports make later extraction possible. |
 | Alembic | Would duplicate Supabase's migration history; RLS/trigger-heavy schema is easier as SQL; spec requires one tool. |
 | SQLAlchemy ORM models | Hides cross-schema rules, encourages relationship loading across module boundaries, and adds a second schema source of truth. |
 | PostgREST / Supabase client writes from the browser | Pushes authorisation into RLS alone; spec makes the backend the source of truth (ADR-0004). |

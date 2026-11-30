@@ -1,4 +1,4 @@
-"""Generic typed links between any two entities, plus cross-module search (§9.1).
+"""Generic typed links between any two entities, plus cross-module search.
 
 Core never knows entity tables: it asks the module that declared `linkable:<type>` to resolve
 ids into EntitySummary objects the viewer may see. Projects are a core linkable type.

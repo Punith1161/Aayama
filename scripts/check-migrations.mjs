@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Migration ownership check (§11): a migration named <ts>_<module>_<desc>.sql may only
+// Migration ownership check: a migration named <ts>_<module>_<desc>.sql may only
 // create/alter objects in that module's Postgres schema. Core migrations own `core`.
 import { readdirSync, readFileSync, existsSync } from "node:fs";
 import { join } from "node:path";

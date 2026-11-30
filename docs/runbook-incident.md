@@ -1,7 +1,5 @@
 # Runbook: incident response
 
-Shaped by skill: engineering:incident-response.
-
 ## Severity levels
 
 | Level | Definition | Examples | Response |

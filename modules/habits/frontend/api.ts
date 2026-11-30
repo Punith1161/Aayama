@@ -76,7 +76,7 @@ export function useHabits(ws: WorkspaceInfo, days = 30) {
   });
 }
 
-/** Check-in toggle with optimistic update and rollback (§13). */
+/** Check-in toggle with optimistic update and rollback. */
 export function useToggleCheckIn(ws: WorkspaceInfo) {
   const qc = useQueryClient();
   return useMutation({

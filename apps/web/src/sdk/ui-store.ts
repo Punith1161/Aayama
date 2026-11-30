@@ -2,7 +2,7 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 
-/** UI-only state (§13: Zustand for UI, TanStack Query for server data). */
+/** UI-only state (Zustand for UI, TanStack Query for server data). */
 interface UiPrefs {
   theme: "system" | "light" | "dark";
   kiriEnabled: boolean;

@@ -31,7 +31,7 @@ export function JoinCodeInput({ id, value, onChange, invalid, describedBy, autoF
   );
 }
 
-/** Preview of what a code grants; pulses once when it resolves (§18). */
+/** Preview of what a code grants; pulses once when it resolves. */
 export function JoinPreviewCard({ preview, className }: { preview: JoinPreview; className?: string }) {
   const reduce = useReducedMotion();
   const o = preview.organisation;

@@ -1,7 +1,7 @@
 import { defineConfig, devices } from "@playwright/test";
 
 /**
- * E2E journeys (§21) run against an already-running deployment with pre-provisioned sessions:
+ * E2E journeys run against an already-running deployment with pre-provisioned sessions:
  *
  *   E2E_BASE_URL         e.g. http://localhost:3000 (web) — API/Supabase must be reachable from it
  *   E2E_USER_A_STORAGE   Playwright storageState JSON for user A (signed in; may or may not be onboarded)

@@ -2,7 +2,7 @@
 import * as React from "react";
 import { ApiError } from "@/sdk/api";
 
-/** Client pages set their own title (§10: every route has a title). */
+/** Client pages set their own title (every route has a title). */
 export function useDocumentTitle(title: string | null | undefined) {
   React.useEffect(() => {
     if (title) document.title = `${title} · Aayama`;

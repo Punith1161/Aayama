@@ -1,4 +1,4 @@
-/** Pure module-picker logic for onboarding (§2 step 4): availability, recommendations, dependency auto-tick. */
+/** Pure module-picker logic for onboarding: availability, recommendations, dependency auto-tick. */
 import type { ModuleManifest } from "@/sdk/types";
 
 export type Template = "personal" | "office" | "freelance" | "other";

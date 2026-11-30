@@ -1,7 +1,5 @@
 # Runbook: backup and restore
 
-Shaped by skill: engineering:incident-response (recovery procedure) and engineering:deploy-checklist.
-
 ## Targets (to confirm with the owner)
 
 | Target | Proposed | How it is met |

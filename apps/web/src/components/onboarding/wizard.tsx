@@ -109,7 +109,7 @@ function Wizard({ me }: { me: Me }) {
   const title = STEP_TITLES[step];
   useDocumentTitle(`Set up · ${title}`);
 
-  // Focus the heading and announce on every step change (§2 accessibility).
+  // Focus the heading and announce on every step change.
   const first = React.useRef(true);
   React.useEffect(() => {
     if (first.current) { first.current = false; announce(`Step ${index} of ${steps.length}: ${title}`); return; }

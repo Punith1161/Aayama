@@ -1,6 +1,6 @@
 -- Module: invoices
 -- Numbered invoices with line items. client_id is a plain uuid (no FK): clients live in another module's
--- schema (§8.3 rule 3) and are validated through ClientsPort. project_id may reference core.projects.
+-- schema and are validated through ClientsPort. project_id may reference core.projects.
 create schema if not exists invoices;
 
 -- Per-workspace, per-year number sequence (INV-<year>-<0001>), allocated with select … for update.

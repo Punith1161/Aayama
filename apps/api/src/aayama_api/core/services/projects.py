@@ -1,4 +1,4 @@
-"""Projects with exactly one owner and role-based members (§5)."""
+"""Projects with exactly one owner and role-based members."""
 
 from __future__ import annotations
 

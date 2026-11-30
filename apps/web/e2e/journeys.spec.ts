@@ -1,7 +1,7 @@
 import { expect, test, type Browser } from "@playwright/test";
 import { BASE_URL, USER_A, USER_B, dismissTour, onboard, skipReason, unique } from "./helpers";
 
-/** The five core journeys from §21. Serial: later journeys reuse the workspace/org created earlier. */
+/** The five core user journeys. Serial: later journeys reuse the workspace/org created earlier. */
 test.describe.configure({ mode: "serial" });
 
 const state: { personalSlug?: string; officeSlug?: string; orgName?: string; joinCode?: string } = {};

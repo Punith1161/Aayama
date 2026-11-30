@@ -2,11 +2,10 @@
 
 - **Status:** Accepted (implemented on `main`)
 - **Date:** 2026-11-30
-- Shaped by skill: engineering:architecture (reliability patterns from engineering:system-design)
 
 ## Context
 
-Modules react to each other through domain events (§9.2): the timeline projects every event; future
+Modules react to each other through domain events: the timeline projects every event; future
 automations evaluate rules; dashboards invalidate widgets. A write must never succeed while its event is
 lost, and a consumer failure must not roll back the producer.
 
@@ -53,7 +52,7 @@ specific ids). `python -m aayama_api.cli drain-outbox` delivers everything pendi
 **Where it runs.** The dispatcher is an asyncio task started in the FastAPI lifespan of every API process
 (`RUN_OUTBOX_DISPATCHER`, default `true`). `SKIP LOCKED` makes multiple replicas safe.
 
-**Phase 6.** Move transport to Redis Streams (§9.2, §17 stage 2): keep `core.outbox` as the write-side
+**Phase 6.** Move transport to Redis Streams: keep `core.outbox` as the write-side
 source of truth, have a relay publish rows to a stream partitioned by workspace, and keep
 `core.processed_events` dedupe in consumers. Not implemented.
 

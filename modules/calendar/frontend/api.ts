@@ -83,7 +83,7 @@ export const calendarApi = {
   members: (ws: string) => api.get<WsMember[]>(`/workspaces/${ws}/members`),
 };
 
-/** Query keys (§13): ['workspace', wsId, 'calendar', ...]. */
+/** Query keys: ['workspace', wsId, 'calendar', ...]. */
 export const calKeys = {
   all: (ws: string) => ["workspace", ws, "calendar"] as const,
   range: (ws: string, filters: Record<string, unknown>) => ["workspace", ws, "calendar", "events", filters] as const,

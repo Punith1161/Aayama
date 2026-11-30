@@ -1,6 +1,6 @@
 # Automations (`automations`)
 
-System module (enabled in every workspace, hidden from the picker). Rules are data (§9.3):
+System module (enabled in every workspace, hidden from the picker). Rules are data:
 **trigger** (event key) + **condition** (JSON predicate) + **action** (registered action key + params).
 
 - Schema: `automations` — `rules`, `rule_runs` (migration `20261215000000_automations_init.sql`).

@@ -1,4 +1,4 @@
-/** Onboarding wizard state (§2). Persisted server-side via PUT /onboarding as `{ step, data }`. */
+/** Onboarding wizard state. Persisted server-side via PUT /onboarding as `{ step, data }`. */
 import type { OrgRole } from "@/sdk/types";
 import { canManageOrg } from "@/lib/org-types";
 import { TEMPLATE_DEFAULT_NAME, type Template, type WorkspaceType } from "@/lib/module-selection";

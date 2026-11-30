@@ -1,5 +1,5 @@
 "use client";
-/* Shared UI contracts (§9.4). Any module may use these without importing another module. */
+/* Shared UI contracts. Any module may use these without importing another module. */
 import * as React from "react";
 import Link from "next/link";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -101,7 +101,7 @@ const ROLE_STYLE: Record<string, string> = {
   lead: "var(--role-admin)", contributor: "var(--role-member)",
 };
 
-/** Role chip: colour AND text, never colour alone (§18). */
+/** Role chip: colour AND text, never colour alone. */
 export function RoleChip({ role }: { role: string }) {
   const c = ROLE_STYLE[role] ?? "var(--muted)";
   return (
@@ -298,7 +298,7 @@ export function CommentThread({ queryKey, endpoint, canComment = true }: { query
   );
 }
 
-// ------------------------------------------------------------------ Kiri, the optional mascot (§18)
+// ------------------------------------------------------------------ Kiri, the optional mascot
 // Kiri is a kingfisher: flat, geometric, coloured only through the --kiri-* tokens (globals.css) so it
 // follows light/dark themes. Motion (bob, blink, head tilt, wing flap) lives in globals.css and runs
 // only under `prefers-reduced-motion: no-preference`.

@@ -21,7 +21,7 @@ function AnimatedCheck({ checked }: { checked: boolean }) {
   );
 }
 
-/** Module checklist grouped by category; cards lift on hover and check with a path animation (§18). */
+/** Module checklist grouped by category; cards lift on hover and check with a path animation. */
 export function ModulePicker({ modules, selected, recommended, onToggle, disabled }: {
   modules: CatalogueModule[]; selected: string[]; recommended: string[]; onToggle: (key: string, on: boolean) => void; disabled?: boolean;
 }) {

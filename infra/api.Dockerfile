@@ -1,5 +1,5 @@
 # syntax=docker/dockerfile:1.7
-# Multi-stage, pinned base, non-root (§15).
+# Multi-stage, pinned base, non-root.
 FROM python:3.12.8-slim-bookworm AS build
 COPY --from=ghcr.io/astral-sh/uv:0.5.11 /uv /usr/local/bin/uv
 ENV UV_COMPILE_BYTECODE=1 UV_LINK_MODE=copy UV_PYTHON_DOWNLOADS=never

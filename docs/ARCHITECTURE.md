@@ -3,7 +3,7 @@
 Aayama is a **modular monolith**: one FastAPI process (`apps/api`) and one Next.js app (`apps/web`) host
 the shared kernel plus every feature module found under `modules/<key>/`. Supabase supplies Postgres,
 Auth and Storage. This document describes what is on `main` today; anything marked _planned_ is in the
-build prompt but not implemented yet.
+specification but not implemented yet.
 
 Related: [DATA_MODEL](DATA_MODEL.md) · [API](API.md) · [MODULE_GUIDE](MODULE_GUIDE.md) ·
 [ADRs](adr/) · [DECISIONS](DECISIONS.md) · [RUNBOOK](RUNBOOK.md)
@@ -78,7 +78,7 @@ scripts/                   gen-modules.mjs, gen-importlinter.py, check-migration
 ```
 
 Modules on `main`: `projects` (manifest + frontend; data lives in `core`) and `timeline` (full backend,
-own schema). Other catalogue modules (§19) are being built on parallel branches.
+own schema). Other catalogue modules are being built on parallel branches.
 
 ## 4. The module system
 
@@ -192,7 +192,7 @@ Errors at any step become RFC 7807 `application/problem+json` (`core/errors.py`)
 
 ## 6. Permissions
 
-Three scopes, evaluated in order (§6): **organisation role** (owner, admin, member, guest) →
+Three scopes, evaluated in order: **organisation role** (owner, admin, member, guest) →
 **workspace role** (manager, editor, viewer) → **project role** (owner, lead, contributor, viewer).
 
 | Piece | Where | What it does |
@@ -225,7 +225,7 @@ and asserts row visibility, and asserts every `core` table has RLS enabled.
 | `auth`, `storage` | Supabase | `auth.users` is referenced by `core.users.id`; a trigger on `auth.users` is the only object core creates there |
 | other module schemas | each module | _planned_ — see [DATA_MODEL §4](DATA_MODEL.md#4-planned-module-schemas) |
 
-Rules (§8.3): a module only writes its own schema; cross-schema foreign keys only to `core.workspaces`,
+Rules: a module only writes its own schema; cross-schema foreign keys only to `core.workspaces`,
 `core.users`, `core.projects`; everything else through ports or events. `scripts/check-migrations.mjs`
 enforces that a migration named `<ts>_<module>_<desc>.sql` only creates/alters objects in that module's
 schema. Projects lives in `core` because other modules need to FK to it (DECISIONS e).
@@ -253,7 +253,7 @@ schema. Projects lives in `core` because other modules need to FK to it (DECISIO
 - Storage: private buckets, 5-minute signed URLs, MIME allow-list and 25 MB cap (`core/storage.py`).
 - Idempotency keys on creates; ETag/If-Match on mutable resources (see [API](API.md)).
 
-## 10. Scaling path (§17)
+## 10. Scaling path
 
 | Stage | Users | Shape | What in the code makes it possible |
 |---|---|---|---|

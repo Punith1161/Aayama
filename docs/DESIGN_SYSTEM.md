@@ -51,7 +51,7 @@ Dark mode brightens them: owner `#a78bfa`, admin `#6ea8fe`, member `#2dc7b4`, gu
 | `--muted` | — | viewer, unknown |
 
 `RoleChip` renders a dot + the role name (capitalised) on a 10 % tint with a 35 % border, so the role is
-readable without colour (§18). Role tokens are not redefined for dark mode; check contrast of the tinted
+readable without colour. Role tokens are not redefined for dark mode; check contrast of the tinted
 chips on `--surface` in dark mode (open item).
 
 ## 2. Typography
@@ -102,7 +102,7 @@ hidden below `md` (768px).
 | `DropdownMenu*`, `Popover*`, `Tabs*`, `Switch`, `Checkbox`, `Tooltip` (+ `TooltipProvider`) | Radix wrappers with token styling |
 | `cn` | `clsx` + `tailwind-merge` |
 
-### `@aayama/sdk` components (§9.4)
+### `@aayama/sdk` components
 
 `Icon` (named lucide icons, `ICONS` map), `PageHeader`, `ErrorState`, `LoadingRows`, `OwnerAvatar`,
 `MemberStack` (max 4 + count), `RoleChip`, `EntityChip`, `EntityPicker`, `LinkedItemsPanel`,
@@ -122,7 +122,7 @@ no permission (neutral "Not available with your role" tile for widgets).
 | Kiri (mascot, export `Kiri`) | 4 s bob, blink, head tilt (waiting), wing flap + sparkles (high-five) | `prefers-reduced-motion: no-preference` only |
 | Global | `@media (prefers-reduced-motion: reduce)` forces all animations/transitions to 0.01 ms | — |
 
-Onboarding animations (§18: progress bar, card lift, path check, join-code pulse) are _planned_ with the
+Onboarding animations (progress bar, card lift, path check, join-code pulse) are _planned_ with the
 onboarding route.
 
 ## 6. Kiri usage rules
@@ -151,7 +151,7 @@ onboarding route.
 - [x] Notifications list is `aria-live="polite"`; ⌘K / Ctrl+K opens the command palette.
 - [x] Form errors use `role="alert"` and `aria-describedby`.
 - [x] Role chips and status badges carry text, not colour alone.
-- [ ] Focus moved to each onboarding step heading + `aria-live` progress (§2) — onboarding not built.
-- [ ] axe in CI and Playwright keyboard tests (§21) — not configured.
+- [ ] Focus moved to each onboarding step heading + `aria-live` progress — onboarding not built.
+- [ ] axe in CI and Playwright keyboard tests — not configured.
 - [ ] Contrast audit of role chips and `--muted` on `--surface-2` in dark mode.
-- [ ] Responsive check at 360 / 768 / 1440 px for every new view (DoD §22).
+- [ ] Responsive check at 360 / 768 / 1440 px for every new view.

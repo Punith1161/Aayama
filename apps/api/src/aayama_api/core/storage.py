@@ -1,6 +1,6 @@
-"""File storage Strategy (§12): Supabase Storage in deployed envs, in-memory for tests/local.
+"""File storage Strategy: Supabase Storage in deployed envs, in-memory for tests/local.
 
-Buckets are private. Clients upload and download through short-lived signed URLs (5 minutes, §14);
+Buckets are private. Clients upload and download through short-lived signed URLs (5 minutes);
 the API never streams file bytes itself.
 """
 

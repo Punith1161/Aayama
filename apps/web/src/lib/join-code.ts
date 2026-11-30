@@ -1,4 +1,4 @@
-/** Join codes look like `CFO-7K3Q-9XF2`: 3-letter org prefix + 8 chars from an unambiguous alphabet (§3). */
+/** Join codes look like `CFO-7K3Q-9XF2`: 3-letter org prefix + 8 chars from an unambiguous alphabet. */
 
 export const CODE_ALPHABET = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ"; // no 0/O/1/I
 const RAW_LEN = 11;

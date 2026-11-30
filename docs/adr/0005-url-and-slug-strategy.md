@@ -2,11 +2,10 @@
 
 - **Status:** Accepted (implemented on `main`)
 - **Date:** 2026-11-30
-- Shaped by skill: engineering:system-design (API and URL design)
 
 ## Context
 
-§10 asks for readable, stable, shareable URLs with no internal ids, nesting that mirrors ownership,
+The requirements ask for readable, stable, shareable URLs with no internal ids, nesting that mirrors ownership,
 redirects after renames, reserved words blocked, and time-sortable UUIDv7 public ids in the API.
 
 ## Decision
@@ -40,7 +39,7 @@ workspaces) and `RESERVED` in `core/slugs.py`. Auto-generated reserved bases get
 `(entity_type, coalesce(parent_id, zero-uuid), old_slug)`. Renames insert a row. The `by-slug` endpoints
 (`/organisations/by-slug/{slug}`, `/workspaces/by-slug/{slug}`, `/workspaces/{id}/projects/by-slug/{slug}`)
 return the entity plus `redirected: true` when resolved through history, and the web app then
-`router.replace`s to the canonical URL. This is a client-side redirect, not an HTTP 301 (§10.1 asks for
+`router.replace`s to the canonical URL. This is a client-side redirect, not an HTTP 301 (the requirements ask for
 301; see DECISIONS).
 
 ### Identifiers
@@ -72,6 +71,6 @@ API routes: `/api/v1`, plural kebab-case, ids not slugs (see [API.md](../API.md)
 | Option | Why not |
 |---|---|
 | `/o/[org]/w/[ws]` nested URLs | Longer URLs; personal workspaces would need a fake parent; moving a workspace would change every URL. |
-| Ids in URLs (`/w/0193…`) | Not readable or shareable (§10 principle). |
+| Ids in URLs (`/w/0193…`) | Not readable or shareable. |
 | UUIDv4 | Not time-sortable; worse index locality and no natural cursor order. |
 | `pg_uuidv7` / pgcrypto extension | Extra extension to enable on Supabase; the PL/pgSQL function is enough. |

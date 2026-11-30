@@ -2,7 +2,7 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 import { BASE_URL, USER_A, dismissTour, onboard, skipReason, unique } from "./helpers";
 
-/** axe on key pages (§21). Fails on serious/critical WCAG 2.1 A/AA violations. */
+/** axe on key pages. Fails on serious/critical WCAG 2.1 A/AA violations. */
 async function audit(page: Page) {
   const results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]).analyze();
   const serious = results.violations.filter((v) => v.impact === "serious" || v.impact === "critical");

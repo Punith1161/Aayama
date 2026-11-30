@@ -201,7 +201,7 @@ Note: `workspace.read` needs a workspace role, so project-only guests cannot sto
 |---|---|---|
 | GET | `/api/v1/workspaces/{workspace_id}/timeline` | `module_guard` + `timeline.read` (project-aware); `?limit&cursor&entity_type&entity_id&project_id` |
 
-Spec §10.2 routes not on `main` yet: `POST /workspaces/{wsId}/tasks`, `GET …/projects/{projectId}/tasks`
+Spec routes not on `main` yet: `POST /workspaces/{wsId}/tasks`, `GET …/projects/{projectId}/tasks`
 (tasks module, planned).
 
 ## 3. Clients

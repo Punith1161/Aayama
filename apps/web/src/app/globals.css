@@ -60,7 +60,7 @@
   --danger-soft: #fde6e4;
   --danger-fg: #ffffff;
 
-  /* role chips: colour + text label, never colour alone (§18) */
+  /* role chips: colour + text label, never colour alone */
   --role-owner: #7c3aed;
   --role-admin: #2563eb;
   --role-member: #0f766e;
@@ -226,7 +226,7 @@ hr { border-color: var(--border); }
   .kiri-twinkle { transform-origin: center; animation: kiri-twinkle 1.6s ease-in-out infinite; }
 }
 
-/* ------------------------------------------------------------------ dashboard edit mode (§18) */
+/* ------------------------------------------------------------------ dashboard edit mode */
 .dash-grid.editing {
   background-image: linear-gradient(to right, color-mix(in srgb, var(--accent) 10%, transparent) 1px, transparent 1px);
   background-size: calc(100% / 12) 100%;

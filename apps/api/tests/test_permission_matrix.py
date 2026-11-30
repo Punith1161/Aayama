@@ -23,7 +23,7 @@ ALL_CAPS = list(CORE_CAPABILITIES.values()) + [
 
 
 def expected(cap, rs: RoleSet) -> bool:
-    """Independent restatement of §6 used as the oracle."""
+    """Independent restatement of the permission rules, used as the oracle."""
     if cap.mutates and rs.workspace_archived and cap.scope != "org":
         return False
     if cap.scope == "org":

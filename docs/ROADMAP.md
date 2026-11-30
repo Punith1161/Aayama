@@ -1,6 +1,6 @@
 # Roadmap and module ownership
 
-Phases follow BUILD_PROMPT §20. Every module ships on its own branch `module/<key>` and merges into `main`
+Every module ships on its own branch `module/<key>` and merges into `main`
 only with green CI.
 
 ## Migration timestamp ranges (one per module, avoids collisions between parallel branches)

@@ -88,7 +88,7 @@ erDiagram
 | `idempotency_keys` | `(user_id, key)` | Stored response for `Idempotency-Key` replays |
 | `job_runs` | `job_key` | Scheduled job bookkeeping (`last_started_at`, `last_finished_at`, `last_result`, `last_error`) |
 
-Every `core` table listed in §11 exists. Added beyond §11: `invitations`, `join_code_attempts`, `module_change_requests`, `dashboard_presets`,
+Every `core` table in the original data model exists. Added beyond it: `invitations`, `join_code_attempts`, `module_change_requests`, `dashboard_presets`,
 `processed_events`, `feature_flag_overrides`, `idempotency_keys`, `job_runs`).
 
 ### 1.4 SQL functions
@@ -153,10 +153,10 @@ documented in `docs/modules/<key>.md` when the module merges. Timestamp ranges a
 | tasks (+ milestones) | `tasks` | planned — documented in docs/modules/tasks.md |
 | calendar | `calendar` | planned — documented in docs/modules/calendar.md |
 | notes | `notes` | planned — documented in docs/modules/notes.md |
-| documents | `documents` (spec §11 says `docs`) | planned — documented in docs/modules/documents.md |
-| mailbox | `mailbox` (spec §11 says `mail`) | planned — documented in docs/modules/mailbox.md |
+| documents | `documents` (spec says `docs`) | planned — documented in docs/modules/documents.md |
+| mailbox | `mailbox` (spec says `mail`) | planned — documented in docs/modules/mailbox.md |
 | people | `people` | planned — documented in docs/modules/people.md |
-| worklogs | `worklogs` (spec §11 says `time`) | planned — documented in docs/modules/worklogs.md |
+| worklogs | `worklogs` (spec says `time`) | planned — documented in docs/modules/worklogs.md |
 | whiteboards | `whiteboards` | planned — documented in docs/modules/whiteboards.md |
 | money | `money` | planned — documented in docs/modules/money.md |
 | clients | `clients` | planned — documented in docs/modules/clients.md |
