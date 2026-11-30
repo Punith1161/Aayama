@@ -27,7 +27,7 @@ from aayama_api.core.http import (
     idempotent,
     set_etag,
 )
-from aayama_api.core.manifest import ActionSpec
+from aayama_api.core.manifest import ActionSpec, ModuleManifest
 from aayama_api.core.module_api import (
     ActionHandler,
     BackendModule,
@@ -42,7 +42,7 @@ from aayama_api.core.module_api import (
 )
 from aayama_api.core.money import Money
 from aayama_api.core.registry import get_registry, module_context
-from aayama_api.core.slugs import slugify, unique_child_slug
+from aayama_api.core.slugs import record_redirect, resolve_redirect, slugify, unique_child_slug
 from aayama_api.core.storage import (
     SignedUpload,
     StorageBackend,
@@ -58,6 +58,11 @@ def registered_actions() -> dict[str, tuple[str, ActionSpec, ActionHandler]]:
     return get_registry().actions()
 
 
+def module_manifests() -> list[ModuleManifest]:
+    """All installed module manifests (e.g. the event catalogue for the automation builder)."""
+    return get_registry().manifests()
+
+
 async def module_enabled(conn: AsyncConnection, workspace_id: uuid.UUID | None, key: str) -> bool:
     """For event handlers / jobs that have no ModuleContext."""
     return await get_registry().is_enabled(conn, workspace_id, key)
@@ -70,4 +75,5 @@ __all__ = [
     "fetch_one", "fetch_val", "get_conn", "idempotent", "module_context", "publish", "set_etag", "slugify",
     "unique_child_slug", "ActionSpec", "ScheduledJob", "SignedUpload", "StorageBackend", "StorageError",
     "check_upload", "get_storage", "object_path", "registered_actions", "module_enabled",
+    "ModuleManifest", "module_manifests", "record_redirect", "resolve_redirect",
 ]
