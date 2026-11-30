@@ -23,6 +23,11 @@ from aayama_api.sdk import (
 
 from . import domain, repository
 from .schemas import (
+    BlockerCreate,
+    BlockerList,
+    BlockerOut,
+    BlockerPatch,
+    BlockerSummary,
     DiaryCreate,
     DiaryDay,
     DiaryDaySummary,
@@ -346,6 +351,140 @@ async def delete_diary(ctx: ModuleContext, entry_id: uuid.UUID) -> None:
     row = await _load_entry(ctx, entry_id)
     await _ensure_author(ctx, row)
     await repository.diary_delete(ctx.conn, entry_id)
+
+
+# --- Project blockers -------------------------------------------------------------------------------
+# What stopped or slowed a project, and for how long ("client sent no data for 3 days"). Anyone who can log
+# work on the project raises or resolves a blocker; only its author or a project lead edits or deletes one.
+# Capabilities reuse worklog.read / worklog.create / worklog.update.
+
+
+def _blocker_out(row: dict[str, Any], today: date) -> BlockerOut:
+    return BlockerOut.model_validate({
+        **row, "status": "resolved" if row["resolved_on"] else "open",
+        "days": domain.blocked_days(row["started_on"], row["resolved_on"], today),
+    })
+
+
+def _blocker_summary(rows: list[dict[str, Any]], today: date) -> BlockerSummary:
+    paused = [r for r in rows if r["pauses_work"]]
+    return BlockerSummary(
+        open=sum(1 for r in rows if not r["resolved_on"]),
+        resolved=sum(1 for r in rows if r["resolved_on"]),
+        paused_days=domain.paused_days([(r["started_on"], r["resolved_on"]) for r in paused], today),
+        open_paused_days=domain.paused_days([(r["started_on"], None) for r in paused if not r["resolved_on"]], today),
+        longest_days=max((domain.blocked_days(r["started_on"], r["resolved_on"], today) for r in rows), default=0),
+    )
+
+
+def _check_dates(started_on: date, resolved_on: date | None) -> None:
+    if resolved_on is not None and resolved_on < started_on:
+        raise ValidationFailed("The end date cannot be before the start date")
+
+
+def _clean(text: str | None) -> str | None:
+    text = (text or "").strip()
+    return text or None
+
+
+def _title(text: str) -> str:
+    title = text.strip()
+    if not title:
+        raise ValidationFailed("Describe what is blocking the project")
+    return title
+
+
+async def _load_blocker(ctx: ModuleContext, blocker_id: uuid.UUID) -> dict[str, Any]:
+    row = await repository.blocker_get(ctx.conn, ctx.workspace.id, blocker_id, ctx.actor.id)
+    if row is None:
+        raise NotFound("Blocker not found")
+    return row
+
+
+async def _ensure_can_change_blocker(ctx: ModuleContext, row: dict[str, Any]) -> None:
+    if row["created_by"] == ctx.actor.id:
+        await ctx.ensure("worklog.read", project_id=row["project_id"])
+        if ctx.workspace.archived:
+            raise Forbidden("This workspace is archived")
+    else:
+        await ctx.ensure("worklog.update", project_id=row["project_id"])
+
+
+async def _publish_blocker(ctx: ModuleContext, kind: str, row: dict[str, Any]) -> None:
+    slug = await repository.project_slug(ctx.conn, row["project_id"])
+    await ctx.publish(f"blocker.{kind}", {
+        "blocker_id": str(row["id"]), "title": row["title"], "project_id": str(row["project_id"]),
+        "path": f"projects/{slug}/timeline" if slug else None, "category": row["category"],
+        "started_on": row["started_on"].isoformat(),
+        "resolved_on": row["resolved_on"].isoformat() if row["resolved_on"] else None,
+    })
+
+
+async def list_blockers(ctx: ModuleContext, project_id: uuid.UUID) -> BlockerList:
+    await ctx.ensure("worklog.read", project_id=project_id)
+    if not await repository.project_in_workspace(ctx.conn, ctx.workspace.id, project_id):
+        raise NotFound("Project not found")
+    rows = await repository.blocker_list(ctx.conn, ctx.workspace.id, ctx.actor.id, project_id)
+    today = date.today()
+    return BlockerList(items=[_blocker_out(r, today) for r in rows], summary=_blocker_summary(rows, today))
+
+
+async def get_blocker(ctx: ModuleContext, blocker_id: uuid.UUID) -> tuple[BlockerOut, str]:
+    row = await _load_blocker(ctx, blocker_id)
+    await ctx.ensure("worklog.read", project_id=row["project_id"])
+    return _blocker_out(row, date.today()), etag(row)
+
+
+async def create_blocker(ctx: ModuleContext, body: BlockerCreate) -> BlockerOut:
+    await ctx.ensure("worklog.create", project_id=body.project_id)
+    if not await repository.project_in_workspace(ctx.conn, ctx.workspace.id, body.project_id):
+        raise NotFound("Project not found")
+    _check_dates(body.started_on, body.resolved_on)
+    bid = await repository.blocker_insert(
+        ctx.conn, workspace_id=ctx.workspace.id, project_id=body.project_id, title=_title(body.title),
+        category=body.category, details=_clean(body.details), started_on=body.started_on,
+        resolved_on=body.resolved_on, pauses_work=body.pauses_work, created_by=ctx.actor.id)
+    row = await _load_blocker(ctx, bid)
+    await _publish_blocker(ctx, "raised", row)
+    if row["resolved_on"]:
+        await _publish_blocker(ctx, "resolved", row)
+    return _blocker_out(row, date.today())
+
+
+async def update_blocker(ctx: ModuleContext, blocker_id: uuid.UUID, body: BlockerPatch,
+                         request: Request) -> tuple[BlockerOut, str]:
+    row = await _load_blocker(ctx, blocker_id)
+    await _ensure_can_change_blocker(ctx, row)
+    check_if_match(request, etag(row))
+    sent = body.model_fields_set
+    fields: dict[str, Any] = {}
+    for key in ("title", "category", "started_on", "pauses_work"):
+        if key in sent:
+            if getattr(body, key) is None:
+                raise ValidationFailed(f"{key} cannot be null")
+            fields[key] = getattr(body, key)
+    if "title" in fields:
+        fields["title"] = _title(fields["title"])
+    if "details" in sent:
+        fields["details"] = _clean(body.details)
+    if "resolved_on" in sent:
+        fields["resolved_on"] = body.resolved_on          # null re-opens the blocker
+        fields["resolved_by"] = ctx.actor.id if body.resolved_on else None
+    _check_dates(fields.get("started_on", row["started_on"]), fields.get("resolved_on", row["resolved_on"]))
+    await repository.blocker_update(ctx.conn, blocker_id, fields)
+    new = await _load_blocker(ctx, blocker_id)
+    if not row["resolved_on"] and new["resolved_on"]:
+        await _publish_blocker(ctx, "resolved", new)
+    return _blocker_out(new, date.today()), etag(new)
+
+
+async def delete_blocker(ctx: ModuleContext, blocker_id: uuid.UUID) -> None:
+    row = await _load_blocker(ctx, blocker_id)
+    await _ensure_can_change_blocker(ctx, row)
+    await repository.blocker_delete(ctx.conn, blocker_id)
+    await ctx.audit("blocker.deleted", "blocker", blocker_id, {
+        "project_id": str(row["project_id"]), "title": row["title"], "author_id": str(row["created_by"]),
+    })
 
 
 async def on_purge(conn: AsyncConnection, workspace_id: uuid.UUID, _actor_id: uuid.UUID | None) -> None:

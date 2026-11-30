@@ -3,6 +3,7 @@ from __future__ import annotations
 import datetime as dt
 import uuid
 from datetime import date, datetime
+from typing import Literal
 
 from pydantic import BaseModel, Field
 
@@ -125,3 +126,58 @@ class DiaryDay(BaseModel):
     # The day's recorded activity: the time you logged that day (timesheet entries).
     activity: list[WorklogOut]
     activity_minutes: int
+
+
+# --- Project blockers -------------------------------------------------------------------------------
+
+BlockerCategory = Literal["client", "internal", "vendor", "technical", "other"]
+
+
+class BlockerOut(BaseModel):
+    id: uuid.UUID
+    workspace_id: uuid.UUID
+    project_id: uuid.UUID
+    title: str
+    category: BlockerCategory
+    details: str | None
+    started_on: date
+    resolved_on: date | None
+    pauses_work: bool
+    status: Literal["open", "resolved"]
+    days: int
+    raised_by: PersonOut
+    resolved_by: PersonOut | None = None
+    created_at: datetime
+    updated_at: datetime
+
+
+class BlockerSummary(BaseModel):
+    open: int
+    resolved: int
+    paused_days: int          # distinct days the project was paused (overlaps counted once)
+    open_paused_days: int     # of those, days of blockers that are still open
+    longest_days: int
+
+
+class BlockerList(BaseModel):
+    items: list[BlockerOut]
+    summary: BlockerSummary
+
+
+class BlockerCreate(BaseModel):
+    project_id: uuid.UUID
+    title: str = Field(min_length=1, max_length=200)
+    category: BlockerCategory = "other"
+    details: str | None = Field(None, max_length=5000)
+    started_on: date
+    resolved_on: date | None = None
+    pauses_work: bool = True
+
+
+class BlockerPatch(BaseModel):
+    title: str | None = Field(None, min_length=1, max_length=200)
+    category: BlockerCategory | None = None
+    details: str | None = Field(None, max_length=5000)
+    started_on: date | None = None
+    resolved_on: date | None = None
+    pauses_work: bool | None = None

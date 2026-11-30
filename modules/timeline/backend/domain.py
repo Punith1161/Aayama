@@ -15,6 +15,8 @@ PHRASES: dict[str, str] = {
     "project.member_added": "added a member to a project as {role}",
     "project.owner_changed": "transferred project ownership",
     "project.deleted": "deleted a project",
+    "blocker.raised": "raised blocker “{title}”",
+    "blocker.resolved": "resolved blocker “{title}”",
     "link.created": "linked a {source_type} to a {target_type}",
 }
 
@@ -22,7 +24,7 @@ ICONS = {
     "task": "check-square", "project": "folder-kanban", "meeting": "calendar", "event": "calendar", "note": "notebook",
     "invoice": "receipt", "transaction": "wallet", "document": "file-text", "workspace": "settings", "link": "link",
     "habit": "target", "worklog": "timer", "mail": "mail", "client": "users", "person": "users", "expense": "wallet",
-    "reimbursement": "banknote", "whiteboard": "pen-tool", "milestone": "milestone", "rule": "workflow",
+    "reimbursement": "banknote", "whiteboard": "pen-tool", "milestone": "milestone", "rule": "workflow", "blocker": "octagon-alert",
 }
 
 def visible_to(payload: dict[str, Any]) -> str | None:

@@ -9,7 +9,7 @@ import {
   Activity, AlarmClock, Archive, BadgeIndianRupee, Banknote, BookOpen, Box, Briefcase, Calendar, CalendarDays,
   Check, CheckSquare, Circle, ClipboardList, Clock, CreditCard, Droplets, FileText, Folder, FolderKanban, Home,
   Inbox, LayoutDashboard, Link2, ListChecks, Mail, MessageSquare, Milestone, NotebookPen, PenTool, Plus,
-  Receipt, Search, Settings, Sparkles, Target, Timer, Trash2, Users, Wallet, Workflow, X, Zap,
+  OctagonAlert, Receipt, Search, Settings, Sparkles, Target, Timer, Trash2, Users, Wallet, Workflow, X, Zap,
 } from "lucide-react";
 import { Avatar, Badge, Button, EmptyState, Popover, PopoverContent, PopoverTrigger, Skeleton, Textarea, cn } from "@aayama/ui";
 import { api } from "./api";
@@ -27,7 +27,7 @@ export const ICONS: Record<string, React.ComponentType<{ className?: string; "ar
   dashboard: LayoutDashboard, link: Link2, "list-checks": ListChecks, mail: Mail, message: MessageSquare,
   milestone: Milestone, notebook: NotebookPen, "pen-tool": PenTool, plus: Plus, receipt: Receipt, search: Search,
   settings: Settings, sparkles: Sparkles, target: Target, timer: Timer, trash: Trash2, users: Users, wallet: Wallet,
-  workflow: Workflow, zap: Zap,
+  workflow: Workflow, zap: Zap, "octagon-alert": OctagonAlert,
 };
 
 export function Icon({ name, className }: { name?: string; className?: string }) {

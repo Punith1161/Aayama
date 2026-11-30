@@ -13,6 +13,7 @@ import { addDays, fmtMinutes, isoDate, parseIso, weekStart, wk, worklogsApi, typ
 import { LogTimeDialog, type Target } from "./log-dialog";
 import { Timer } from "./timer";
 import { ProjectWorkLog, TodayLogSummary, TodayLogWidget, WorkLogPage } from "./work-log";
+import { ProjectTimeline } from "./timeline";
 
 const DAY = (d: Date) => d.toLocaleDateString("en-GB", { weekday: "short", day: "numeric" });
 
@@ -272,6 +273,7 @@ export default defineModule({
   pages: { time: TimesheetPage, "work-log": WorkLogPage },
   widgets: { "worklogs.this_week": ThisWeekWidget, "worklogs.today_log": TodayLogWidget },
   projectTabs: [
+    { key: "timeline", label: "Timeline", order: 28, Component: ProjectTimeline },
     { key: "time", label: "Time", order: 30, Component: ProjectTime },
     { key: "work-log", label: "Work log", order: 31, Component: ProjectWorkLog },
   ],
