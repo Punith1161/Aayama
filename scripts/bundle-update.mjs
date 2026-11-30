@@ -13,6 +13,7 @@ const ALREADY_APPLIED = {
   "20261216000000": "to_regclass('connectivity.connections') is not null",
   "20261216000100": "to_regclass('documents.onedrive_folders') is not null",
   "20261216000200": "exists (select 1 from information_schema.columns where table_schema = 'money' and table_name = 'transactions' and column_name = 'payment_method')",
+  "20261218000000": "to_regclass('worklogs.project_blockers') is not null",
 };
 
 const files = readdirSync(dir).filter((f) => f.endsWith(".sql") && f.slice(0, 14) > FIRST_RELEASE).sort();
