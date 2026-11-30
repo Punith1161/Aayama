@@ -1,0 +1,31 @@
+key: habits
+version: 1.0.0
+name: Habits
+category: life
+icon: target
+description: Build habits with streaks, track water, reading and learning goals.
+system: false
+requires: []
+optional_with: []
+scopes: [workspace]
+workspace_types: [personal]
+recommended_for: [personal]
+capabilities_provided: []
+events_emitted:
+  - habit.checked_in@1
+  - habit.streak_milestone@1
+events_consumed: []
+nav:
+  - { label: Habits, path: habits, icon: target, order: 50 }
+widgets:
+  - { id: habits.today, title: Habits today, description: Check off today's habits, default_size: [4, 4], min_size: [3, 3], max_size: [8, 10], capabilities_required: [habit.read] }
+  - { id: habits.streaks, title: Streaks, description: Current and best streaks, default_size: [4, 3], min_size: [3, 2], max_size: [8, 8], capabilities_required: [habit.read] }
+  - { id: habits.water, title: Water, description: Today's water intake against your goal, default_size: [3, 3], min_size: [2, 2], max_size: [6, 6], capabilities_required: [habit.read] }
+  - { id: habits.reading, title: Reading, description: Books you're reading and progress, default_size: [4, 3], min_size: [3, 2], max_size: [8, 8], capabilities_required: [habit.read] }
+permissions:
+  - habit.read
+  - habit.create
+  - habit.update
+  - habit.delete
+database_schema: habits
+phase: 6
