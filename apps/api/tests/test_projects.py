@@ -75,3 +75,24 @@ async def test_etag_and_idempotency(api, office):
     etag = r.headers["etag"]
     await api.req("PATCH", f"{base}/{a['id']}", priya, 200, json={"color": "#123456"}, headers={"If-Match": etag})
     await api.req("PATCH", f"{base}/{a['id']}", priya, 412, json={"color": "#654321"}, headers={"If-Match": etag})
+
+
+async def test_disabled_projects_module_blocks_every_route(api, office):
+    ws, priya = office["ws"], office["priya"]
+    base = f"/api/v1/workspaces/{ws['id']}/projects"
+    p = await api.req("POST", base, priya, 201, json={"name": "Toggle Me"})
+    await api.req("PUT", f"/api/v1/workspaces/{ws['id']}/modules/projects", priya, 200, json={"enabled": False})
+    for method, url in (("GET", f"{base}/{p['id']}"), ("GET", f"{base}/by-slug/{p['slug']}"),
+                        ("GET", f"{base}/{p['id']}/members"), ("DELETE", f"{base}/{p['id']}")):
+        r = await api.req(method, url, priya, 404)
+        assert r["type"].endswith("module-disabled")
+    assert await api.req("GET", f"/api/v1/search?q=Toggle&workspace_id={ws['id']}", priya, 200) == []
+    await api.req("PUT", f"/api/v1/workspaces/{ws['id']}/modules/projects", priya, 200, json={"enabled": True})
+    await api.req("GET", f"{base}/{p['id']}", priya, 200)
+
+
+async def test_outsider_gets_404_on_permissions_and_archive(api, office, make_user):
+    outsider = await make_user("out")
+    ws = office["ws"]
+    await api.req("GET", f"/api/v1/workspaces/{ws['id']}/permissions", outsider, 404)
+    await api.req("POST", f"/api/v1/workspaces/{ws['id']}/archive", outsider, 404)

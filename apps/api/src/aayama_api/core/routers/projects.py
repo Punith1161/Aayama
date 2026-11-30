@@ -17,7 +17,23 @@ from aayama_api.core.registry import get_registry
 from aayama_api.core.schemas import OwnerBody, ProjectCreate, ProjectMemberBody, ProjectPatch
 from aayama_api.core.services import projects as svc
 
-router = APIRouter(prefix="/api/v1/workspaces/{workspace_id}/projects", tags=["projects"])
+
+async def _guard(workspace_id: uuid.UUID, actor: Actor = Depends(current_actor),
+                 conn: AsyncConnection = Depends(get_conn)) -> None:
+    """Every project route: caller must see the workspace and the Projects module must be enabled."""
+    from aayama_api.core.db import fetch_val
+    visible = await fetch_val(
+        conn,
+        """select core.is_workspace_member(:w, :u) or exists (select 1 from core.projects p
+           where p.workspace_id = :w and core.has_project_role(p.id, 'viewer', :u))""",
+        w=workspace_id, u=actor.id,
+    )
+    if not visible:
+        raise NotFound("Workspace not found")
+    await _ensure_projects_enabled(conn, workspace_id)
+
+
+router = APIRouter(prefix="/api/v1/workspaces/{workspace_id}/projects", tags=["projects"], dependencies=[Depends(_guard)])
 
 
 async def _ensure_projects_enabled(conn: AsyncConnection, workspace_id: uuid.UUID) -> None:

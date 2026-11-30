@@ -109,7 +109,8 @@ async def create_project(conn: AsyncConnection, actor: Actor, ws_id: uuid.UUID, 
                             "on conflict do nothing", p=pid, u=actor.id)
     await audit(conn, action="project.created", entity_type="project", entity_id=pid, actor_id=actor.id,
                 workspace_id=ws_id, data={"name": data["name"], "owner_id": str(owner_id)}, ip=actor.ip)
-    await publish(conn, "project.created", {"project_id": str(pid), "name": data["name"], "owner_id": str(owner_id)},
+    await publish(conn, "project.created", {"project_id": str(pid), "name": data["name"], "owner_id": str(owner_id),
+                                             "path": f"projects/{slug}"},
                   workspace_id=ws_id, actor_id=actor.id)
     return pid
 
@@ -133,7 +134,8 @@ async def update_project(conn: AsyncConnection, actor: Actor, ws_id: uuid.UUID, 
                 workspace_id=ws_id, data={k: str(v) for k, v in changes.items()}, ip=actor.ip)
     if "status" in changes and changes["status"] != current["status"]:
         await publish(conn, "project.status_changed", {"project_id": str(project_id), "from": current["status"],
-                                                       "to": changes["status"], "name": current["name"]},
+                                                       "to": changes["status"], "name": current["name"],
+                                                       "path": f"projects/{changes.get('slug', current['slug'])}"},
                       workspace_id=ws_id, actor_id=actor.id)
 
 

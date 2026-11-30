@@ -36,7 +36,8 @@ async def _resolve_projects(conn: AsyncConnection, ws_id: uuid.UUID, ids: list[u
 
 
 async def linkable_types(conn: AsyncConnection, registry: ModuleRegistry, ws_id: uuid.UUID) -> list[dict[str, str]]:
-    out = [{"type": "project", "module": "core", "label": "Project"}]
+    out = ([{"type": "project", "module": "projects", "label": "Project"}]
+           if await registry.is_enabled(conn, ws_id, "projects") else [])
     for key in registry.order:
         lm = registry.modules[key]
         if lm.backend.linkables and await registry.is_enabled(conn, ws_id, key):
@@ -52,6 +53,8 @@ async def resolve(conn: AsyncConnection, registry: ModuleRegistry, ws_id: uuid.U
     out: dict[tuple[str, uuid.UUID], EntitySummary] = {}
     for t, ids in by_type.items():
         if t == "project":
+            if not await registry.is_enabled(conn, ws_id, "projects"):
+                continue
             summaries = await _resolve_projects(conn, ws_id, ids, viewer)
         else:
             lm = registry.linkable_owner(t)
@@ -132,6 +135,8 @@ async def search(conn: AsyncConnection, registry: ModuleRegistry, viewer: uuid.U
             conn,
             """select id, workspace_id, name, slug, status from core.projects
                where workspace_id = any(:ws) and name ilike :q and core.has_project_role(id, 'viewer', :v)
+                 and exists (select 1 from core.workspace_modules m where m.workspace_id = core.projects.workspace_id
+                             and m.module_key = 'projects' and m.enabled)
                order by name limit :n""",
             ws=ws_ids, q=f"%{q}%", v=viewer, n=limit,
         )
