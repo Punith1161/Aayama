@@ -1,4 +1,4 @@
-"""Organisations, memberships, join codes (hashed, rate-limited), join requests, invitations."""
+"""Organisations, memberships, join codes (hashed), join requests, invitations."""
 
 from __future__ import annotations
 
@@ -15,7 +15,7 @@ from sqlalchemy.ext.asyncio import AsyncConnection
 from aayama_api.core.audit import audit, notify
 from aayama_api.core.auth import Actor
 from aayama_api.core.db import execute, fetch_all, fetch_one, fetch_val, get_engine
-from aayama_api.core.errors import Conflict, Forbidden, NotFound, RateLimited, ValidationFailed
+from aayama_api.core.errors import Conflict, Forbidden, NotFound, ValidationFailed
 from aayama_api.core.events import publish
 from aayama_api.core.slugs import record_redirect, unique_global_slug
 from aayama_api.settings import get_settings
@@ -58,24 +58,7 @@ async def _record_attempt(user_id: uuid.UUID, ip: str | None, success: bool) -> 
                       u=user_id, ip=ip, s=success)
 
 
-async def _check_rate_limit(conn: AsyncConnection, actor: Actor) -> None:
-    s = get_settings()
-    since = datetime.now(UTC) - timedelta(seconds=s.join_code_rate_window_seconds)
-    row = await fetch_one(
-        conn,
-        """select count(*) filter (where user_id = :u) as by_user,
-                  count(*) filter (where cast(:ip as inet) is not null and ip = cast(:ip as inet)) as by_ip
-           from core.join_code_attempts where success = false and created_at > :since""",
-        since=since, u=actor.id, ip=actor.ip,
-    )
-    assert row is not None
-    if row["by_user"] >= s.join_code_rate_limit or row["by_ip"] >= s.join_code_ip_rate_limit:
-        raise RateLimited("Too many incorrect codes. Wait a few minutes and try again.",
-                          retry_after=s.join_code_rate_window_seconds)
-
-
 async def _find_valid_code(conn: AsyncConnection, actor: Actor, code: str) -> dict[str, Any]:
-    await _check_rate_limit(conn, actor)
     row = await fetch_one(
         conn,
         """select jc.*, o.name as org_name, o.slug as org_slug, o.logo_url from core.join_codes jc

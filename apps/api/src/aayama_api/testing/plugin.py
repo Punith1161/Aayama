@@ -30,6 +30,7 @@ os.environ.setdefault("SUPABASE_JWT_SECRET", JWT_SECRET)
 os.environ.setdefault("JOIN_CODE_PEPPER", "test-pepper")
 os.environ.setdefault("RUN_OUTBOX_DISPATCHER", "false")
 os.environ.setdefault("LOG_LEVEL", "WARNING")
+os.environ["SUPABASE_SERVICE_ROLE_KEY"] = ""   # tests never talk to real storage, whatever .env says
 
 
 def migration_files() -> list[Path]:
@@ -97,8 +98,10 @@ async def engine(migrated_dsn: str) -> AsyncIterator[AsyncEngine]:
 
 @pytest_asyncio.fixture(scope="session")
 async def app(engine: AsyncEngine) -> Any:
+    from aayama_api.core.storage import MemoryStorage, set_storage
     from aayama_api.main import create_app
 
+    set_storage(MemoryStorage())
     return create_app(start_dispatcher=False)
 
 

@@ -2,9 +2,10 @@
 
 from functools import lru_cache
 from pathlib import Path
+from typing import Annotated
 
 from pydantic import Field, field_validator
-from pydantic_settings import BaseSettings, SettingsConfigDict
+from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 
 REPO_ROOT = Path(__file__).resolve().parents[4]
 
@@ -24,11 +25,9 @@ class Settings(BaseSettings):
     jobs_interval_seconds: float = 60.0
 
     join_code_pepper: str = "dev-pepper-change-me"
-    join_code_rate_limit: int = 5          # failed attempts per account per window
-    join_code_ip_rate_limit: int = 30      # per IP (offices share NAT addresses)
-    join_code_rate_window_seconds: int = 600
 
-    cors_origins: list[str] = Field(default_factory=lambda: ["http://localhost:3000"])
+    # NoDecode: accept a plain comma-separated string (CORS_ORIGINS=http://a,http://b) as well as JSON.
+    cors_origins: Annotated[list[str], NoDecode] = Field(default_factory=lambda: ["http://localhost:3000"])
     redis_url: str = ""
     sentry_dsn: str = ""
     log_level: str = "INFO"
