@@ -197,10 +197,20 @@ alter table mailbox.category_rules
   drop constraint category_rules_field_check,
   add constraint category_rules_field_check check (field in ('from', 'subject', 'body', 'folder')),
   add column match_type text not null default 'contains' check (match_type in ('contains', 'equals')),
-  -- deleting the project deletes the routing rule (a rule with neither action would be meaningless)
-  add column project_id uuid references core.projects(id) on delete cascade,
-  alter column category drop not null,
-  add constraint category_rules_action_check check (category is not null or project_id is not null);
+  -- deleting the project only clears the routing; the rule keeps its category (see the trigger below)
+  add column project_id uuid references core.projects(id) on delete set null,
+  alter column category drop not null;
+-- No "category or project" check constraint: it would make the set-null above fail for project-only rules.
+-- The API requires an action on every rule; a rule left with none is deleted here.
+create function mailbox.drop_actionless_rule() returns trigger
+language plpgsql set search_path = mailbox, pg_temp as $$
+begin
+  delete from mailbox.category_rules where id = new.id;
+  return null;
+end $$;
+create trigger category_rules_drop_actionless after update of project_id, category on mailbox.category_rules
+  for each row when (new.category is null and new.project_id is null)
+  execute function mailbox.drop_actionless_rule();
 
 alter table mailbox.sync_configs enable row level security;
 alter table mailbox.sync_cursors enable row level security;   -- no policy: API only

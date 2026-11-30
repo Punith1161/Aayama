@@ -231,6 +231,7 @@ async def apply_rules(ctx: ModuleContext) -> ApplyRulesOut:
             rule = domain.matching_rule(rules, r)
             if rule is not None and rule["category"] != category:
                 category = str(rule["category"])
+        prule = None
         if project_id is None:
             prule = domain.matching_project_rule(rules, r)
             if prule is not None and await _routable(ctx, cache, prule["project_id"]):
@@ -239,7 +240,12 @@ async def apply_rules(ctx: ModuleContext) -> ApplyRulesOut:
             continue
         await repository.set_category_project(ctx.conn, r["id"], category=category, project_id=project_id)
         categorised += category != r["category"]
-        linked += project_id != r["project_id"]
+        if project_id != r["project_id"] and prule is not None:
+            linked += 1
+            # Newly filed to a project: it goes on the project timeline, as when a rule routes it on arrival.
+            await ctx.publish("mail.logged", domain.public_payload(
+                r["id"], subject=r["subject"], project_id=project_id, owner_id=ctx.actor.id,
+                direction=r["direction"], category=category, routed_by_rule=str(prule["id"])))
     if linked or categorised:
         await ctx.audit("mailbox.rules_applied", "mail_rule", None,
                         {"scanned": len(rows), "categorised": categorised, "linked": linked})

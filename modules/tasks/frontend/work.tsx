@@ -2,7 +2,7 @@
 import * as React from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Ban, Check, CheckCircle2, Clock, Hand, Pause, Play, RotateCcw } from "lucide-react";
-import { Avatar, Badge, Button, Card, Dialog, DialogContent, DialogFooter, Field, Input, Textarea, cn } from "@aayama/ui";
+import { Avatar, Badge, Button, Card, Dialog, DialogContent, DialogFooter, Field, Input, Textarea, cn , DateInput } from "@aayama/ui";
 import {
   ApiError, ErrorState, KiriEmpty, LoadingRows, newIdempotencyKey, toast, useMe, useModuleEnabled,
   type WorkspaceInfo,
@@ -51,23 +51,31 @@ export function useTaskActions(ws: WorkspaceInfo) {
   return { act, accept };
 }
 
-function ReasonDialog({ action, open, onOpenChange, onSubmit, pending }: {
+/** Asks for the reason of a Block / Pause. `optional` is used after a board drag to Blocked, which has
+ *  already blocked the task: the reason can be skipped there. */
+export function ReasonDialog({ action, open, onOpenChange, onSubmit, pending, optional }: {
   action: TaskAction | null; open: boolean; onOpenChange: (o: boolean) => void; onSubmit: (reason: string) => void; pending: boolean;
+  optional?: boolean;
 }) {
   const [reason, setReason] = React.useState("");
   React.useEffect(() => { if (open) setReason(""); }, [open]);
-  const required = action ? ACTIONS[action].reason === "required" : false;
+  const required = !optional && (action ? ACTIONS[action].reason === "required" : false);
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent title={action === "block" ? "What's blocking it?" : "Pause this task"}
-        description={action === "block" ? "The reason is shared with the project owner and leads." : "Optional: leave a note for the team."}>
+        description={action === "block"
+          ? `${optional ? "Optional: " : ""}The reason is shared with the project owner and leads.`
+          : "Optional: leave a note for the team."}>
         <form className="grid gap-4" onSubmit={(e) => { e.preventDefault(); if (!required || reason.trim()) onSubmit(reason.trim()); }}>
           <Field id="task-action-reason" label="Reason">
             <Textarea autoFocus rows={3} maxLength={1000} value={reason} onChange={(e) => setReason(e.target.value)}
               placeholder={action === "block" ? "Waiting for API keys from the client" : "Switching to an urgent fix"} />
           </Field>
           <DialogFooter>
-            <Button type="submit" loading={pending} disabled={required && !reason.trim()}>{action === "block" ? "Mark blocked" : "Pause"}</Button>
+            {optional && <Button type="button" variant="ghost" onClick={() => onOpenChange(false)}>Skip</Button>}
+            <Button type="submit" loading={pending} disabled={(required || optional) && !reason.trim()}>
+              {optional ? "Save reason" : action === "block" ? "Mark blocked" : "Pause"}
+            </Button>
           </DialogFooter>
         </form>
       </DialogContent>
@@ -175,7 +183,7 @@ export function TaskTime({ ws, task }: { ws: WorkspaceInfo; task: Task }) {
           <form className="grid gap-4" onSubmit={(e) => { e.preventDefault(); if (valid) log.mutate(); }}>
             <div className="grid grid-cols-2 gap-3">
               <Field id="lt-min" label="Minutes"><Input type="number" min={1} max={1440} step={5} required value={form.minutes} onChange={(e) => setForm({ ...form, minutes: e.target.value })} /></Field>
-              <Field id="lt-date" label="Date"><Input type="date" required value={form.date} onChange={(e) => setForm({ ...form, date: e.target.value })} /></Field>
+              <Field id="lt-date" label="Date"><DateInput  required value={form.date} onChange={(e) => setForm({ ...form, date: e.target.value })} /></Field>
             </div>
             <div className="flex flex-wrap gap-1.5" aria-label="Quick durations">
               {[15, 30, 60, 120].map((m) => (

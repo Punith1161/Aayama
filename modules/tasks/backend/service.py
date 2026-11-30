@@ -48,6 +48,8 @@ from .schemas import (
     TeamSummary,
 )
 
+REMINDER_BATCH = 2500          # candidate tasks per reminder kind per run
+
 
 # =========================================================================== helpers
 def to_task(row: dict[str, Any]) -> TaskOut:
@@ -433,6 +435,9 @@ async def task_action(ctx: ModuleContext, task_id: uuid.UUID, action: str, reaso
     target = domain.ACTION_STATUS.get(action)
     if target is None:
         raise ValidationFailed(f"Unknown action {action!r}")
+    # The explicit Block action asks for a reason. Board drag, PATCH and bulk updates may block without
+    # one on purpose (a quick triage move shouldn't fail); the board then offers an optional reason, which
+    # it saves through this action (the already-blocked branch below).
     if action == "block" and not reason.strip():
         raise ValidationFailed("Say what is blocking the task")
     if row["status"] == target:
@@ -514,11 +519,12 @@ async def team_summary(ctx: ModuleContext, project_id: uuid.UUID) -> TeamSummary
 
 
 # =========================================================================== scheduled jobs
-async def due_reminders(conn: AsyncConnection) -> int:
+async def due_reminders(conn: AsyncConnection, limit: int = REMINDER_BATCH) -> int:
     """Hourly: "due tomorrow" and "overdue" reminders to the assignee (overdue also to whoever assigned it),
-    at most once per task, person, kind and local day."""
+    at most once per task, person, kind and local day. At most `limit` tasks of each kind per run; the
+    rest are picked up by the next runs."""
     sent = 0
-    for r in await repository.due_reminder_candidates(conn):
+    for r in await repository.due_reminder_candidates(conn, limit):
         if r["kind"] == "due_tomorrow":
             recipients = [r["assignee_id"]]
             title, typ = f"“{r['title']}” is due tomorrow", "task.due_soon"

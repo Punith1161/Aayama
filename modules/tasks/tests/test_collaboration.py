@@ -147,6 +147,21 @@ async def test_comments_and_mentions(api, team, engine):
     assert [h["kind"] for h in hist].count("comment") == 2
 
 
+async def test_block_reason_required_only_for_the_block_action(api, team):
+    base, owner, alice, p = (team[k] for k in ("base", "owner", "alice", "project"))
+    tasks = [await api.req("POST", f"{base}/tasks", owner, 201, json={
+        "title": f"T{i}", "project_id": p["id"], "assignee_id": str(alice.id)}) for i in range(3)]
+    moved = await api.req("POST", f"{base}/tasks/{tasks[0]['id']}/move", owner, 200, json={"status": "blocked"})
+    assert moved["status"] == "blocked" and moved["blocked_reason"] is None           # board drag
+    patched = await api.req("PATCH", f"{base}/tasks/{tasks[1]['id']}", owner, 200, json={"status": "blocked"})
+    assert patched["status"] == "blocked" and patched["blocked_reason"] is None
+    await api.req("POST", f"{base}/tasks/{tasks[2]['id']}/actions/block", owner, 422, json={"reason": ""})
+    # the reason offered after a drag is saved through the action on the already-blocked task
+    later = await api.req("POST", f"{base}/tasks/{tasks[0]['id']}/actions/block", owner, 200,
+                          json={"reason": "Waiting on legal"})
+    assert later["status"] == "blocked" and later["blocked_reason"] == "Waiting on legal"
+
+
 async def test_due_reminders_once_per_day(api, team, engine):
     base, owner, alice, p = (team[k] for k in ("base", "owner", "alice", "project"))
     today = datetime.now(UTC).date()   # the workspace is pinned to UTC below
@@ -171,6 +186,47 @@ async def test_due_reminders_once_per_day(api, team, engine):
     assert [n["type"] for n in await _notes(engine, alice, soon["id"])][-1] == "task.due_soon"
     assert [n["type"] for n in await _notes(engine, alice, late["id"])][-1] == "task.overdue"
     assert [n["type"] for n in await _notes(engine, owner, late["id"])] == ["task.overdue"]   # the assigner too
+
+
+async def test_due_tomorrow_not_starved_by_overdue_backlog(api, team, engine):
+    """With a small batch, a backlog of overdue tasks must not keep a due-tomorrow reminder from firing,
+    already-reminded tasks leave the batch, and deleted/archived workspaces are skipped. Runs in a
+    rolled-back transaction with only this workspace's tasks module on, so other tests' data can't interfere."""
+    from modules.tasks.backend.service import due_reminders
+
+    base, owner, alice, p, ws = (team[k] for k in ("base", "owner", "alice", "project", "ws"))
+    today = datetime.now(UTC).date()
+    late = [await api.req("POST", f"{base}/tasks", owner, 201, json={
+        "title": f"Late {i}", "project_id": p["id"], "assignee_id": str(alice.id),
+        "due_date": (today - timedelta(days=10 - i)).isoformat()}) for i in range(5)]
+    soon = await api.req("POST", f"{base}/tasks", owner, 201, json={
+        "title": "Due tomorrow", "project_id": p["id"], "assignee_id": str(alice.id),
+        "due_date": (today + timedelta(days=1)).isoformat()})
+
+    async def reminded(conn, kind):
+        return {str(r[0]) for r in (await conn.execute(text(
+            "select task_id from tasks.task_reminders where user_id = :u and kind = :k"),
+            {"u": alice.id, "k": kind})).all()}
+
+    async with engine.connect() as conn:
+        tx = await conn.begin()
+        await conn.execute(text("update core.workspaces set timezone = 'UTC' where id = :w"), {"w": ws["id"]})
+        await conn.execute(text("""update core.workspace_modules set enabled = false
+                                   where module_key = 'tasks' and workspace_id <> :w"""), {"w": ws["id"]})
+        for flag in ("deleted_at", "archived_at"):
+            await conn.execute(text(f"update core.workspaces set {flag} = now() where id = :w"), {"w": ws["id"]})
+            assert await due_reminders(conn, limit=2) == 0
+            await conn.execute(text(f"update core.workspaces set {flag} = null where id = :w"), {"w": ws["id"]})
+
+        await due_reminders(conn, limit=2)
+        assert await reminded(conn, "due_tomorrow") == {soon["id"]}
+        assert len(await reminded(conn, "overdue")) == 2
+        await due_reminders(conn, limit=2)                       # the next run moves on to the rest
+        assert len(await reminded(conn, "overdue")) == 4
+        await due_reminders(conn, limit=2)
+        assert await reminded(conn, "overdue") == {t["id"] for t in late}
+        assert await due_reminders(conn, limit=2) == 0
+        await tx.rollback()
 
 
 async def test_team_summary_visibility(api, team):

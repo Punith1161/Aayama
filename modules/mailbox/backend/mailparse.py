@@ -222,11 +222,60 @@ def parse_gmail(msg: dict[str, Any], *, folder: str) -> ParsedMail:
 
 
 # --------------------------------------------------------------------------- IMAP LIST
+def imap_utf7_decode(name: str) -> str:
+    """IMAP mailbox name (modified UTF-7, RFC 3501 §5.1.3) → text: `Se&APE-or` → `Señor`, `&-` → `&`.
+    A malformed name is returned unchanged."""
+    out: list[str] = []
+    i = 0
+    while i < len(name):
+        ch = name[i]
+        if ch != "&":
+            out.append(ch)
+            i += 1
+            continue
+        end = name.find("-", i + 1)
+        if end < 0:
+            return name
+        chunk = name[i + 1:end]
+        if not chunk:
+            out.append("&")
+        else:
+            try:
+                raw = base64.b64decode(chunk.replace(",", "/") + "=" * (-len(chunk) % 4), validate=True)
+                out.append(raw.decode("utf-16-be"))
+            except (ValueError, UnicodeDecodeError):
+                return name
+        i = end + 1
+    return "".join(out)
+
+
+def imap_utf7_encode(name: str) -> str:
+    """Text → IMAP mailbox name (modified UTF-7): what SELECT needs for a name shown decoded."""
+    out: list[str] = []
+    run: list[str] = []
+
+    def flush() -> None:
+        if run:
+            b64 = base64.b64encode("".join(run).encode("utf-16-be")).decode("ascii").rstrip("=")
+            out.append("&" + b64.replace("/", ",") + "-")
+            run.clear()
+
+    for ch in name:
+        if 0x20 <= ord(ch) <= 0x7E:
+            flush()
+            out.append("&-" if ch == "&" else ch)
+        else:
+            run.append(ch)
+    flush()
+    return "".join(out)
+
+
 _LIST = re.compile(rb'^\((?P<flags>[^)]*)\)\s+(?P<delim>"(?:[^"\\]|\\.)*"|NIL)\s+(?P<name>.+)$')
 
 
 def parse_imap_list(lines: list[Any]) -> list[str]:
-    """Selectable folder names from an IMAP LIST response (raw names, quoted form removed)."""
+    """Selectable folder names from an IMAP LIST response, decoded from modified UTF-7 for display and rule
+    matching (quoted form removed). `imap_utf7_encode` gives back the name to SELECT."""
     out: list[str] = []
     for line in lines:
         if not isinstance(line, bytes):
@@ -237,7 +286,7 @@ def parse_imap_list(lines: list[Any]) -> list[str]:
         name = m.group("name").strip()
         if name.startswith(b'"') and name.endswith(b'"') and len(name) >= 2:
             name = name[1:-1].replace(b'\\"', b'"').replace(b"\\\\", b"\\")
-        decoded = name.decode("utf-8", "replace")
+        decoded = imap_utf7_decode(name.decode("utf-8", "replace"))
         if decoded and decoded not in out:
             out.append(decoded)
     return out
