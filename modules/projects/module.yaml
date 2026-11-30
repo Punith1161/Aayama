@@ -1,0 +1,32 @@
+# Projects lives in the shared kernel (core.projects / core.project_members) because other
+# modules may hold a foreign key to core.projects (§8.3 rule 3). This manifest switches the
+# feature on/off per workspace and contributes nav + widgets; routes are core routes.
+key: projects
+version: 1.0.0
+name: Projects
+category: work
+icon: folder-kanban
+description: Group work into projects with an owner, members, roles and milestones.
+requires: []
+optional_with: [tasks, clients, worklogs]
+scopes: [workspace]
+workspace_types: [personal, organisation]
+recommended_for: [office, freelance]
+capabilities_provided:
+  - linkable:project
+  - search:provider
+events_emitted:
+  - project.created@1
+  - project.status_changed@1
+  - project.member_added@1
+  - project.owner_changed@1
+  - project.deleted@1
+events_consumed: []
+nav:
+  - { label: Projects, path: projects, icon: folder-kanban, order: 10 }
+widgets:
+  - { id: projects.active, title: Active projects, description: Projects in progress with owner and progress, default_size: [6, 4], min_size: [4, 3], max_size: [12, 8] }
+  - { id: projects.my_projects, title: My projects, description: Projects you own or belong to, default_size: [4, 4], min_size: [3, 3], max_size: [8, 8] }
+permissions: []
+database_schema: core
+phase: 2

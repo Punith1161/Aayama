@@ -1,0 +1,8 @@
+{
+  "name": "@aayama/contracts",
+  "version": "0.1.0",
+  "private": true,
+  "main": "src/index.ts",
+  "types": "src/index.ts",
+  "description": "OpenAPI-generated TypeScript types. Regenerate with `pnpm --filter @aayama/web gen:api`; CI fails if this drifts."
+}

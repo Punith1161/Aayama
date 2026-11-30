@@ -1,0 +1,14 @@
+[importlinter]
+root_packages =
+    aayama_api
+    modules
+
+
+[importlinter:contract:core-does-not-import-modules]
+name = Kernel never imports modules
+type = forbidden
+source_modules =
+    aayama_api
+forbidden_modules =
+    modules
+

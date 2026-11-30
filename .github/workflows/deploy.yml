@@ -1,0 +1,33 @@
+# Staging on merge to main; production on a version tag with manual approval (§15).
+# Production promotes the SAME image digest built in CI — no rebuild. Migrations run first.
+name: Deploy
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+  push:
+    tags: ["v*.*.*"]
+
+permissions: { contents: read }
+
+jobs:
+  migrate-and-deploy:
+    if: github.event_name == 'push' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-24.04
+    environment: ${{ startsWith(github.ref, 'refs/tags/v') && 'production' || 'staging' }}
+    env:
+      IMAGE_SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: supabase/setup-cli@v1
+        with: { version: 2.20.5 }
+      - name: Run migrations (expand phase) before the new API starts
+        run: supabase db push --db-url "${{ secrets.SUPABASE_DB_URL }}"
+      - name: Roll out API (health-checked, auto-rollback handled by the platform)
+        run: |
+          echo "Deploy ghcr.io/${{ github.repository }}/api:${IMAGE_SHA} using your hosting platform CLI."
+          echo "See docs/RUNBOOK.md → Deploy. Configure the platform token as a secret first."
+      - name: Smoke test
+        if: ${{ vars.API_URL != '' }}
+        run: curl -fsS "${{ vars.API_URL }}/readyz"
