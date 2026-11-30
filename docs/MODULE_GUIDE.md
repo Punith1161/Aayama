@@ -5,6 +5,7 @@ platform only through its **manifest**, its **port**, **events**, **links**, and
 
 ```
 modules/<key>/
+├─ __init__.py                 # empty; makes `modules.<key>` a package (import-linter needs it)
 ├─ module.yaml                 # the public contract (validated at startup)
 ├─ backend/                    # Python package: modules.<key>.backend
 │  ├─ __init__.py              # exports `module = BackendModule(...)`  ← the ONLY public import
@@ -124,8 +125,9 @@ where t.workspace_id = :ws and core.can_read_entity(t.workspace_id, t.project_id
 
 Write business rows, `await ctx.publish("task.completed", {...})`, and `await ctx.audit(...)` (for
 deletions and permission-relevant changes) on the same `ctx.conn`. They commit together (transactional
-outbox). Event payloads are **public contracts**: include ids and the fields consumers need (titles,
-project_id, assignee ids). Breaking changes → new version (`task.completed@2`), keep emitting @1 for one
+outbox). Event payloads are **public contracts**: include ids and the fields consumers need. Conventions the
+Timeline relies on: `<entity>_id` (e.g. `task_id`), `title` or `name`, `project_id` when project-scoped,
+and `path` (relative to `/w/{ws}/`, e.g. `tasks?task=<id>`) so the activity entry links back. Breaking changes → new version (`task.completed@2`), keep emitting @1 for one
 minor release.
 
 ### Event handlers

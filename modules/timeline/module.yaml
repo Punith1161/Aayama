@@ -1,0 +1,21 @@
+key: timeline
+version: 1.0.0
+name: Timeline
+category: system
+icon: activity
+description: Activity feed for the workspace, built from every module's events.
+system: true
+requires: []
+scopes: [workspace, project]
+workspace_types: [personal, organisation]
+capabilities_provided: []
+events_emitted: []
+events_consumed: ["*"]
+nav:
+  - { label: Activity, path: activity, icon: activity, order: 90 }
+widgets:
+  - { id: timeline.recent, title: Recent activity, description: What changed across this workspace, default_size: [4, 5], min_size: [3, 3], max_size: [12, 12], capabilities_required: [timeline.read] }
+permissions:
+  - timeline.read
+database_schema: timeline
+phase: 3
