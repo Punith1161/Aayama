@@ -1,0 +1,25 @@
+key: whiteboards
+version: 1.0.0
+name: Whiteboards
+category: collaboration
+icon: pen-tool
+description: Sketch, diagram and brainstorm on an infinite canvas (tldraw).
+system: false
+requires: []
+optional_with: [projects]
+scopes: [workspace, project]
+workspace_types: [personal, organisation]
+recommended_for: []
+capabilities_provided: [linkable:whiteboard, search:provider]
+events_emitted: [whiteboard.created@1, whiteboard.updated@1, whiteboard.deleted@1]
+events_consumed: []
+nav:
+  - { label: Whiteboards, path: whiteboards, icon: pen-tool, order: 60 }
+widgets: []
+permissions:
+  - whiteboard.read
+  - whiteboard.create
+  - whiteboard.update
+  - whiteboard.delete
+database_schema: whiteboards
+phase: 7
