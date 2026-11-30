@@ -1,0 +1,48 @@
+key: tasks
+version: 1.0.0
+name: Tasks
+category: work
+icon: check-square
+description: Plan and track work with boards, lists, subtasks and milestones.
+system: false
+requires: []
+optional_with: [projects, calendar]
+scopes: [workspace, project]
+workspace_types: [personal, organisation]
+recommended_for: [personal, office, freelance]
+capabilities_provided:
+  - linkable:task
+  - linkable:milestone
+  - search:provider
+  - timeline:source
+events_emitted:
+  - task.created@1
+  - task.updated@1
+  - task.completed@1
+  - task.assigned@1
+  - task.deleted@1
+  - milestone.completed@1
+events_consumed:
+  - meeting.action_item_created@1
+nav:
+  - { label: Tasks, path: tasks, icon: check-square, order: 20 }
+widgets:
+  - { id: tasks.my_open, title: My open tasks, description: Tasks assigned to you that are not done yet, default_size: [4, 4], min_size: [3, 3], max_size: [8, 10], capabilities_required: [task.read] }
+  - { id: tasks.due_soon, title: Due soon, description: Open tasks due in the next 7 days, default_size: [4, 4], min_size: [3, 3], max_size: [8, 10], capabilities_required: [task.read] }
+  - { id: tasks.overdue, title: Overdue tasks, description: Open tasks past their due date, default_size: [4, 3], min_size: [3, 2], max_size: [8, 10], capabilities_required: [task.read] }
+permissions:
+  - task.read
+  - task.create
+  - task.update
+  - task.delete
+  - { key: task.assign, min_project_role: contributor }
+  - { key: milestone.manage, min_workspace_role: editor, min_project_role: lead }
+actions_provided:
+  - key: tasks.create_task
+    title: Create a task
+    params_schema:
+      title: { type: string, required: true }
+      due_in_days: { type: integer, required: false }
+      assignee_id: { type: uuid, required: false }
+database_schema: tasks
+phase: 3
