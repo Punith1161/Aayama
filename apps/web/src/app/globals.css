@@ -1,0 +1,137 @@
+@import "tailwindcss";
+
+/* Feature modules and shared UI live outside this app; scan them for classes. */
+@source "../../../../modules";
+@source "../../../../packages/ui/src";
+
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
+/* ------------------------------------------------------------------ tokens
+   See docs/DESIGN_SYSTEM.md. Components use tokens, never raw colours. */
+:root {
+  --bg: #f7f7f5;
+  --surface: #ffffff;
+  --surface-2: #f1f1ee;
+  --surface-3: #e6e6e1;
+  --fg: #1c1c1a;
+  --fg-2: #45453f;
+  --muted: #6b6b63;
+  --border: #e3e3de;
+  --border-strong: #c9c9c1;
+
+  --accent: #5046e5;
+  --accent-hover: #4338ca;
+  --accent-strong: #3730a3;
+  --accent-soft: #eceafe;
+  --accent-fg: #ffffff;
+  --ring: #6d64f0;
+
+  --success: #15803d;
+  --success-soft: #dcfce7;
+  --warning: #b45309;
+  --warning-soft: #fef3c7;
+  --danger: #dc2626;
+  --danger-soft: #fee2e2;
+
+  /* role chips: colour + text label, never colour alone (§18) */
+  --role-owner: #7c3aed;
+  --role-admin: #2563eb;
+  --role-member: #0f766e;
+  --role-guest: #a16207;
+
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --shadow-sm: 0 1px 2px rgb(0 0 0 / 0.04), 0 1px 1px rgb(0 0 0 / 0.03);
+  --shadow-lg: 0 12px 32px -8px rgb(0 0 0 / 0.18), 0 2px 6px rgb(0 0 0 / 0.06);
+
+  --sidebar-w: 248px;
+  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  color-scheme: light;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #111110;
+    --surface: #191918;
+    --surface-2: #222220;
+    --surface-3: #2c2c2a;
+    --fg: #ededea;
+    --fg-2: #c8c8c2;
+    --muted: #9a9a92;
+    --border: #2e2e2b;
+    --border-strong: #46463f;
+    --accent: #7c74ff;
+    --accent-hover: #918bff;
+    --accent-strong: #c7c3ff;
+    --accent-soft: #25224a;
+    --accent-fg: #0b0a1f;
+    --ring: #8f88ff;
+    --success: #4ade80;
+    --success-soft: #12301c;
+    --warning: #fbbf24;
+    --warning-soft: #36280a;
+    --danger: #f87171;
+    --danger-soft: #3b1414;
+    --shadow-lg: 0 12px 32px -8px rgb(0 0 0 / 0.6);
+    color-scheme: dark;
+  }
+}
+
+:root[data-theme="dark"] {
+  --bg: #111110;
+  --surface: #191918;
+  --surface-2: #222220;
+  --surface-3: #2c2c2a;
+  --fg: #ededea;
+  --fg-2: #c8c8c2;
+  --muted: #9a9a92;
+  --border: #2e2e2b;
+  --border-strong: #46463f;
+  --accent: #7c74ff;
+  --accent-hover: #918bff;
+  --accent-strong: #c7c3ff;
+  --accent-soft: #25224a;
+  --accent-fg: #0b0a1f;
+  --ring: #8f88ff;
+  --success: #4ade80;
+  --success-soft: #12301c;
+  --warning: #fbbf24;
+  --warning-soft: #36280a;
+  --danger: #f87171;
+  --danger-soft: #3b1414;
+  --shadow-lg: 0 12px 32px -8px rgb(0 0 0 / 0.6);
+  color-scheme: dark;
+}
+
+html, body { background: var(--bg); color: var(--fg); }
+body {
+  font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+::selection { background: var(--accent-soft); }
+
+/* ------------------------------------------------------------------ dashboard edit mode (§18) */
+.dash-grid.editing {
+  background-image: linear-gradient(to right, color-mix(in srgb, var(--accent) 10%, transparent) 1px, transparent 1px);
+  background-size: calc(100% / 12) 100%;
+  transition: background-color 200ms;
+}
+.dash-grid .react-grid-item { transition: transform 280ms var(--ease-spring), width 200ms, height 200ms; }
+.dash-grid .react-grid-item.react-grid-placeholder {
+  background: transparent !important;
+  border: 2px dashed var(--accent);
+  border-radius: var(--radius-lg);
+  opacity: 1 !important;
+}
+.dash-grid .react-grid-item.resizing, .dash-grid .react-grid-item.react-draggable-dragging { transition: none; z-index: 10; }
+.react-resizable-handle {
+  position: absolute; width: 16px; height: 16px; bottom: 4px; right: 4px; cursor: se-resize;
+  border-right: 2px solid var(--muted); border-bottom: 2px solid var(--muted); border-radius: 0 0 4px 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+  .dash-grid .react-grid-item { transition: none; }
+}

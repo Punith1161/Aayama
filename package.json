@@ -1,0 +1,18 @@
+{
+  "name": "aayama",
+  "private": true,
+  "packageManager": "pnpm@10.34.7",
+  "scripts": {
+    "dev": "turbo run dev",
+    "build": "turbo run build",
+    "lint": "turbo run lint",
+    "typecheck": "turbo run typecheck",
+    "test": "turbo run test",
+    "gen:modules": "node scripts/gen-modules.mjs",
+    "check:migrations": "node scripts/check-migrations.mjs"
+  },
+  "devDependencies": {
+    "turbo": "^2.5.4",
+    "yaml": "^2.8.0"
+  }
+}
