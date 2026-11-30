@@ -17,8 +17,8 @@ from aayama_api.core.auth import Actor, current_actor
 from aayama_api.core.db import fetch_one, fetch_val, get_conn
 from aayama_api.core.errors import ModuleDisabled, NotFound
 from aayama_api.core.events import EventBus
-from aayama_api.core.manifest import ModuleManifest, load_manifest
-from aayama_api.core.module_api import BackendModule, ModuleContext, Workspace
+from aayama_api.core.manifest import ActionSpec, ModuleManifest, load_manifest
+from aayama_api.core.module_api import ActionHandler, BackendModule, ModuleContext, Workspace
 from aayama_api.core.permissions.authorizer import Authorizer, get_authorizer
 from aayama_api.core.permissions.policies import POLICIES, PolicyTable, module_capability
 
@@ -110,6 +110,10 @@ class ModuleRegistry:
             if event_key not in declared:
                 raise ManifestError(f"{m.key} handles {event_key} but does not list it in events_consumed")
             self.bus.subscribe(m.key, event_key, handler)
+        declared_actions = {a.key for a in m.actions_provided}
+        for a in b.actions:
+            if a not in declared_actions:
+                raise ManifestError(f"{m.key} registers action {a!r} without declaring it in actions_provided")
         for t in b.linkables:
             if t not in m.linkable_types:
                 raise ManifestError(f"{m.key} resolves linkable {t!r} without declaring linkable:{t}")
@@ -148,6 +152,16 @@ class ModuleRegistry:
             if cur not in out:
                 out.append(cur)
                 frontier.extend(self.get(cur).manifest.requires)
+        return out
+
+    def actions(self) -> dict[str, tuple[str, ActionSpec, ActionHandler]]:
+        """Automation actions from every module: key -> (module_key, spec, handler)."""
+        out: dict[str, tuple[str, ActionSpec, ActionHandler]] = {}
+        for key in self.order:
+            lm = self.modules[key]
+            specs = {a.key: a for a in lm.manifest.actions_provided}
+            for action_key, handler in lm.backend.actions.items():
+                out[action_key] = (key, specs.get(action_key) or ActionSpec(key=action_key, title=action_key), handler)
         return out
 
     def linkable_owner(self, entity_type: str) -> LoadedModule | None:

@@ -20,6 +20,8 @@ class Settings(BaseSettings):
     supabase_jwt_secret: str = ""
     supabase_jwks_url: str = ""
     supabase_jwt_audience: str = "authenticated"
+    supabase_service_role_key: str = ""      # server-only; used for Storage signed URLs
+    jobs_interval_seconds: float = 60.0
 
     join_code_pepper: str = "dev-pepper-change-me"
     join_code_rate_limit: int = 5          # failed attempts per account per window

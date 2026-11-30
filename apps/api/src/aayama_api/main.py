@@ -13,6 +13,7 @@ from sqlalchemy import text
 from aayama_api.core.db import fetch_val, get_engine
 from aayama_api.core.errors import install_error_handlers
 from aayama_api.core.events import Dispatcher
+from aayama_api.core.jobs import JobRunner
 from aayama_api.core.observability import configure_logging, init_sentry, install_middleware
 from aayama_api.core.registry import ModuleRegistry, get_registry, set_registry
 from aayama_api.core.routers import dashboard, links, me, organisations, projects, workspaces
@@ -42,12 +43,15 @@ def create_app(registry: ModuleRegistry | None = None, *, start_dispatcher: bool
     @contextlib.asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         dispatcher = build_dispatcher(reg)
-        app.state.dispatcher = dispatcher
+        jobs = JobRunner(get_engine(), reg)
+        app.state.dispatcher, app.state.jobs = dispatcher, jobs
         if run_dispatcher:
             dispatcher.start(s.outbox_poll_interval_seconds)
+            jobs.start(s.jobs_interval_seconds)
         yield
         if run_dispatcher:
             await dispatcher.stop()
+            await jobs.stop()
 
     app = FastAPI(
         title="Aayama API", version="0.1.0", lifespan=lifespan,
