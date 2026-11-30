@@ -1,0 +1,30 @@
+key: mailbox
+version: 1.0.0
+name: Mailbox
+category: collaboration
+icon: mail
+description: Log important emails, sort them with rules, and link them to projects. Account sync comes later.
+system: false
+requires: []
+optional_with: [projects, people]
+scopes: [workspace, project]
+workspace_types: [personal, organisation]
+recommended_for: [office, freelance]
+capabilities_provided:
+  - linkable:mail
+  - search:provider
+events_emitted:
+  - mail.logged@1
+  - mail.categorised@1
+events_consumed: []
+nav:
+  - { label: Mailbox, path: mailbox, icon: mail, order: 45 }
+widgets:
+  - { id: mailbox.unread, title: Unread mail, description: Unread count and the latest unread messages, default_size: [4, 4], min_size: [3, 3], max_size: [8, 8], capabilities_required: [mail.read] }
+permissions:
+  - mail.read
+  - mail.create
+  - mail.update
+  - mail.delete
+database_schema: mailbox
+phase: 7
