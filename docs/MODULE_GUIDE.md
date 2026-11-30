@@ -243,3 +243,45 @@ Run: `cd apps/api && uv run pytest ../../modules/<key>`.
 See BUILD_PROMPT §22. In short: manifest + `docs/modules/<key>.md` (port, events, routes), boundaries
 pass, own-schema migration with RLS, permissions in manifest, four UI states, a11y, telemetry via the
 platform middleware, tests green.
+
+## 7. Extension points
+
+### Scheduled jobs
+
+```python
+from aayama_api.sdk import ScheduledJob
+
+async def mark_overdue(conn) -> int:          # runs in its own transaction; return rows affected
+    ...                                       # emit events with aayama_api.sdk.publish(conn, ...)
+
+module = BackendModule(..., jobs={"invoices.mark_overdue": ScheduledJob(handler=mark_overdue, every_minutes=60)})
+```
+
+Jobs run in the API worker loop at most once per interval across replicas (advisory lock +
+`core.job_runs`). Run one now: `python -m aayama_api.cli run-job invoices.mark_overdue`. Jobs span all
+workspaces, so filter to workspaces where your module is enabled
+(`join core.workspace_modules m on m.workspace_id = x.workspace_id and m.module_key = 'invoices' and m.enabled`).
+
+### File storage (Strategy)
+
+```python
+from aayama_api.sdk import check_upload, get_storage, object_path, StorageError
+check_upload(mime_type, size_bytes)                          # MIME allow-list + 25 MB cap
+path = object_path(ctx.workspace.id, "documents", filename)  # <ws>/<module>/<uuid>/<safe name>
+up = await get_storage().signed_upload("documents", path)    # client PUTs the file to up.url
+url = await get_storage().signed_download("documents", path) # 5-minute signed URL
+```
+
+Buckets are private. Supabase Storage is used when `SUPABASE_SERVICE_ROLE_KEY` is set, otherwise an
+in-memory double (tests/local). A virus-scanning hook is a later Strategy; record `scan_status` if needed.
+
+### Automation actions
+
+Declare in `actions_provided` and register the handler in `BackendModule.actions`:
+
+```python
+async def create_task_action(conn, workspace_id, params, event) -> dict: ...   # returns a result for the run log
+```
+
+The Automations module discovers them with `aayama_api.sdk.registered_actions()`; event handlers and
+jobs (no `ModuleContext`) can check `await module_enabled(conn, workspace_id, "tasks")`.

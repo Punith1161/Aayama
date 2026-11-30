@@ -1,6 +1,10 @@
 """Public shared kernel for modules. Modules may import ONLY from `aayama_api.sdk`
 (enforced by import-linter). Keep this surface small and stable."""
 
+import uuid
+
+from sqlalchemy.ext.asyncio import AsyncConnection
+
 from aayama_api.core.audit import notify
 from aayama_api.core.auth import Actor, current_actor
 from aayama_api.core.db import as_json, execute, fetch_all, fetch_one, fetch_val, get_conn
@@ -23,6 +27,7 @@ from aayama_api.core.http import (
     idempotent,
     set_etag,
 )
+from aayama_api.core.manifest import ActionSpec
 from aayama_api.core.module_api import (
     ActionHandler,
     BackendModule,
@@ -31,12 +36,31 @@ from aayama_api.core.module_api import (
     LinkableResolver,
     ModuleContext,
     ProjectStatsProvider,
+    ScheduledJob,
     SearchProvider,
     Workspace,
 )
 from aayama_api.core.money import Money
-from aayama_api.core.registry import module_context
+from aayama_api.core.registry import get_registry, module_context
 from aayama_api.core.slugs import slugify, unique_child_slug
+from aayama_api.core.storage import (
+    SignedUpload,
+    StorageBackend,
+    StorageError,
+    check_upload,
+    get_storage,
+    object_path,
+)
+
+
+def registered_actions() -> dict[str, tuple[str, ActionSpec, ActionHandler]]:
+    """Every automation action any module registered: key -> (module_key, spec, handler)."""
+    return get_registry().actions()
+
+
+async def module_enabled(conn: AsyncConnection, workspace_id: uuid.UUID | None, key: str) -> bool:
+    """For event handlers / jobs that have no ModuleContext."""
+    return await get_registry().is_enabled(conn, workspace_id, key)
 
 __all__ = [
     "ActionHandler", "Actor", "ProjectStatsProvider", "notify", "BackendModule", "Conflict", "DomainError", "EntitySummary", "Event",
@@ -44,5 +68,6 @@ __all__ = [
     "PreconditionFailed", "SearchProvider", "ValidationFailed", "Workspace", "as_json", "check_if_match",
     "clamp_limit", "current_actor", "decode_cursor", "encode_cursor", "etag_of", "execute", "fetch_all",
     "fetch_one", "fetch_val", "get_conn", "idempotent", "module_context", "publish", "set_etag", "slugify",
-    "unique_child_slug",
+    "unique_child_slug", "ActionSpec", "ScheduledJob", "SignedUpload", "StorageBackend", "StorageError",
+    "check_upload", "get_storage", "object_path", "registered_actions", "module_enabled",
 ]

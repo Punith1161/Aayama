@@ -43,6 +43,16 @@ EventHandler = Callable[[AsyncConnection, Event], Awaitable[None]]
 ActionHandler = Callable[[AsyncConnection, uuid.UUID, dict[str, Any], Event], Awaitable[dict[str, Any]]]
 # (conn, project_ids) -> {project_id: {"total": n, "done": n, "overdue": n}}
 ProjectStatsProvider = Callable[[AsyncConnection, list[uuid.UUID]], Awaitable[dict[uuid.UUID, dict[str, int]]]]
+# Scheduled job: (conn) -> number of rows affected. Runs every `every_minutes` in the worker loop.
+JobHandler = Callable[[AsyncConnection], Awaitable[int]]
+
+
+@dataclass(frozen=True)
+class ScheduledJob:
+    handler: JobHandler
+    every_minutes: int = 60
+
+
 LifecycleHook = Callable[[AsyncConnection, uuid.UUID, uuid.UUID | None], Awaitable[None]]
 
 
@@ -59,6 +69,7 @@ class BackendModule:
     on_install: LifecycleHook | None = None    # (conn, workspace_id, actor_id) seed defaults
     on_purge: LifecycleHook | None = None      # (conn, workspace_id, actor_id) delete module data
     project_stats: ProjectStatsProvider | None = None   # progress shown on the project list
+    jobs: dict[str, ScheduledJob] = field(default_factory=dict)   # "invoices.mark_overdue" -> job
 
 
 @dataclass
