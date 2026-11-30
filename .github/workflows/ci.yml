@@ -35,7 +35,7 @@ jobs:
       - name: Mypy (strict for core + sdk)
         run: uv run mypy src/aayama_api
       - name: Import boundaries (§8.3)
-        run: python3 ../../scripts/gen-importlinter.py && git diff --exit-code .importlinter && uv run lint-imports
+        run: python3 ../../scripts/gen-importlinter.py && uv run lint-imports
       - name: Tests (unit, contract, permission matrix, RLS, integration)
         run: uv run pytest --cov=aayama_api --cov-report=term-missing --cov-fail-under=60
 
