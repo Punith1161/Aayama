@@ -3,7 +3,7 @@ import * as React from "react";
 import { keepPreviousData, useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowDownRight, ArrowUpRight, Minus, Pencil, Plus, Trash2 } from "lucide-react";
 import { Bar, BarChart, CartesianGrid, Cell, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
-import { Badge, Button, Card, CardContent, CardHeader, CardTitle, Input, NativeSelect, Skeleton } from "@aayama/ui";
+import { Badge, Button, Card, CardContent, CardHeader, CardTitle, Input, NativeSelect, Skeleton , DateInput } from "@aayama/ui";
 import {
   ApiError, ErrorState, LoadingRows, KiriEmpty, formatMoney, newIdempotencyKey, parseMoney, toast, usePermission,
   type WorkspaceInfo,
@@ -101,11 +101,11 @@ export function ExpensesView({ ws }: { ws: WorkspaceInfo }) {
         {preset === "custom" && (
           <div className="flex flex-wrap items-center gap-1.5 text-sm">
             <label className="sr-only" htmlFor="exp-from">From</label>
-            <Input id="exp-from" type="date" className="w-40" value={custom.from} max={custom.to || undefined}
+            <DateInput id="exp-from"  className="w-40" value={custom.from} max={custom.to || undefined}
               onChange={(e) => setCustom({ ...custom, from: e.target.value })} />
             <span aria-hidden className="text-[var(--muted)]">–</span>
             <label className="sr-only" htmlFor="exp-to">To</label>
-            <Input id="exp-to" type="date" className="w-40" value={custom.to} min={custom.from || undefined}
+            <DateInput id="exp-to"  className="w-40" value={custom.to} min={custom.from || undefined}
               onChange={(e) => setCustom({ ...custom, to: e.target.value })} />
           </div>
         )}
@@ -198,7 +198,7 @@ function QuickAdd({ ws, today, currency, categories }: { ws: WorkspaceInfo; toda
             {PAYMENT_METHODS.map((p) => <option key={p.value} value={p.value}>{p.label}</option>)}
           </NativeSelect>
           <label className="sr-only" htmlFor="qa-date">Date</label>
-          <Input id="qa-date" type="date" className="w-[calc(50%-0.25rem)] sm:w-40" value={day} max={today}
+          <DateInput id="qa-date"  className="w-[calc(50%-0.25rem)] sm:w-40" value={day} max={today}
             onChange={(e) => setDate(e.target.value)} />
           <Button type="submit" className="w-full sm:w-auto" loading={save.isPending}><Plus /> Add</Button>
         </div>

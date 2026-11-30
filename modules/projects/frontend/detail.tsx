@@ -7,6 +7,7 @@ import { Crown, Trash2, UserMinus, UserPlus } from "lucide-react";
 import {
   Avatar, Badge, Button, Card, CardContent, CardHeader, CardTitle, Dialog, DialogContent, DialogFooter, Field, Input,
   NativeSelect, ProgressBar, Textarea, cn,
+  DateInput,
 } from "@aayama/ui";
 import {
   ActivityFeed, ApiError, ErrorState, LinkedItemsPanel, LoadingRows, MemberStack, OwnerAvatar, PageHeader, RoleChip,
@@ -138,8 +139,8 @@ function SettingsTab({ ws, project, etag }: { ws: WorkspaceInfo; project: Projec
             </NativeSelect>
           </Field>
           <Field id="ps-color" label="Colour"><Input type="color" className="p-1" value={f.color} onChange={(e) => setF({ ...f, color: e.target.value })} /></Field>
-          <Field id="ps-start" label="Start"><Input type="date" value={f.start_date} onChange={(e) => setF({ ...f, start_date: e.target.value })} /></Field>
-          <Field id="ps-target" label="Target"><Input type="date" value={f.target_date} onChange={(e) => setF({ ...f, target_date: e.target.value })} /></Field>
+          <Field id="ps-start" label="Start"><DateInput value={f.start_date} onChange={(e) => setF({ ...f, start_date: e.target.value })} /></Field>
+          <Field id="ps-target" label="Target"><DateInput value={f.target_date} onChange={(e) => setF({ ...f, target_date: e.target.value })} /></Field>
         </div>
         <div className="flex justify-between">
           <Button type="submit" loading={save.isPending}>Save</Button>

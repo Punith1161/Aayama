@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowDown, ArrowLeft, ArrowUp, Plus, Trash2 } from "lucide-react";
-import { Button, Card, CardContent, CardHeader, CardTitle, Field, Input, NativeSelect, Textarea } from "@aayama/ui";
+import { Button, Card, CardContent, CardHeader, CardTitle, Field, Input, NativeSelect, Textarea, DateInput } from "@aayama/ui";
 import {
   ApiError, ErrorState, LoadingRows, PageHeader, KiriEmpty, api, formatMoney, newIdempotencyKey, parseMoney, toast,
   type Project, type WorkspaceInfo,
@@ -145,9 +145,9 @@ function EditorForm({ ws, invoice, etag, clients, projects }: {
                 {projects.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
               </NativeSelect>
             </Field>
-            <Field id="inv-issue" label="Issue date"><Input type="date" required value={issue} onChange={(e) => setIssue(e.target.value)} /></Field>
+            <Field id="inv-issue" label="Issue date"><DateInput required value={issue} onChange={(e) => setIssue(e.target.value)} /></Field>
             <Field id="inv-due" label="Due date" error={dueError} hint={client && !dueTouched ? `Net ${client.payment_terms_days}` : undefined}>
-              <Input type="date" required value={due} onChange={(e) => { setDue(e.target.value); setDueTouched(true); }} />
+              <DateInput required value={due} onChange={(e) => { setDue(e.target.value); setDueTouched(true); }} />
             </Field>
             <Field id="inv-cur" label="Currency"><Input maxLength={3} className="uppercase" value={cur} onChange={(e) => setCurrency(e.target.value.toUpperCase())} /></Field>
           </CardContent>

@@ -3,7 +3,7 @@ import * as React from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { format } from "date-fns";
 import { ClipboardList, MapPin, Pencil, Plus, Trash2, UserMinus, Users } from "lucide-react";
-import { Avatar, Badge, Button, Dialog, DialogContent, Input, NativeSelect, Textarea } from "@aayama/ui";
+import { Avatar, Badge, Button, Dialog, DialogContent, Input, NativeSelect, Textarea , DateInput } from "@aayama/ui";
 import {
   ActivityFeed, ApiError, ErrorState, LinkedItemsPanel, LoadingRows, toast, useMe, usePermission, type WorkspaceInfo,
 } from "@aayama/sdk";
@@ -152,7 +152,7 @@ function ActionItems({ ws, ev, canEdit }: { ws: WorkspaceInfo; ev: EventDetail; 
             {people.map((a) => <option key={a.id} value={a.user_id!}>{a.display_name ?? a.email}</option>)}
           </NativeSelect>
           <label htmlFor="ai-due" className="sr-only">Due date</label>
-          <Input id="ai-due" type="date" className="h-8 sm:w-36" value={due} onChange={(e) => setDue(e.target.value)} />
+          <DateInput id="ai-due"  className="h-8 sm:w-36" value={due} onChange={(e) => setDue(e.target.value)} />
           <Button size="sm" type="submit" disabled={!title.trim()} loading={add.isPending}><Plus /> Add</Button>
         </form>
       )}

@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowLeft, Ban, CheckCircle2, Pencil, Printer, Send, Trash2 } from "lucide-react";
-import { Badge, Button, Card, CardContent, CardHeader, CardTitle, Dialog, DialogContent, DialogFooter, Field, Input } from "@aayama/ui";
+import { Badge, Button, Card, CardContent, CardHeader, CardTitle, Dialog, DialogContent, DialogFooter, Field, Input, DateInput } from "@aayama/ui";
 import {
   ActivityFeed, ApiError, ErrorState, LinkedItemsPanel, LoadingRows, KiriEmpty, formatMoney, toast, type WorkspaceInfo,
 } from "@aayama/sdk";
@@ -152,7 +152,7 @@ export function InvoiceDetailView({ ws, number }: { ws: WorkspaceInfo; number: s
         {confirm && (
           <DialogContent title={confirm.title} description={`${inv.number} · ${formatMoney(inv.total_minor, inv.currency)}. ${confirm.body}`}>
             {action === "paid" && (
-              <Field id="inv-paid-on" label="Paid on"><Input type="date" value={paidOn} min={inv.issue_date} onChange={(e) => setPaidOn(e.target.value)} /></Field>
+              <Field id="inv-paid-on" label="Paid on"><DateInput value={paidOn} min={inv.issue_date} onChange={(e) => setPaidOn(e.target.value)} /></Field>
             )}
             <DialogFooter>
               <Button variant="secondary" onClick={() => setAction(null)}>Cancel</Button>

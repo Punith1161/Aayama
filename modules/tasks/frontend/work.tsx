@@ -2,7 +2,7 @@
 import * as React from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Ban, Check, CheckCircle2, Clock, Hand, Pause, Play, RotateCcw } from "lucide-react";
-import { Avatar, Badge, Button, Card, Dialog, DialogContent, DialogFooter, Field, Input, Textarea, cn , DateInput } from "@aayama/ui";
+import { Avatar, Badge, Button, Card, Dialog, DialogContent, DialogFooter, Field, Input, Textarea, cn, DateInput } from "@aayama/ui";
 import {
   ApiError, ErrorState, KiriEmpty, LoadingRows, newIdempotencyKey, toast, useMe, useModuleEnabled,
   type WorkspaceInfo,
@@ -183,7 +183,7 @@ export function TaskTime({ ws, task }: { ws: WorkspaceInfo; task: Task }) {
           <form className="grid gap-4" onSubmit={(e) => { e.preventDefault(); if (valid) log.mutate(); }}>
             <div className="grid grid-cols-2 gap-3">
               <Field id="lt-min" label="Minutes"><Input type="number" min={1} max={1440} step={5} required value={form.minutes} onChange={(e) => setForm({ ...form, minutes: e.target.value })} /></Field>
-              <Field id="lt-date" label="Date"><DateInput  required value={form.date} onChange={(e) => setForm({ ...form, date: e.target.value })} /></Field>
+              <Field id="lt-date" label="Date"><DateInput required value={form.date} onChange={(e) => setForm({ ...form, date: e.target.value })} /></Field>
             </div>
             <div className="flex flex-wrap gap-1.5" aria-label="Quick durations">
               {[15, 30, 60, 120].map((m) => (

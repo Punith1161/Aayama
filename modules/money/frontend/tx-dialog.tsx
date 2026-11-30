@@ -1,7 +1,7 @@
 "use client";
 import * as React from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { Button, Dialog, DialogContent, DialogFooter, Field, Input, NativeSelect } from "@aayama/ui";
+import { Button, Dialog, DialogContent, DialogFooter, Field, Input, NativeSelect, DateInput } from "@aayama/ui";
 import { ApiError, formatMoney, newIdempotencyKey, parseMoney, toast, type WorkspaceInfo } from "@aayama/sdk";
 import { PAYMENT_METHODS, keys, localToday, moneyApi, useMoneyMeta, type Kind, type PaymentMethod, type Transaction } from "./api";
 
@@ -114,11 +114,11 @@ export function TransactionDialog({ ws, open, onOpenChange, tx, etag }: {
                 </NativeSelect>
               </Field>
             ) : (
-              <Field id="tx-date" label="Date"><Input type="date" required value={form.occurred_on} onChange={(e) => setForm({ ...form, occurred_on: e.target.value })} /></Field>
+              <Field id="tx-date" label="Date"><DateInput required value={form.occurred_on} onChange={(e) => setForm({ ...form, occurred_on: e.target.value })} /></Field>
             )}
           </div>
           {form.kind === "transfer" && (
-            <Field id="tx-date" label="Date"><Input type="date" required value={form.occurred_on} onChange={(e) => setForm({ ...form, occurred_on: e.target.value })} /></Field>
+            <Field id="tx-date" label="Date"><DateInput required value={form.occurred_on} onChange={(e) => setForm({ ...form, occurred_on: e.target.value })} /></Field>
           )}
           <Field id="tx-note" label="Note"><Input maxLength={500} value={form.note} onChange={(e) => setForm({ ...form, note: e.target.value })} placeholder="Lunch with team" /></Field>
           <DialogFooter>

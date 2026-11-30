@@ -3,7 +3,7 @@ import * as React from "react";
 import Link from "next/link";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { CheckCircle2, Plus, RotateCcw, Trash2 } from "lucide-react";
-import { Badge, Button, Card, Dialog, DialogContent, DialogFooter, Field, Input, ProgressBar, Textarea } from "@aayama/ui";
+import { Badge, Button, Card, Dialog, DialogContent, DialogFooter, Field, Input, ProgressBar, Textarea, DateInput } from "@aayama/ui";
 import {
   ApiError, ErrorState, LoadingRows, KiriEmpty, newIdempotencyKey, toast, usePermission, type ProjectTabProps,
 } from "@aayama/sdk";
@@ -77,7 +77,7 @@ export function ProjectMilestones({ workspace: ws, project }: ProjectTabProps) {
           <form className="grid gap-4" onSubmit={(e) => { e.preventDefault(); if (form.title.trim()) create.mutate(); }}>
             <Field id="ms-title" label="Title"><Input autoFocus required maxLength={200} value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} placeholder="Public beta" /></Field>
             <Field id="ms-desc" label="Description"><Textarea rows={2} value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} /></Field>
-            <Field id="ms-due" label="Due date"><Input type="date" value={form.due_date} onChange={(e) => setForm({ ...form, due_date: e.target.value })} /></Field>
+            <Field id="ms-due" label="Due date"><DateInput value={form.due_date} onChange={(e) => setForm({ ...form, due_date: e.target.value })} /></Field>
             <DialogFooter><Button type="submit" loading={create.isPending} disabled={!form.title.trim()}>Add milestone</Button></DialogFooter>
           </form>
         </DialogContent>

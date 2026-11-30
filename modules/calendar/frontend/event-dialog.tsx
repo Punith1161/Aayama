@@ -2,7 +2,7 @@
 import * as React from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { addDays, format } from "date-fns";
-import { Button, Dialog, DialogContent, DialogFooter, Field, Input, NativeSelect, Switch, Textarea } from "@aayama/ui";
+import { Button, Dialog, DialogContent, DialogFooter, Field, Input, NativeSelect, Switch, Textarea, DateInput } from "@aayama/ui";
 import { ApiError, api, newIdempotencyKey, toast, type Project, type WorkspaceInfo } from "@aayama/sdk";
 import { calKeys, calendarApi, type EventDetail, type EventInput, type EventKind } from "./api";
 import { allDayRange, browserTimeZone, localInputs, toIso } from "./dates";
@@ -103,9 +103,9 @@ export function EventDialog({ ws, open, onOpenChange, existing, etag, draft, onS
             </div>
           </div>
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-            <Field id="ev-date" label="Starts"><Input type="date" required value={f.date} onChange={(e) => { set("date", e.target.value); if (e.target.value > f.endDate) set("endDate", e.target.value); }} /></Field>
+            <Field id="ev-date" label="Starts"><DateInput required value={f.date} onChange={(e) => { set("date", e.target.value); if (e.target.value > f.endDate) set("endDate", e.target.value); }} /></Field>
             {!f.allDay && <Field id="ev-start" label="At"><Input type="time" required value={f.start} onChange={(e) => set("start", e.target.value)} /></Field>}
-            <Field id="ev-end-date" label="Ends"><Input type="date" required min={f.date} value={f.endDate} onChange={(e) => set("endDate", e.target.value)} /></Field>
+            <Field id="ev-end-date" label="Ends"><DateInput required min={f.date} value={f.endDate} onChange={(e) => set("endDate", e.target.value)} /></Field>
             {!f.allDay && <Field id="ev-end" label="At"><Input type="time" required value={f.end} onChange={(e) => set("end", e.target.value)} /></Field>}
           </div>
           <Field id="ev-location" label="Location"><Input maxLength={300} value={f.location} onChange={(e) => set("location", e.target.value)} placeholder="Room 4 or a meeting link" /></Field>

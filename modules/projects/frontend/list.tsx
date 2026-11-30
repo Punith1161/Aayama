@@ -6,6 +6,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { AlertCircle, Plus } from "lucide-react";
 import {
   Badge, Button, Card, Dialog, DialogContent, DialogFooter, Field, Input, NativeSelect, ProgressBar, Textarea,
+  DateInput,
 } from "@aayama/ui";
 import {
   ApiError, ErrorState, LoadingRows, MemberStack, OwnerAvatar, PageHeader, KiriEmpty, newIdempotencyKey, toast,
@@ -43,8 +44,8 @@ export function NewProjectDialog({ ws, open, onOpenChange }: { ws: WorkspaceInfo
                 {Object.entries(STATUS_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
               </NativeSelect>
             </Field>
-            <Field id="p-start" label="Start"><Input type="date" value={form.start_date} onChange={(e) => setForm({ ...form, start_date: e.target.value })} /></Field>
-            <Field id="p-target" label="Target"><Input type="date" value={form.target_date} onChange={(e) => setForm({ ...form, target_date: e.target.value })} /></Field>
+            <Field id="p-start" label="Start"><DateInput value={form.start_date} onChange={(e) => setForm({ ...form, start_date: e.target.value })} /></Field>
+            <Field id="p-target" label="Target"><DateInput value={form.target_date} onChange={(e) => setForm({ ...form, target_date: e.target.value })} /></Field>
           </div>
           <DialogFooter><Button type="submit" loading={create.isPending} disabled={!form.name.trim()}>Create project</Button></DialogFooter>
         </form>

@@ -5,7 +5,7 @@ import * as PopoverPrimitive from "@radix-ui/react-popover";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { addDays, format } from "date-fns";
 import { Clock, ExternalLink, FolderKanban, MapPin, Pencil, Trash2, Users, X } from "lucide-react";
-import { Avatar, Badge, Button, Input, NativeSelect, Popover, PopoverContent, cn } from "@aayama/ui";
+import { Avatar, Badge, Button, Input, NativeSelect, Popover, PopoverContent, cn , DateInput } from "@aayama/ui";
 import { ApiError, api, newIdempotencyKey, toast, type Project, type WorkspaceInfo } from "@aayama/sdk";
 import { RESPONSE_LABEL, calKeys, calendarApi, type CalendarEvent, type EventDetail, type EventKind } from "./api";
 import { whenLabel } from "./dates";
@@ -117,7 +117,7 @@ export function QuickCreate({ ws, selection, anchor, restoreFocus, onChange, onC
           <div className="flex flex-wrap items-center gap-1.5 text-sm">
             <Clock className="size-4 text-[var(--muted)]" aria-hidden />
             <label htmlFor="qc-date" className="sr-only">Date</label>
-            <Input id="qc-date" type="date" className="h-8 w-auto" value={dateValue(start)} required
+            <DateInput id="qc-date"  className="h-8 w-auto" value={dateValue(start)} required
               onChange={(e) => e.target.value && setTimes({ date: e.target.value })} />
             {!allDay && (
               <>

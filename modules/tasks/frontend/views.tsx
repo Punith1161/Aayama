@@ -2,7 +2,7 @@
 import * as React from "react";
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { KanbanSquare, List, ListChecks, Plus, UserCheck, X } from "lucide-react";
-import { Button, Card, Checkbox, Dialog, DialogContent, DialogFooter, Field, Input, NativeSelect, Textarea, cn } from "@aayama/ui";
+import { Button, Card, Checkbox, Dialog, DialogContent, DialogFooter, Field, Input, NativeSelect, Textarea, cn, DateInput } from "@aayama/ui";
 import {
   ApiError, ErrorState, LoadingRows, KiriEmpty, newIdempotencyKey, toast, usePermission, usePermissions,
   type WorkspaceInfo,
@@ -56,7 +56,7 @@ export function NewTaskDialog({ ws, open, onOpenChange, projectId, defaultStatus
                 {Object.entries(PRIORITY_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
               </NativeSelect>
             </Field>
-            <Field id="nt-due" label="Due"><Input type="date" value={form.due_date} onChange={(e) => setForm({ ...form, due_date: e.target.value })} /></Field>
+            <Field id="nt-due" label="Due"><DateInput value={form.due_date} onChange={(e) => setForm({ ...form, due_date: e.target.value })} /></Field>
           </div>
           {canAssign && (
             <Field id="nt-assignee" label="Assignee">
