@@ -14,12 +14,19 @@ from email.utils import format_datetime
 
 import httpx
 import pytest
+from sqlalchemy import text
 
 from aayama_api.sdk import get_registry
 from modules.connectivity.backend import ConnectionInfo, ConnectionUnavailable, MailAccess
 from modules.mailbox.backend import fetchers
 from modules.mailbox.backend.domain import categorise, matching_project_rule
-from modules.mailbox.backend.mailparse import html_to_text, parse_imap_list, parse_rfc822
+from modules.mailbox.backend.mailparse import (
+    html_to_text,
+    imap_utf7_decode,
+    imap_utf7_encode,
+    parse_imap_list,
+    parse_rfc822,
+)
 from modules.mailbox.backend.sync import sync_job
 
 P1, P2 = uuid.uuid4(), uuid.uuid4()
@@ -59,6 +66,33 @@ def test_html_and_rfc822_parsing():
     assert parse_imap_list([b'(\\HasNoChildren) "/" "INBOX"', b'(\\Noselect \\HasChildren) "/" "Clients"',
                             b'(\\HasNoChildren) "/" "Clients/Acme Corp"', b"(\\HasNoChildren) \".\" Sent"]) == \
         ["INBOX", "Clients/Acme Corp", "Sent"]
+
+
+def test_imap_folder_names_are_modified_utf7():
+    pairs = {"Clientes/Se&APE-or": "Clientes/Señor", "&-": "&", "R&-D": "R&D", "INBOX": "INBOX",
+             "&ZeVnLIqe-": "日本語", "Caf&AOk- &- Bar": "Café & Bar"}
+    for wire, plain in pairs.items():
+        assert imap_utf7_decode(wire) == plain and imap_utf7_encode(plain) == wire
+    assert imap_utf7_decode("Broken&@@-") == "Broken&@@-"                    # malformed: left as is
+    assert parse_imap_list([b'(\\HasNoChildren) "/" "Clientes/Se&APE-or"', b'(\\HasNoChildren) "/" "A&-B"']) == \
+        ["Clientes/Señor", "A&B"]
+
+
+async def test_imap_sync_selects_encoded_folder_and_matches_decoded_name(api, make_user, mail_port, imap_server):
+    owner, _, _, ws = await _office(api, make_user)
+    base = f"/api/v1/workspaces/{ws['id']}/mailbox"
+    imap_server.folders["Clientes/Se&APE-or"] = {"uv": 5, "msgs": {}}
+    imap_server.add("Clientes/Se&APE-or", 1, _rfc822("<s1@x>", "cliente@ejemplo.es", "Hola"))
+    project = await api.req("POST", f"/api/v1/workspaces/{ws['id']}/projects", owner, 201, json={"name": "Señor"})
+    await api.req("POST", f"{base}/rules", owner, 201, json={"field": "folder", "match_type": "equals",
+                                                              "contains": "Clientes/Señor", "project_id": project["id"]})
+    names = [f["name"] for f in await api.req("GET", f"{base}/sync/hostinger_mail/folders", owner, 200)]
+    assert "Clientes/Señor" in names
+    await api.req("PUT", f"{base}/sync/hostinger_mail", owner, 200, json={"folders": ["Clientes/Señor"]})
+    out = await api.req("POST", f"{base}/sync/hostinger_mail/run", owner, 200)
+    assert out["ok"] and out["inserted"] == 1 and out["routed"] == 1, out
+    [m] = [m for m in (await api.req("GET", f"{base}/messages", owner, 200))["items"] if m["subject"] == "Hola"]
+    assert m["project_id"] == project["id"]
 
 
 # --------------------------------------------------------------------------- fakes
@@ -242,6 +276,47 @@ async def test_project_rules_permissions_and_apply(api, make_user, dispatcher):
     await dispatcher.drain()
 
 
+async def _logged(engine, mail_id) -> list[dict]:
+    async with engine.begin() as conn:
+        rows = (await conn.execute(text(
+            "select payload from core.outbox where type = 'mail.logged' and payload->>'mail_id' = :m "
+            "order by occurred_at, id"), {"m": str(mail_id)})).all()
+    return [r[0] for r in rows]
+
+
+async def test_apply_rules_puts_newly_linked_mail_on_the_timeline(api, make_user, engine):
+    owner, _, _, ws = await _office(api, make_user)
+    base = f"/api/v1/workspaces/{ws['id']}/mailbox"
+    project = await api.req("POST", f"/api/v1/workspaces/{ws['id']}/projects", owner, 201, json={"name": "Acme"})
+    early = await api.req("POST", f"{base}/messages", owner, 201,
+                          json={"from_address": "pm@acmeclient.com", "subject": "Kick-off"})
+    assert [p["project_id"] for p in await _logged(engine, early["id"])] == [None]    # private when logged
+    r = await api.req("POST", f"{base}/rules", owner, 201,
+                      json={"field": "from", "contains": "@acmeclient.com", "project_id": project["id"]})
+    assert (await api.req("POST", f"{base}/rules/apply", owner, 200))["linked"] == 1
+    logged = await _logged(engine, early["id"])
+    assert len(logged) == 2 and logged[-1]["project_id"] == project["id"]
+    assert logged[-1]["routed_by_rule"] == r["id"] and logged[-1]["title"] == "Kick-off"
+
+
+async def test_deleting_project_keeps_category_rules(api, make_user):
+    owner, _, _, ws = await _office(api, make_user)
+    base = f"/api/v1/workspaces/{ws['id']}/mailbox"
+    project = await api.req("POST", f"/api/v1/workspaces/{ws['id']}/projects", owner, 201, json={"name": "Gone"})
+    both = await api.req("POST", f"{base}/rules", owner, 201, json={
+        "field": "from", "contains": "@acme.com", "category": "important", "project_id": project["id"]})
+    only = await api.req("POST", f"{base}/rules", owner, 201, json={
+        "field": "subject", "contains": "acme", "project_id": project["id"]})
+    plain = await api.req("POST", f"{base}/rules", owner, 201, json={
+        "field": "subject", "contains": "invoice", "category": "follow_up"})
+    await api.req("DELETE", f"/api/v1/workspaces/{ws['id']}/projects/{project['id']}", owner, 204)
+    rules = {r["id"]: r for r in await api.req("GET", f"{base}/rules", owner, 200)}
+    assert set(rules) == {both["id"], plain["id"]} and only["id"] not in rules     # project-only rule removed
+    assert rules[both["id"]]["category"] == "important" and rules[both["id"]]["project_id"] is None
+    m = await api.req("POST", f"{base}/messages", owner, 201, json={"from_address": "x@acme.com", "subject": "Hi"})
+    assert m["category"] == "important" and m["project_id"] is None
+
+
 # --------------------------------------------------------------------------- IMAP sync
 async def test_imap_sync_routes_dedupes_and_is_incremental(api, make_user, mail_port, imap_server, engine):
     owner, alice, _, ws = await _office(api, make_user)
@@ -276,6 +351,11 @@ async def test_imap_sync_routes_dedupes_and_is_incremental(api, make_user, mail_
 
     out = await api.req("POST", f"{base}/sync/hostinger_mail/run", owner, 200)
     assert out["ok"] and out["fetched"] == 5 and out["inserted"] == 4 and out["routed"] == 3, out
+    review = next(m for m in (await api.req("GET", f"{base}/messages", owner, 200))["items"]
+                  if m["subject"] == "Design review")
+    logged = await _logged(engine, review["id"])            # stored from INBOX, routed by the folder dedupe
+    assert [(p["project_id"], p["source"]) for p in logged] == [(acme["id"], "hostinger_mail")]
+    assert logged[0]["routed_by_rule"]
     assert out["account"]["sync"]["last_status"] == "ok" and out["account"]["sync"]["last_count"] == 4
     assert set(imap_server.logins) == {("me@example.com", "imap-pass")}       # folder list + sync
     assert all("PEEK" in s for s in imap_server.fetch_specs)                    # never marks mail as read
@@ -388,6 +468,66 @@ def gmail():
     fetchers.set_http_transport(httpx.MockTransport(fake.handle))
     yield fake
     fetchers.set_http_transport(None)
+
+
+class PagedGmail:
+    """Many messages in one label, served 100 per page, newest first, honouring `after:` / `before:`."""
+
+    def __init__(self, times_ms: list[int]):
+        self.messages = {f"m{i:04d}": t for i, t in enumerate(times_ms)}
+        self.pages = 0
+
+    def handle(self, request: httpx.Request) -> httpx.Response:
+        path = request.url.path.removeprefix("/gmail/v1/users/me")
+        if path == "/labels":
+            return httpx.Response(200, json={"labels": [{"id": "INBOX", "name": "INBOX", "type": "system"}]})
+        if path == "/messages":
+            terms = dict(t.split(":", 1) for t in request.url.params["q"].split())
+            lo, hi = int(terms["after"]) * 1000, int(terms.get("before", 10**12)) * 1000
+            hits = sorted((g for g, t in self.messages.items() if lo <= t < hi), key=lambda g: -self.messages[g])
+            start = int(request.url.params.get("pageToken") or 0)
+            size = int(request.url.params["maxResults"])
+            self.pages += 1
+            body: dict = {"messages": [{"id": g} for g in hits[start:start + size]]}
+            if start + size < len(hits):
+                body["nextPageToken"] = str(start + size)
+            return httpx.Response(200, json=body)
+        gid = path.split("/")[-1]
+        headers = [{"name": "From", "value": "a@b.com"}, {"name": "Subject", "value": gid},
+                   {"name": "Message-ID", "value": f"<{gid}@x>"}]
+        return httpx.Response(200, json={"id": gid, "labelIds": ["INBOX"], "internalDate": str(self.messages[gid]),
+                                         "payload": {"mimeType": "text/plain", "headers": headers,
+                                                     "body": {"data": _b64("hi")}}})
+
+
+async def test_gmail_sync_reads_large_labels_oldest_first_without_gaps(monkeypatch):
+    """More mail in the window than one listing holds: every message is still read, oldest first, and the
+    cursor never moves past mail that wasn't fetched (newest-first truncation used to skip the oldest)."""
+    monkeypatch.setattr(fetchers, "GMAIL_MAX_LIST", 150)
+    now = int(datetime.now(UTC).timestamp() * 1000)
+    times = [now - 5 * 3_600_000 + i * 60_000 for i in range(260)]    # one a minute, the last 5 hours
+    fake = PagedGmail(times)
+    fetchers.set_http_transport(httpx.MockTransport(fake.handle))
+
+    class Access:
+        access_token = "t"
+
+    since = datetime.now(UTC) - timedelta(days=30)        # most of the window is empty
+    cursor, seen = fetchers.Cursor(), []
+    try:
+        for _ in range(30):
+            [res] = await fetchers.gmail_sync(Access(), ["INBOX"], {"INBOX": cursor}, since)
+            got = [m.extra["internal_date"] for m in res.messages]
+            assert got == sorted(got)
+            seen.extend(m.external_id for m in res.messages)
+            cursor = res.cursor
+            if not res.more:
+                break
+    finally:
+        fetchers.set_http_transport(None)
+    assert fake.pages > 3
+    assert [m.removeprefix("gmail:") for m in dict.fromkeys(seen)] == sorted(fake.messages)
+    assert not res.more and cursor.last_internal_date == times[-1]
 
 
 async def test_gmail_sync_with_labels(api, make_user, mail_port, gmail):

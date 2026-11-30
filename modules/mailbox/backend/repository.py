@@ -117,7 +117,7 @@ async def insert_synced(conn: AsyncConnection, *, workspace_id: uuid.UUID, owner
 async def get_by_message_id(conn: AsyncConnection, workspace_id: uuid.UUID, owner_id: uuid.UUID,
                             message_id: str) -> dict[str, Any] | None:
     return await fetch_one(
-        conn, """select id, project_id, source_folder, subject from mailbox.mail_messages
+        conn, """select id, project_id, source_folder, subject, category, direction from mailbox.mail_messages
                  where workspace_id = :w and owner_id = :o and message_id = :m""",
         w=workspace_id, o=owner_id, m=message_id)
 
@@ -134,7 +134,7 @@ async def owner_messages_for_rules(conn: AsyncConnection, workspace_id: uuid.UUI
     """The owner's most recent messages that rules may still change: in Inbox, or not linked to a project."""
     return await fetch_all(
         conn,
-        """select id, project_id, category, from_address, subject, body_text, source_folder
+        """select id, project_id, category, direction, from_address, subject, body_text, source_folder
            from mailbox.mail_messages
            where workspace_id = :w and owner_id = :o and (category = 'inbox' or project_id is null)
            order by received_at desc, id desc limit :n""",

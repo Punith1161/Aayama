@@ -12,6 +12,7 @@ import { ApiError, toast, type WorkspaceInfo } from "@aayama/sdk";
 import { STATUSES, STATUS_LABEL, tasksApi, tk, type Status, type Task } from "./api";
 import { TaskCardBody } from "./card";
 import { useOpenTask } from "./url";
+import { ReasonDialog, useTaskActions } from "./work";
 
 type Columns = Record<Status, Task[]>;
 
@@ -86,6 +87,10 @@ export function Board({ ws, tasks, listKey, canEdit, showProject }: {
     useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
   );
 
+  // A drag to Blocked blocks without a reason (quick triage); then offer an optional one.
+  const { act } = useTaskActions(ws);
+  const [reasonFor, setReasonFor] = React.useState<Task | null>(null);
+
   const move = useMutation({
     mutationFn: (m: MoveArgs) => tasksApi.move(ws.id, m.task.id, { status: m.status, after_id: m.afterId, before_id: m.beforeId }),
     onMutate: async (m) => {
@@ -100,6 +105,7 @@ export function Board({ ws, tasks, listKey, canEdit, showProject }: {
       setLive(`Couldn't move ${m.task.title}; it was put back.`);
       toast.error(e instanceof ApiError ? e.message : "Couldn't move the task");
     },
+    onSuccess: (_t, m) => { if (m.status === "blocked" && m.task.status !== "blocked") setReasonFor(m.task); },
     onSettled: () => qc.invalidateQueries({ queryKey: tk.all(ws.id) }),
   });
 
@@ -176,6 +182,8 @@ export function Board({ ws, tasks, listKey, canEdit, showProject }: {
           {active && <div className="rounded-[var(--radius-md)] border border-[var(--accent)] bg-[var(--surface)] p-3 shadow-[var(--shadow-lg)]"><TaskCardBody task={active} /></div>}
         </DragOverlay>
       </DndContext>
+      <ReasonDialog action="block" optional open={!!reasonFor} onOpenChange={(o) => !o && setReasonFor(null)} pending={act.isPending}
+        onSubmit={(reason) => reasonFor && act.mutate({ task: reasonFor, action: "block", reason }, { onSettled: () => setReasonFor(null) })} />
       {canEdit && <p className="mt-2 text-xs text-[var(--muted)]">Tip: focus a card and press Alt + arrow keys to move it between columns or up and down.</p>}
     </>
   );

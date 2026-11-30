@@ -530,8 +530,11 @@ async def readable_users(conn: AsyncConnection, workspace_id: uuid.UUID, project
     )]
 
 
-async def due_reminder_candidates(conn: AsyncConnection) -> list[dict[str, Any]]:
-    """Open, assigned tasks due tomorrow or overdue in the workspace's local date, where tasks is enabled."""
+async def due_reminder_candidates(conn: AsyncConnection, limit: int) -> list[dict[str, Any]]:
+    """Open, assigned tasks due tomorrow or overdue in the workspace's local date, in live workspaces where
+    tasks is enabled. Tasks whose assignee already got today's reminder of that kind are left out (overdue
+    tasks would otherwise fill the batch forever), and each kind has its own `limit` so a backlog of one
+    kind never starves the other."""
     return await fetch_all(
         conn,
         """with local as (
@@ -539,16 +542,25 @@ async def due_reminder_candidates(conn: AsyncConnection) -> list[dict[str, Any]]
                     (now() at time zone coalesce(nullif(w.timezone, ''), nullif(o.timezone, ''), 'UTC'))::date as today
              from core.workspaces w
              join core.workspace_modules m on m.workspace_id = w.id and m.module_key = 'tasks' and m.enabled
-             left join core.users o on o.id = w.owner_id)
-           select t.id, t.workspace_id, t.project_id, t.title, t.due_date, t.assignee_id, t.assigned_by,
-                  l.slug, l.today,
-                  case when t.due_date = l.today + 1 then 'due_tomorrow' else 'overdue' end as kind
-           from tasks.tasks t join local l on l.workspace_id = t.workspace_id
-           where t.status <> 'done' and t.assignee_id is not null and t.due_date is not null
-             and (t.due_date = l.today + 1 or t.due_date < l.today)
-             and core.can_read_entity(t.workspace_id, t.project_id, t.assignee_id)
-           order by t.workspace_id, t.due_date
-           limit 5000""",
+             left join core.users o on o.id = w.owner_id
+             where w.deleted_at is null and w.archived_at is null),
+           due as (
+             select t.id, t.workspace_id, t.project_id, t.title, t.due_date, t.assignee_id, t.assigned_by,
+                    l.slug, l.today,
+                    case when t.due_date = l.today + 1 then 'due_tomorrow' else 'overdue' end as kind
+             from tasks.tasks t join local l on l.workspace_id = t.workspace_id
+             where t.status <> 'done' and t.assignee_id is not null and t.due_date is not null
+               and (t.due_date = l.today + 1 or t.due_date < l.today)),
+           pending as (
+             select d.* from due d
+             where not exists (select 1 from tasks.task_reminders r
+                               where r.task_id = d.id and r.user_id = d.assignee_id and r.kind = d.kind
+                                 and r.day = d.today)
+               and core.can_read_entity(d.workspace_id, d.project_id, d.assignee_id))
+           (select * from pending where kind = 'due_tomorrow' order by workspace_id, due_date, id limit :n)
+           union all
+           (select * from pending where kind = 'overdue' order by workspace_id, due_date, id limit :n)""",
+        n=limit,
     )
 
 

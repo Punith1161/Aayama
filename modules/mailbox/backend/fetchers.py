@@ -24,7 +24,7 @@ from typing import Any
 
 import httpx
 
-from .mailparse import ParsedMail, parse_gmail, parse_imap_list, parse_rfc822
+from .mailparse import ParsedMail, imap_utf7_encode, parse_gmail, parse_imap_list, parse_rfc822
 
 IMAP_TIMEOUT = 20                 # seconds per socket operation
 OVERALL_TIMEOUT = 150             # seconds for a whole IMAP run
@@ -32,7 +32,8 @@ MAX_PER_RUN = 200                 # messages fetched per account per run
 MAX_PER_FOLDER = 100
 FETCH_CHUNK = 20                  # UIDs per IMAP FETCH command
 MAX_RAW_BYTES = 512 * 1024        # partial fetch cap per message (attachments are not needed)
-GMAIL_MAX_LIST = 500
+GMAIL_MAX_LIST = 500               # ids listed per window (5 pages)
+GMAIL_MAX_NARROW = 24             # window halvings per label per run
 GMAIL_API = "https://gmail.googleapis.com/gmail/v1/users/me"
 HTTP_TIMEOUT = httpx.Timeout(20.0, connect=5.0)
 _MONTHS = ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
@@ -121,8 +122,8 @@ def _fallback_date(meta: bytes) -> datetime:
 
 def _fetch_folder(client: imaplib.IMAP4_SSL, folder: str, cursor: Cursor | None, since: datetime,
                   budget: int) -> FolderResult:
-    res = FolderResult(folder=folder)
-    typ, _ = client.select(_quote(folder), readonly=True)
+    res = FolderResult(folder=folder)                        # decoded name: shown, matched by rules, cursor key
+    typ, _ = client.select(_quote(imap_utf7_encode(folder)), readonly=True)
     if typ != "OK":
         res.error = f"Folder “{folder}” was not found"
         return res
@@ -249,6 +250,46 @@ async def gmail_labels(access: Any) -> list[dict[str, str]]:
     return sorted(labels, key=lambda x: (x["type"] != "system", x["name"].lower()))
 
 
+async def _gmail_list(c: httpx.AsyncClient, label_id: str, query: str) -> tuple[list[str], bool]:
+    """Message ids for the query, newest first, at most GMAIL_MAX_LIST. True when the listing was cut short."""
+    ids: list[str] = []
+    page: str | None = None
+    while True:
+        params: dict[str, Any] = {"labelIds": label_id, "q": query, "maxResults": 100}
+        if page:
+            params["pageToken"] = page
+        listing = await _get(c, "/messages", params)
+        ids.extend(str(m["id"]) for m in listing.get("messages") or [] if m.get("id"))
+        page = listing.get("nextPageToken")
+        if not page:
+            return ids, False
+        if len(ids) >= GMAIL_MAX_LIST:
+            return ids, True
+
+
+async def _gmail_window(c: httpx.AsyncClient, label_id: str, after_s: int) -> tuple[list[str], int | None]:
+    """The complete id listing of the oldest window starting at `after_s` (epoch seconds) that fits in
+    GMAIL_MAX_LIST, newest first, and the window's end (epoch seconds, exclusive) when it had to be
+    narrowed — more mail lies after it — else None.
+
+    Gmail only lists newest first, so a truncated listing holds the newest messages, not the oldest; reading
+    those and advancing the cursor past them would skip everything older for good. Instead the window's end
+    (`before:`) is halved until the listing is complete, so the cursor only moves past mail that was listed."""
+    before_s: int | None = None
+    for _ in range(GMAIL_MAX_NARROW):
+        query = f"after:{after_s}" + (f" before:{before_s}" if before_s else "")
+        ids, truncated = await _gmail_list(c, label_id, query)
+        if not truncated:
+            return ids, before_s
+        end = before_s or int(time.time()) + 1
+        if end - after_s <= 1:
+            break
+        before_s = after_s + (end - after_s) // 2
+    # More than GMAIL_MAX_LIST messages within about a second: read what was listed; the cursor stays in
+    # that second (`after:` is inclusive at second precision), so it is listed again next run and deduped.
+    return ids, None
+
+
 async def gmail_sync(access: Any, folders: list[str], cursors: dict[str, Cursor], since: datetime) -> list[FolderResult]:
     """`folders` are label names ("INBOX", "Clients/Acme"); unknown names are reported, not fatal."""
     out: list[FolderResult] = []
@@ -269,20 +310,10 @@ async def gmail_sync(access: Any, folders: list[str], cursors: dict[str, Cursor]
                 res.more = True
                 continue
             after_ms = max(cur.last_internal_date or 0, since_ms)
-            ids: list[str] = []
-            page: str | None = None
-            while len(ids) < GMAIL_MAX_LIST:
-                params: dict[str, Any] = {"labelIds": label_id, "q": f"after:{after_ms // 1000}", "maxResults": 100}
-                if page:
-                    params["pageToken"] = page
-                listing = await _get(c, "/messages", params)
-                ids.extend(str(m["id"]) for m in listing.get("messages") or [] if m.get("id"))
-                page = listing.get("nextPageToken")
-                if not page:
-                    break
+            ids, window_end = await _gmail_window(c, label_id, after_ms // 1000)
             ids.reverse()                                       # Gmail lists newest first; read oldest first
             take = ids[:min(budget, MAX_PER_FOLDER)]
-            res.more = len(ids) > len(take) or bool(page)
+            res.more = len(ids) > len(take) or window_end is not None
             newest = cur.last_internal_date or 0
             for gid in take:
                 msg = await _get(c, f"/messages/{gid}", {"format": "full"})
@@ -290,5 +321,9 @@ async def gmail_sync(access: Any, folders: list[str], cursors: dict[str, Cursor]
                 res.messages.append(pm)
                 newest = max(newest, int(pm.extra.get("internal_date") or 0))
             budget -= len(take)
+            if window_end is not None and len(take) == len(ids):
+                # The whole narrowed window was read: move to its end even if its tail (or all of it) was
+                # empty, keeping its last second so the next listing overlaps rather than gaps.
+                newest = max(newest, (window_end - 1) * 1000)
             res.cursor.last_internal_date = newest or None
     return out

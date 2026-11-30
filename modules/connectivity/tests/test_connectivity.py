@@ -577,6 +577,30 @@ async def test_workspace_credentials_win_over_env_and_drive_the_flow(api, make_u
     assert rows["onedrive"]["configured"] is True and rows["onedrive"]["app_credentials"]["source"] == "env"
 
 
+async def test_resaving_unreadable_app_credentials_keeps_connection(api, make_user, configured, graph_mock):
+    """The stored secret can't be decrypted any more (the row is unusable); re-entering the same client id
+    is not a different app, so the connection is not marked for a reconnect."""
+    from aayama_api.core.db import get_engine
+
+    routes, _ = graph_mock
+    _ms_routes(routes, tenant="contoso.onmicrosoft.com", client_id=DB_APP["client_id"],
+               client_secret=DB_APP["client_secret"])
+    owner, _, _, _, ws = await _office(api, make_user)
+    url = f"{_base(ws)}/onedrive/app-credentials"
+    await api.req("PUT", url, owner, 200, json={"values": DB_APP})
+    state, _ = await _authorize(api, owner, ws)
+    assert (await api.req("POST", f"{_base(ws)}/oauth/callback", owner, 200,
+                          json={"state": state, "code": "the-code"}))["connected"] is True
+    async with get_engine().begin() as c:
+        await c.exec_driver_sql("update connectivity.app_credentials set secret = 'not-a-sealed-value' "
+                                f"where workspace_id = '{ws['id']}'")
+    rows = {r["key"]: r for r in await api.req("GET", f"{_base(ws)}/providers", owner, 200)}
+    assert rows["onedrive"]["app_credentials"]["error"]
+    await api.req("PUT", url, owner, 200, json={"values": DB_APP})
+    conn = {r["key"]: r for r in await api.req("GET", f"{_base(ws)}/providers", owner, 200)}["onedrive"]["connection"]
+    assert conn["status"] == "connected"
+
+
 async def test_removing_app_credentials_without_fallback_blocks_tokens(api, make_user, unconfigured, graph_mock,
                                                                        monkeypatch):
     from aayama_api.core.db import get_engine

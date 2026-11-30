@@ -188,6 +188,11 @@ async def sync_one(conn: AsyncConnection, cfg: dict[str, Any], port: Any) -> tup
                 if existing and existing["project_id"] is None and project_id is not None:
                     await repository.set_project_and_folder(conn, existing["id"], project_id, pm.source_folder)
                     routed += 1
+                    await publish(conn, "mail.logged", domain.public_payload(
+                        existing["id"], subject=existing["subject"], project_id=project_id, owner_id=owner,
+                        direction=existing["direction"], category=existing["category"], source=provider,
+                        routed_by_rule=str(prule["id"]) if prule else None),
+                        workspace_id=ws, actor_id=owner)
                 continue
             inserted += 1
             if project_id is not None:

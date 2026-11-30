@@ -267,7 +267,7 @@ async def save_app_credentials(ctx: ModuleContext, provider: str, body: AppCrede
         raise ValidationFailed(f"Unknown field(s): {', '.join(unknown)}")
 
     row = await repository.get_app_credentials(ctx.conn, ctx.workspace.id, provider)
-    before = _resolve(ctx.workspace.id, spec, row).creds
+    before = _client_id_of(spec, row)
     stored_secrets: dict[str, Any] = {}
     if row and row.get("secret"):
         try:
@@ -289,8 +289,7 @@ async def save_app_credentials(ctx: ModuleContext, provider: str, body: AppCrede
     sealed = seal(ctx.workspace.id, _app_seal_label(provider), secrets) if secrets else None
     await repository.upsert_app_credentials(ctx.conn, workspace_id=ctx.workspace.id, provider=provider,
                                             config=config, secret=sealed, updated_by=ctx.actor.id)
-    after = await resolve_app_credentials(ctx.conn, ctx.workspace.id, provider)
-    reconnect = await _maybe_needs_reconnect(ctx, provider, before, after)
+    reconnect = await _maybe_needs_reconnect(ctx, provider, before, config.get("client_id") or None)
     await ctx.audit("connectivity.app_credentials_saved", "app_credentials", None,
                     {"provider": provider, "client_id_changed": reconnect})
     return await _provider(ctx, provider)
@@ -302,19 +301,25 @@ async def delete_app_credentials(ctx: ModuleContext, provider: str) -> None:
     row = await repository.get_app_credentials(ctx.conn, ctx.workspace.id, provider)
     if row is None:
         raise NotFound(f"{spec.name} has no app credentials stored in this workspace")
-    before = _resolve(ctx.workspace.id, spec, row).creds
+    before = _client_id_of(spec, row)
     await repository.delete_app_credentials(ctx.conn, ctx.workspace.id, provider)
-    after = _resolve(ctx.workspace.id, spec, None).creds        # env fallback, if any
+    after = _client_id_of(spec, None)                           # env fallback, if any
     reconnect = await _maybe_needs_reconnect(ctx, provider, before, after)
     await ctx.audit("connectivity.app_credentials_removed", "app_credentials", None,
                     {"provider": provider, "client_id_changed": reconnect})
 
 
-async def _maybe_needs_reconnect(ctx: ModuleContext, provider: str, before: AppCredentials | None,
-                                 after: AppCredentials | None) -> bool:
+def _client_id_of(spec: ProviderSpec, row: dict[str, Any] | None) -> str | None:
+    """The client id the connection's tokens belong to: the stored row's (even when the row is otherwise
+    unusable, e.g. its secret can't be decrypted any more), else the env app's."""
+    if row is not None:
+        return str((row.get("config") or {}).get("client_id") or "").strip() or None
+    env = _from_env(spec)
+    return env.client_id or None if env else None
+
+
+async def _maybe_needs_reconnect(ctx: ModuleContext, provider: str, old: str | None, new: str | None) -> bool:
     """Tokens are bound to the OAuth client: only a different client id invalidates the connection."""
-    old = before.client_id if before else None
-    new = after.client_id if after else None
     if old == new:
         return False
     await repository.mark_needs_reconnect(ctx.conn, ctx.workspace.id, provider, RECONNECT_MESSAGE)
