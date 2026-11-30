@@ -1,0 +1,34 @@
+key: money
+version: 1.0.0
+name: Money
+category: money
+icon: wallet
+description: Track income and spending, set monthly budgets, and see where your money goes.
+system: false
+requires: []
+optional_with: [projects, invoices, reimbursements]
+scopes: [workspace, project]
+workspace_types: [personal, organisation]
+recommended_for: [personal, freelance]
+capabilities_provided:
+  - linkable:transaction
+  - search:provider
+events_emitted:
+  - transaction.recorded@1
+  - budget.exceeded@1
+events_consumed:
+  - invoice.paid@1
+nav:
+  - { label: Money, path: money, icon: wallet, order: 40 }
+widgets:
+  - { id: money.month_summary, title: This month, description: Income, spending and net for the current month, default_size: [4, 3], min_size: [3, 2], max_size: [8, 6], capabilities_required: [money.read] }
+  - { id: money.budgets, title: Budgets, description: How this month's spending compares with your budgets, default_size: [4, 4], min_size: [3, 3], max_size: [8, 10], capabilities_required: [money.read] }
+  - { id: money.recent, title: Recent transactions, description: The latest money in and out, default_size: [4, 4], min_size: [3, 3], max_size: [8, 10], capabilities_required: [money.read] }
+permissions:
+  - money.read
+  - money.create
+  - money.update
+  - money.delete
+  - { key: budget.manage, min_workspace_role: editor }
+database_schema: money
+phase: 6
