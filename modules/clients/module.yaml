@@ -1,0 +1,26 @@
+key: clients
+version: 1.0.0
+name: Clients
+category: money
+icon: users
+description: Keep the people and companies you bill — contacts, rates and payment terms.
+system: false
+requires: []
+optional_with: [invoices, projects]
+scopes: [workspace]
+workspace_types: [personal, organisation]
+recommended_for: [freelance]
+capabilities_provided: [linkable:client, search:provider]
+events_emitted: [client.created@1, client.updated@1]
+events_consumed: []
+nav:
+  - { label: Clients, path: clients, icon: users, order: 40 }
+widgets:
+  - { id: clients.recent, title: Recent clients, description: Clients added or updated most recently, default_size: [4, 4], min_size: [3, 3], max_size: [8, 8], capabilities_required: [client.read] }
+permissions:
+  - client.read
+  - client.create
+  - client.update
+  - client.delete
+database_schema: clients
+phase: 6
