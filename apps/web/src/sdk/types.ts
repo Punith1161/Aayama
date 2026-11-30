@@ -150,7 +150,7 @@ export interface QuickCaptureProvider {
   label: string;
   /** 0..1 — how likely this text is meant for this provider (e.g. "₹500 lunch" → money). */
   match: (text: string) => number;
-  /** Human-readable confirmation of what will be created (§20 phase 5: parser with confirmation). */
+  /** Human-readable confirmation of what will be created (parser with confirmation). */
   preview: (text: string) => string;
   run: (text: string, ctx: QuickCaptureContext) => Promise<{ href?: string; message?: string }>;
 }

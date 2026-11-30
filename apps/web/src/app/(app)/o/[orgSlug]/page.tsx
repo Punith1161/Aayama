@@ -6,7 +6,7 @@ import { Archive, Mail, Plus, UserPlus, Users } from "lucide-react";
 import { Badge, Button, Card } from "@aayama/ui";
 import { useOrg, useOrgDetail, orgKey } from "@/components/org/org-context";
 import { api } from "@/sdk/api";
-import { ErrorState, Icon, LoadingRows, PageHeader, PicoEmpty, RoleChip } from "@/sdk/components";
+import { ErrorState, Icon, LoadingRows, PageHeader, KiriEmpty, RoleChip } from "@/sdk/components";
 import { canManageOrg, type JoinRequest, type OrgInvitation } from "@/lib/org-types";
 import { useDocumentTitle, useFocusMainHeading } from "@/lib/a11y";
 
@@ -57,7 +57,7 @@ export default function OrgOverview() {
         <h2 id="org-ws" className="text-sm font-semibold">Workspaces you can open</h2>
         {detail.isLoading ? <LoadingRows rows={3} /> : detail.error ? <ErrorState error={detail.error} retry={detail.refetch} />
           : workspaces.length === 0 ? (
-            <PicoEmpty title="No workspaces yet"
+            <KiriEmpty title="No workspaces yet"
               description={admin ? "Create the first workspace for your team." : "An admin will add you to workspaces or projects."}
               action={admin ? <Button asChild size="sm"><Link href={`/onboarding?new=1&org=${org.id}`}><Plus /> Create workspace</Link></Button> : undefined} />
           ) : (

@@ -1,4 +1,4 @@
-"""Per-user dashboard layouts, presets and navigation preferences (§7).
+"""Per-user dashboard layouts, presets and navigation preferences.
 
 Layout JSON is versioned. CURRENT_SCHEMA_VERSION = 2:
     {"items":   [{"i": widget_id, "x", "y", "w", "h"}],   # desktop, 12 columns

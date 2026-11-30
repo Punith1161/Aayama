@@ -2,12 +2,11 @@
 
 - **Status:** Accepted (implemented on `main`)
 - **Date:** 2026-11-30
-- Shaped by skill: engineering:architecture
 
 ## Context
 
-Modules must be "independent but connectable" (§8): built on separate branches, enabled per workspace,
-and able to call each other without importing each other's internals. The working agreement (§0.4)
+Modules must be "independent but connectable": built on separate branches, enabled per workspace,
+and able to call each other without importing each other's internals. The design
 requires boundaries enforced by tooling, not memory.
 
 ## Decision
@@ -34,7 +33,7 @@ schema in `core/manifest.py`) and its backend index `modules/<key>/backend/__ini
 
 **Ports via the registry.** `ModuleRegistry` instantiates nothing itself; it stores the `port` object the
 module exported and hands it out by key. Callers depend on the `Protocol`, so a module can later be
-replaced by an HTTP client implementing the same port without changing callers (§17 stage 3).
+replaced by an HTTP client implementing the same port without changing callers.
 `get_port` returns `None` when a module is not installed; callers must handle that and should check
 `ctx.module_enabled(key)`.
 
@@ -57,8 +56,8 @@ replaced by an HTTP client implementing the same port without changing callers (
 - Modules can be developed and merged independently; a missing module simply yields `get_port() is None`.
 - The SDK becomes the stability boundary: breaking it breaks every module, so it is kept small.
 - Ports are in-process Python objects with no versioning mechanism yet; breaking port changes need the
-  same "new version, keep old one for a minor release" discipline as events (§8.3 rule 4) by convention.
-- `docs/module-graph.md` (generated dependency graph, §8.3) is _planned_; not generated yet.
+  same "new version, keep old one for a minor release" discipline as events by convention.
+- `docs/module-graph.md` (generated dependency graph) is _planned_; not generated yet.
 
 ## Alternatives considered
 
@@ -67,4 +66,4 @@ replaced by an HTTP client implementing the same port without changing callers (
 | Direct imports between modules | Couples deploy units and branches; impossible to extract later. |
 | Dependency-injection container library | The registry plus FastAPI `Depends` covers the need with less machinery. |
 | Events only (no ports) | Some reads must be synchronous (e.g. invoices validating a client id via `ClientsPort`). |
-| Convention-only boundaries | §0.4 requires tooling; conventions erode on parallel branches. |
+| Convention-only boundaries | Boundaries must be enforced by tooling; conventions erode on parallel branches. |

@@ -5,7 +5,7 @@ import { LogIn, UserPlus } from "lucide-react";
 import { Button, Card, Field, Input } from "@aayama/ui";
 import { friendlyAuthError } from "@/lib/auth-errors";
 import { supabase } from "@/lib/supabase";
-import { Pico } from "@/sdk/components";
+import { Kiri } from "@/sdk/components";
 
 function safeNext(raw: string | null) {
   return raw && raw.startsWith("/") && !raw.startsWith("//") ? raw : "/today";
@@ -52,18 +52,18 @@ function LoginForm() {
 
   const signup = mode === "signup";
   return (
-    <main id="main" className="grid min-h-dvh place-items-center px-4">
-      <Card className="w-full max-w-sm p-6">
+    <main id="main" className="grid min-h-dvh place-items-center px-4 py-10">
+      <Card className="w-full max-w-sm p-6 shadow-[var(--shadow-md)] sm:p-7">
         <div className="mb-5 flex flex-col items-center gap-2 text-center">
-          <Pico size={56} />
-          <h1 className="text-xl font-semibold" tabIndex={-1}>{signup ? "Create your account" : "Welcome back"}</h1>
+          <Kiri size={60} mood={confirmEmail ? "high-five" : "happy"} />
+          <h1 className="text-xl font-semibold tracking-[-0.018em] outline-none" tabIndex={-1}>{signup ? "Create your account" : "Welcome back"}</h1>
           <p className="text-sm text-[var(--muted)]">
             {signup ? "Takes about 10 seconds. Name and email — that's it." : "Sign in with your email and password."}
           </p>
         </div>
 
         {confirmEmail ? (
-          <p role="status" className="rounded-md bg-[var(--success-soft)] p-3 text-sm text-[var(--success)]">
+          <p role="status" className="rounded-[var(--radius-md)] border border-[color-mix(in_srgb,var(--success)_25%,transparent)] bg-[var(--success-soft)] p-3 text-sm text-[var(--success)]">
             Almost there — we sent a confirmation link to <strong>{email}</strong>. Click it, then come back and sign in.
           </p>
         ) : (
@@ -80,14 +80,14 @@ function LoginForm() {
               <Input type="password" required minLength={signup ? 8 : undefined} autoComplete={signup ? "new-password" : "current-password"}
                 value={password} onChange={(e) => setPassword(e.target.value)} />
             </Field>
-            <Button type="submit" loading={busy}>{signup ? <><UserPlus /> Create account</> : <><LogIn /> Sign in</>}</Button>
+            <Button type="submit" loading={busy} className="mt-1">{signup ? <><UserPlus /> Create account</> : <><LogIn /> Sign in</>}</Button>
           </form>
         )}
 
         {!confirmEmail && (
           <p className="mt-3 text-center text-sm text-[var(--muted)]">
             {signup ? "Already have an account?" : "New to Aayama?"}{" "}
-            <button type="button" className="font-medium text-[var(--accent)] underline-offset-4 hover:underline"
+            <button type="button" className="rounded-[var(--radius-sm)] font-medium text-[var(--accent)] underline-offset-4 hover:text-[var(--accent-hover)] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)]"
               onClick={() => { setMode(signup ? "signin" : "signup"); setError(undefined); }}>
               {signup ? "Sign in" : "Create an account"}
             </button>

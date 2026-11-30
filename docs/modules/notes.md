@@ -3,7 +3,7 @@
 Rich-text notes (TipTap), tags, per-user favourites and Postgres full-text search.
 Schema `notes` (migration `20261204000000_notes_init.sql`).
 
-## Content safety (§14)
+## Content safety
 
 Notes are stored **only** as TipTap/ProseMirror JSON in `notes.content` — never HTML. The API validates every
 document against an allow-list taken from StarterKit and rejects anything else with **422**:

@@ -12,7 +12,7 @@ import { JoinCodeInput, JoinPreviewCard } from "./join-widgets";
 
 /**
  * Code → live preview → confirm. Previews only fire for complete codes, because every wrong
- * code counts toward the server's rate limit (§3).
+ * code counts toward the server's rate limit.
  */
 export function JoinPanel({ initialCode = "", onJoined, idPrefix = "join", autoFocus, confirmLabel = "Join organisation" }: {
   initialCode?: string;

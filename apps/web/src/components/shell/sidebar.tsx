@@ -60,8 +60,9 @@ export function Sidebar({ workspace }: { workspace: WorkspaceInfo | null }) {
     const active = exact ? pathname === href : pathname === href || pathname.startsWith(href + "/");
     const el = (
       <Link href={href} aria-current={active ? "page" : undefined}
-        className={cn("flex h-8 items-center gap-2 rounded-md px-2 text-sm text-[var(--fg-2)] hover:bg-[var(--surface-2)] hover:text-[var(--fg)]",
-          active && "bg-[var(--surface-2)] font-medium text-[var(--fg)]", collapsed && "justify-center px-0")}>
+        className={cn("relative flex h-8 items-center gap-2.5 rounded-[var(--radius-md)] px-2 text-[13px] text-[var(--fg-2)] transition-colors duration-150 hover:bg-[var(--surface-2)] hover:text-[var(--fg)] motion-reduce:transition-none [&_svg]:size-4 [&_svg]:shrink-0 [&_svg]:text-[var(--muted)]",
+          active && "bg-[var(--accent-soft)] font-medium text-[var(--accent-strong)] hover:bg-[var(--accent-soft)] hover:text-[var(--accent-strong)] [&_svg]:text-[var(--accent)]",
+          collapsed && "justify-center px-0")}>
         {icon}
         {!collapsed && <span className="truncate">{label}</span>}
       </Link>
@@ -71,7 +72,7 @@ export function Sidebar({ workspace }: { workspace: WorkspaceInfo | null }) {
 
   return (
     <nav aria-label="Workspace" data-tour="switcher"
-      className={cn("hidden md:flex h-dvh sticky top-0 shrink-0 flex-col gap-1 border-r border-[var(--border)] bg-[var(--surface)] p-2 transition-[width] duration-200 motion-reduce:transition-none",
+      className={cn("hidden md:flex h-dvh sticky top-0 shrink-0 flex-col gap-1 border-r border-[var(--border)] bg-[var(--surface)] px-2 pb-2 pt-2.5 transition-[width] duration-200 ease-out motion-reduce:transition-none",
         collapsed ? "w-14" : "w-[var(--sidebar-w)]")}>
       <WorkspaceSwitcher current={workspace} collapsed={collapsed} />
       <div className="mt-2 grid gap-0.5">
@@ -81,7 +82,7 @@ export function Sidebar({ workspace }: { workspace: WorkspaceInfo | null }) {
 
       {workspace && current.pinned.length > 0 && !collapsed && (
         <div className="mt-3">
-          <p className="px-2 pb-1 text-xs font-medium text-[var(--muted)]">Pinned</p>
+          <p className="px-2 pb-1 text-[11px] font-semibold uppercase tracking-[0.06em] text-[var(--muted)]">Pinned</p>
           <ul className="grid gap-0.5">
             {current.pinned.map((p) => (
               <li key={`${p.type}:${p.id}`}>{link(p.href, p.title, <Pin className="size-4" aria-hidden />)}</li>
@@ -94,9 +95,9 @@ export function Sidebar({ workspace }: { workspace: WorkspaceInfo | null }) {
         <div className="mt-3 flex-1 overflow-y-auto">
           {!collapsed && (
             <div className="flex items-center justify-between px-2 pb-1">
-              <p className="text-xs font-medium text-[var(--muted)]">Modules</p>
+              <p className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[var(--muted)]">Modules</p>
               <button onClick={() => setEditing((e) => !e)} aria-pressed={editing}
-                className="rounded p-1 text-[var(--muted)] hover:bg-[var(--surface-2)]" aria-label={editing ? "Done editing sidebar" : "Edit sidebar"}>
+                className={cn("rounded-[var(--radius-sm)] p-1 text-[var(--muted)] transition-colors duration-150 hover:bg-[var(--surface-2)] hover:text-[var(--fg)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)]", editing && "bg-[var(--accent-soft)] text-[var(--accent-strong)]")} aria-label={editing ? "Done editing sidebar" : "Edit sidebar"}>
                 <Pencil className="size-3" />
               </button>
             </div>
@@ -128,7 +129,7 @@ export function Sidebar({ workspace }: { workspace: WorkspaceInfo | null }) {
         {workspace && link(`/w/${workspace.slug}/settings`, "Settings", <Settings className="size-4" aria-hidden />)}
         {workspace && (
           <button onClick={() => save.mutate({ ...current, collapsed: !collapsed })}
-            className={cn("flex h-8 items-center gap-2 rounded-md px-2 text-sm text-[var(--muted)] hover:bg-[var(--surface-2)]", collapsed && "justify-center px-0")}
+            className={cn("flex h-8 items-center gap-2.5 rounded-[var(--radius-md)] px-2 text-[13px] text-[var(--muted)] transition-colors duration-150 hover:bg-[var(--surface-2)] hover:text-[var(--fg)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)] motion-reduce:transition-none", collapsed && "justify-center px-0")}
             aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}>
             {collapsed ? <ChevronsRight className="size-4" /> : <><ChevronsLeft className="size-4" /> Collapse</>}
           </button>

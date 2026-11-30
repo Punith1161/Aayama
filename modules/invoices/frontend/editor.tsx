@@ -6,7 +6,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowDown, ArrowLeft, ArrowUp, Plus, Trash2 } from "lucide-react";
 import { Button, Card, CardContent, CardHeader, CardTitle, Field, Input, NativeSelect, Textarea } from "@aayama/ui";
 import {
-  ApiError, ErrorState, LoadingRows, PageHeader, PicoEmpty, api, formatMoney, newIdempotencyKey, parseMoney, toast,
+  ApiError, ErrorState, LoadingRows, PageHeader, KiriEmpty, api, formatMoney, newIdempotencyKey, parseMoney, toast,
   type Project, type WorkspaceInfo,
 } from "@aayama/sdk";
 import {
@@ -39,15 +39,15 @@ export function InvoiceEditor({ ws, invoiceRef }: { ws: WorkspaceInfo; invoiceRe
 
   const back = <nav aria-label="Breadcrumb" className="mb-2 text-sm text-[var(--muted)]"><Link href={`/w/${ws.slug}/invoices${invoiceRef ? `/${invoiceRef}` : ""}`} className="inline-flex items-center gap-1 hover:underline"><ArrowLeft className="size-3" /> {invoiceRef ?? "Invoices"}</Link></nav>;
   if (caps.loading || existing.isLoading || clients.isLoading) return <LoadingRows rows={8} />;
-  if (invoiceRef ? !caps.update : !caps.create) return <>{back}<PicoEmpty title="You can't edit invoices here" description="Ask a workspace manager for editor access." icon="receipt" /></>;
+  if (invoiceRef ? !caps.update : !caps.create) return <>{back}<KiriEmpty title="You can't edit invoices here" description="Ask a workspace manager for editor access." icon="receipt" /></>;
   if (existing.error) return <>{back}<ErrorState error={existing.error} retry={existing.refetch} /></>;
   if (clients.error) return <>{back}<ErrorState error={clients.error} retry={clients.refetch} /></>;
   const inv = existing.data?.data;
   if (inv && inv.status !== "draft") {
-    return <>{back}<PicoEmpty title="Only drafts can be edited" description={`${inv.number} has been ${inv.status}. Void it and create a new invoice to change it.`} icon="receipt" /></>;
+    return <>{back}<KiriEmpty title="Only drafts can be edited" description={`${inv.number} has been ${inv.status}. Void it and create a new invoice to change it.`} icon="receipt" /></>;
   }
   if (!clients.data?.length) {
-    return <>{back}<PicoEmpty title="Add a client first" description="Every invoice is addressed to a client." icon="users"
+    return <>{back}<KiriEmpty title="Add a client first" description="Every invoice is addressed to a client." icon="users"
       action={<Button asChild><Link href={`/w/${ws.slug}/clients`}>Go to Clients</Link></Button>} /></>;
   }
   return <>{back}<EditorForm ws={ws} invoice={inv} etag={existing.data?.etag ?? null} clients={clients.data} projects={projects.data ?? []} /></>;

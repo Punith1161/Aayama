@@ -5,7 +5,7 @@ import { api } from "./api";
 import type { Me, ModuleManifest, WorkspaceInfo } from "./types";
 import { MODULE_MANIFESTS } from "@/generated/modules";
 
-/** Stable query keys (§13): ['workspace', wsId, <resource>, filters]. */
+/** Stable query keys: ['workspace', wsId, <resource>, filters]. */
 export const qk = {
   me: ["me"] as const,
   workspace: (wsId: string) => ["workspace", wsId] as const,
@@ -16,7 +16,7 @@ export function useMe() {
   return useQuery({ queryKey: qk.me, queryFn: () => api.get<Me>("/me"), staleTime: 30_000 });
 }
 
-/** Workspace context always comes from the URL (§13), never from global state. */
+/** Workspace context always comes from the URL, never from global state. */
 export function useWorkspace(): WorkspaceInfo | null {
   const params = useParams<{ wsSlug?: string }>();
   const { data } = useMe();
@@ -58,7 +58,7 @@ export function usePermissions(workspaceId: string | undefined, projectId?: stri
 }
 
 /**
- * UI hint only — the backend is always the source of truth (§6).
+ * UI hint only — the backend is always the source of truth.
  * `usePermission("task.create", { projectId })` → boolean (false while loading).
  */
 export function usePermission(capability: string, opts: { projectId?: string | null; workspaceId?: string } = {}): boolean {

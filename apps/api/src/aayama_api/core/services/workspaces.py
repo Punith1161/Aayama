@@ -1,4 +1,4 @@
-"""Workspaces, workspace membership, and per-workspace module lifecycle (§4, §8.2)."""
+"""Workspaces, workspace membership, and per-workspace module lifecycle."""
 
 from __future__ import annotations
 

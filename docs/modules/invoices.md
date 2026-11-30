@@ -8,7 +8,7 @@ migration range `20261212000000`, **requires `clients`**.
 * `invoices.invoice_counters (workspace_id, year, last_no)` — per-workspace, per-year sequence. Numbers are
   `INV-<issue year>-<0001>`, allocated inside the create transaction with `select … for update`, unique per
   workspace (`unique (workspace_id, number)`). Numbers of deleted drafts are not reused.
-* `invoices.invoices` — `client_id uuid` (**no foreign key**: clients live in another module's schema, §8.3 rule 3;
+* `invoices.invoices` — `client_id uuid` (**no foreign key**: clients live in another module's schema;
   validated through `ClientsPort`), `project_id → core.projects` (nullable, `on delete set null`), `status`
   (`draft|sent|paid|overdue|void`), `issue_date`, `due_date`, `currency char(3)`, `subtotal_minor`, `tax_minor`,
   `total_minor` (bigint; `total = subtotal + tax` enforced by a constraint), `notes`, `sent_at`, `paid_on`, `voided_at`.

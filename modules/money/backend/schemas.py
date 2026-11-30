@@ -12,6 +12,7 @@ from . import domain
 
 Kind = Literal["income", "expense", "transfer"]
 AccountKind = Literal["cash", "bank", "card", "wallet"]
+PaymentMethod = Literal["cash", "upi", "debit_card", "credit_card", "net_banking", "wallet", "other"]
 # Strict: 450 is accepted; 4.5, "4.5", "450" and true are rejected with 422.
 AmountMinor = Annotated[StrictInt, Field(gt=0, le=10**15, description="Amount in minor units (paise, cents)")]
 
@@ -38,6 +39,7 @@ class TransactionCreate(_Currency):
     occurred_on: date | None = None        # defaults to today in the workspace timezone
     note: str = Field("", max_length=500)
     project_id: uuid.UUID | None = None
+    payment_method: PaymentMethod = "other"
 
 
 class TransactionUpdate(_Currency):
@@ -51,6 +53,7 @@ class TransactionUpdate(_Currency):
     occurred_on: date | None = None
     note: str | None = Field(None, max_length=500)
     project_id: uuid.UUID | None = None
+    payment_method: PaymentMethod | None = None
 
 
 class Transaction(BaseModel):
@@ -67,6 +70,7 @@ class Transaction(BaseModel):
     occurred_on: date
     note: str
     source_ref: str | None
+    payment_method: PaymentMethod = "other"
     created_by: uuid.UUID | None
     created_at: datetime
     updated_at: datetime
@@ -176,3 +180,83 @@ class Export(BaseModel):
     filename: str
     content_type: str = "text/csv"
     content: str
+
+
+# ------------------------------------------------------------------ expense tracker stats
+class ExpenseTotals(BaseModel):
+    total_minor: int
+    count: int
+    days: int
+    avg_per_day_minor: int          # floor(total / days in range)
+    avg_per_expense_minor: int
+
+
+class DaySpend(BaseModel):
+    date: date
+    amount_minor: int
+    count: int
+
+
+class WeekSpend(BaseModel):
+    week_start: date                # Monday
+    amount_minor: int
+    count: int
+
+
+class CategoryShare(BaseModel):
+    category: str
+    color: str | None = None        # from money.categories when the name matches an expense category
+    amount_minor: int
+    count: int
+    percent: float
+
+
+class PaymentMethodShare(BaseModel):
+    payment_method: PaymentMethod
+    amount_minor: int
+    count: int
+    percent: float
+
+
+class MonthSpend(BaseModel):
+    month: date
+    amount_minor: int
+    count: int
+    change_percent: float | None    # vs the previous month; None when that month had no spending
+
+
+class MonthOverMonth(BaseModel):
+    month: date
+    amount_minor: int
+    previous_month: date
+    previous_amount_minor: int
+    change_minor: int
+    change_percent: float | None
+
+
+class ExpenseSnapshot(BaseModel):
+    """Fixed periods relative to today (workspace timezone); ignores from/to but honours category/payment filters."""
+    today_minor: int
+    week_minor: int                 # Monday..today
+    month_minor: int                # 1st..today
+    month_days: int                 # days elapsed this month, today included
+    avg_per_day_minor: int          # month_minor // month_days
+    previous_month_minor: int       # whole previous month
+    previous_month_to_date_minor: int  # previous month, same number of days
+    change_percent: float | None    # month to date vs previous month to date
+
+
+class ExpenseStats(BaseModel):
+    currency: str
+    date_from: date
+    date_to: date                   # inclusive
+    today: date
+    totals: ExpenseTotals
+    by_day: list[DaySpend]
+    by_week: list[WeekSpend]
+    by_category: list[CategoryShare]
+    by_payment_method: list[PaymentMethodShare]
+    trend: list[MonthSpend]
+    month_over_month: MonthOverMonth
+    snapshot: ExpenseSnapshot
+    other_currency_count: int       # expenses in range recorded in another currency (not in the sums)

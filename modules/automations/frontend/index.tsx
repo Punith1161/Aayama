@@ -8,7 +8,7 @@ import {
   NativeSelect, Switch, Tabs, TabsContent, TabsList, TabsTrigger, type BadgeTone,
 } from "@aayama/ui";
 import {
-  ErrorState, Icon, LoadingRows, PageHeader, PicoEmpty, defineModule, toast, usePermissions,
+  ErrorState, Icon, LoadingRows, PageHeader, KiriEmpty, defineModule, toast, usePermissions,
   type ModulePageProps, type WidgetProps, type WorkspaceInfo,
 } from "@aayama/sdk";
 import { automationsApi, type Rule, type Run, type RunStatus } from "./api";
@@ -60,7 +60,7 @@ function RulesTab({ workspace: ws, canManage }: { workspace: WorkspaceInfo; canM
         <div className="mb-3 flex justify-end"><Button onClick={() => setEditing("new")}><Icon name="plus" /> New rule</Button></div>
       )}
       {list.length === 0 ? (
-        <PicoEmpty icon="workflow" title="No rules yet"
+        <KiriEmpty icon="workflow" title="No rules yet"
           description={canManage ? "Rules react to things that happen — e.g. notify you when a high-priority task is completed." : "A workspace manager can create rules here."}
           action={canManage ? <Button onClick={() => setEditing("new")}><Icon name="plus" /> Create your first rule</Button> : undefined} />
       ) : (
@@ -146,7 +146,7 @@ function RunsTab({ workspace: ws }: { workspace: WorkspaceInfo }) {
         </NativeSelect>
       </div>
       {q.isLoading ? <LoadingRows rows={6} /> : q.error ? <ErrorState error={q.error} retry={q.refetch} /> : items.length === 0 ? (
-        <PicoEmpty icon="workflow" title="No runs yet" description={status || ruleId ? "Nothing matches these filters." : "Runs appear here when a rule's trigger event happens."} />
+        <KiriEmpty icon="workflow" title="No runs yet" description={status || ruleId ? "Nothing matches these filters." : "Runs appear here when a rule's trigger event happens."} />
       ) : (
         <Card>
           <ul className="divide-y divide-[var(--border)]">{items.map((r) => <RunRow key={r.id} run={r} />)}</ul>
@@ -169,7 +169,7 @@ function AutomationsPage({ workspace: ws }: ModulePageProps) {
     <>
       <PageHeader title="Automations" icon="workflow" description="When something happens, if conditions hold, then do something — no code." />
       {perms.isLoading ? <LoadingRows rows={4} /> : perms.error ? <ErrorState error={perms.error} retry={perms.refetch} /> : !caps.includes("automation.read") ? (
-        <PicoEmpty title="No access" description="You don't have permission to see automations in this workspace." />
+        <KiriEmpty title="No access" description="You don't have permission to see automations in this workspace." />
       ) : (
         <Tabs defaultValue="rules">
           <TabsList className="mb-4 flex border-b border-[var(--border)]">

@@ -1,6 +1,6 @@
 """Table-driven capability policy. The ONLY place roles are mapped to capabilities.
 
-Three scopes are evaluated in order (§6):
+Three scopes are evaluated in order:
   1. organisation role  (owner > admin > member > guest)
   2. workspace role     (manager > editor > viewer) — derived from org role unless overridden
   3. project role       (owner > lead > contributor > viewer)

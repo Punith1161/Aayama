@@ -4,10 +4,12 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
 import { formatDistanceToNow } from "date-fns";
-import { FileText, Image as ImageIcon } from "lucide-react";
+import { Cloud, FileText, Image as ImageIcon } from "lucide-react";
 import { ErrorState, LoadingRows, PageHeader, defineModule, type ModulePageProps, type ProjectTabProps, type WidgetProps } from "@aayama/sdk";
 import { docsApi, isImage } from "./api";
 import { DocumentsBrowser } from "./browser";
+import { OneDriveBrowser } from "./onedrive";
+import { driveApi } from "./onedrive-api";
 
 /** Folder and open document live in the URL (`?folder=` / `?doc=`) so links reopen the same state. */
 function DocumentsPage({ workspace: ws, searchParams }: ModulePageProps) {
@@ -30,10 +32,32 @@ function DocumentsPage({ workspace: ws, searchParams }: ModulePageProps) {
   );
 }
 
+/** OneDrive is the project's file store when the workspace has it connected; otherwise the built-in browser. */
 function ProjectDocuments({ workspace, project }: ProjectTabProps) {
   const [folderId, setFolderId] = React.useState<string | null>(null);
   const [docId, setDocId] = React.useState<string | null>(null);
-  return <DocumentsBrowser ws={workspace} projectId={project.id} folderId={folderId} onFolderChange={setFolderId} docId={docId} onDocChange={setDocId} />;
+  const statusQ = useQuery({
+    queryKey: ["workspace", workspace.id, "documents", "onedrive", project.id, "status"],
+    queryFn: () => driveApi.status(workspace.id, project.id),
+    staleTime: 60_000, retry: false,
+  });
+  if (statusQ.isLoading) return <LoadingRows rows={4} />;
+  if (statusQ.data?.connected) return <OneDriveBrowser ws={workspace} projectId={project.id} status={statusQ.data} />;
+  return (
+    <div className="grid gap-3">
+      <p className="flex items-center gap-2 text-xs text-[var(--muted)]">
+        <Cloud className="size-3.5 shrink-0" aria-hidden />
+        <span>
+          Connect OneDrive in{" "}
+          {workspace.role === "manager"
+            ? <Link className="underline hover:text-[var(--fg)]" href={`/w/${workspace.slug}/settings/connectivity`}>Settings → Connectivity</Link>
+            : "Settings → Connectivity"}{" "}
+          to store project files in OneDrive.
+        </span>
+      </p>
+      <DocumentsBrowser ws={workspace} projectId={project.id} folderId={folderId} onFolderChange={setFolderId} docId={docId} onDocChange={setDocId} />
+    </div>
+  );
 }
 
 function RecentDocuments({ workspace: ws, size }: WidgetProps) {

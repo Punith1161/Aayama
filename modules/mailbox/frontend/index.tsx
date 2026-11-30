@@ -9,7 +9,7 @@ import {
   Badge, Button, Card, Dialog, DialogContent, DialogFooter, Field, Input, NativeSelect, Textarea, cn,
 } from "@aayama/ui";
 import {
-  ApiError, ErrorState, Icon, LinkedItemsPanel, LoadingRows, PageHeader, PicoEmpty, api, defineModule, toast,
+  ApiError, ErrorState, Icon, LinkedItemsPanel, LoadingRows, PageHeader, KiriEmpty, api, defineModule, toast,
   usePermission, type ModulePageProps, type Project, type ProjectTabProps, type WidgetProps, type WorkspaceInfo,
 } from "@aayama/sdk";
 import { CATEGORIES, CATEGORY_LABEL, mailApi, type Category, type Message, type MessageInput } from "./api";
@@ -297,8 +297,8 @@ function MailboxPage({ workspace: ws, searchParams }: ModulePageProps) {
           </div>
           {list.isLoading ? <div className="p-3"><LoadingRows rows={6} /></div> : list.error ? <div className="p-3"><ErrorState error={list.error} retry={list.refetch} /></div> : items.length === 0 ? (
             <div className="p-3">
-              {debounced ? <PicoEmpty title="No messages match" icon="search" /> : (
-                <PicoEmpty title={`Nothing in ${CATEGORY_LABEL[category]}`} icon="mail"
+              {debounced ? <KiriEmpty title="No messages match" icon="search" /> : (
+                <KiriEmpty title={`Nothing in ${CATEGORY_LABEL[category]}`} icon="mail"
                   description={canCreate ? "Log an important email to keep it with your work." : "Messages you can read appear here."}
                   action={canCreate && category === "inbox" ? <Button onClick={() => setCompose(true)}><PenSquare /> Log a message</Button> : undefined} />
               )}
@@ -329,7 +329,7 @@ function ProjectMail({ workspace: ws, project }: ProjectTabProps) {
   if (list.isLoading) return <LoadingRows rows={4} />;
   if (list.error) return <ErrorState error={list.error} retry={list.refetch} />;
   const items = list.data?.items ?? [];
-  if (!items.length) return <PicoEmpty title="No messages linked yet" icon="mail" description="Open a message in your Mailbox and choose this project to share it with the team." />;
+  if (!items.length) return <KiriEmpty title="No messages linked yet" icon="mail" description="Open a message in your Mailbox and choose this project to share it with the team." />;
   return (
     <Card className="grid overflow-hidden lg:grid-cols-[minmax(16rem,22rem)_minmax(0,1fr)]">
       <div className={cn("border-b border-[var(--border)] lg:border-b-0 lg:border-r", selected && "hidden lg:block")}>

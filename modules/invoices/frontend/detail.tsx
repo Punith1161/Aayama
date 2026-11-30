@@ -6,7 +6,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowLeft, Ban, CheckCircle2, Pencil, Printer, Send, Trash2 } from "lucide-react";
 import { Badge, Button, Card, CardContent, CardHeader, CardTitle, Dialog, DialogContent, DialogFooter, Field, Input } from "@aayama/ui";
 import {
-  ActivityFeed, ApiError, ErrorState, LinkedItemsPanel, LoadingRows, PicoEmpty, formatMoney, toast, type WorkspaceInfo,
+  ActivityFeed, ApiError, ErrorState, LinkedItemsPanel, LoadingRows, KiriEmpty, formatMoney, toast, type WorkspaceInfo,
 } from "@aayama/sdk";
 import { STATUS_LABEL, STATUS_TONE, formatDate, invoiceKeys, invoicesApi, todayIso, type InvoiceDetail } from "./api";
 import { useInvoiceCaps } from "./list";
@@ -113,7 +113,7 @@ export function InvoiceDetailView({ ws, number }: { ws: WorkspaceInfo; number: s
 
   const back = <nav aria-label="Breadcrumb" className="mb-2 text-sm text-[var(--muted)] print:hidden"><Link href={`/w/${ws.slug}/invoices`} className="inline-flex items-center gap-1 hover:underline"><ArrowLeft className="size-3" /> Invoices</Link></nav>;
   if (isLoading || caps.loading) return <LoadingRows rows={8} />;
-  if (!caps.read) return <>{back}<PicoEmpty title="You don't have access to invoices" icon="receipt" /></>;
+  if (!caps.read) return <>{back}<KiriEmpty title="You don't have access to invoices" icon="receipt" /></>;
   if (error || !inv) return <>{back}<ErrorState error={error} retry={refetch} /></>;
   const allowed = new Set(inv.allowed_transitions);
   const confirm = action ? CONFIRM[action] : null;

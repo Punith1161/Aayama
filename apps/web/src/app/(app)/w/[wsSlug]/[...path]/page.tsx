@@ -2,7 +2,7 @@
 import * as React from "react";
 import { useParams, useSearchParams } from "next/navigation";
 import { EmptyState } from "@aayama/ui";
-import { ErrorState, LoadingRows, PicoEmpty } from "@/sdk/components";
+import { ErrorState, LoadingRows, KiriEmpty } from "@/sdk/components";
 import { useRequiredWorkspace } from "@/sdk/hooks";
 import { manifestByNavSegment, useFrontendModule } from "@/lib/modules";
 
@@ -21,7 +21,7 @@ export default function ModuleRoute() {
 
   if (!manifest) return <EmptyState title="Page not found" description="There's nothing at this address." />;
   if (!ws.modules.includes(manifest.key)) {
-    return <PicoEmpty title={`${manifest.name} is not enabled here`} description="A workspace manager can turn it on in Settings → Modules." />;
+    return <KiriEmpty title={`${manifest.name} is not enabled here`} description="A workspace manager can turn it on in Settings → Modules." />;
   }
   if (isLoading) return <LoadingRows />;
   if (error) return <ErrorState error={error} />;

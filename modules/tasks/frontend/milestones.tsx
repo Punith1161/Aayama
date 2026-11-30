@@ -5,7 +5,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { CheckCircle2, Plus, RotateCcw, Trash2 } from "lucide-react";
 import { Badge, Button, Card, Dialog, DialogContent, DialogFooter, Field, Input, ProgressBar, Textarea } from "@aayama/ui";
 import {
-  ApiError, ErrorState, LoadingRows, PicoEmpty, newIdempotencyKey, toast, usePermission, type ProjectTabProps,
+  ApiError, ErrorState, LoadingRows, KiriEmpty, newIdempotencyKey, toast, usePermission, type ProjectTabProps,
 } from "@aayama/sdk";
 import { formatDue, isoDate, tasksApi, tk } from "./api";
 
@@ -35,7 +35,7 @@ export function ProjectMilestones({ workspace: ws, project }: ProjectTabProps) {
     <div className="grid max-w-3xl gap-4">
       {canManage && <div className="flex justify-end"><Button onClick={() => setOpen(true)}><Plus /> New milestone</Button></div>}
       {isLoading ? <LoadingRows rows={3} /> : error ? <ErrorState error={error} retry={refetch} /> : (data ?? []).length === 0 ? (
-        <PicoEmpty icon="milestone" title="No milestones yet"
+        <KiriEmpty icon="milestone" title="No milestones yet"
           description={canManage ? "Milestones group tasks into checkpoints so the team can see progress." : "Project leads can add milestones."}
           action={canManage ? <Button onClick={() => setOpen(true)}><Plus /> Add a milestone</Button> : undefined} />
       ) : (

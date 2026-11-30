@@ -16,24 +16,27 @@ _SIGNED = "case t.kind when 'income' then t.amount_minor when 'expense' then -t.
 
 
 def _filters(*, start: date | None, end: date | None, category: str | None, kind: str | None,
-             project_id: uuid.UUID | None, q: str | None) -> tuple[str, dict[str, Any]]:
+             project_id: uuid.UUID | None, q: str | None,
+             payment_method: str | None = None) -> tuple[str, dict[str, Any]]:
     sql = """t.workspace_id = :w and core.can_read_entity(t.workspace_id, t.project_id, :v)
       and (cast(:d0 as date) is null or t.occurred_on >= cast(:d0 as date))
       and (cast(:d1 as date) is null or t.occurred_on < cast(:d1 as date))
       and (cast(:cat as text) is null or t.category = cast(:cat as text))
       and (cast(:kind as text) is null or t.kind = cast(:kind as text))
       and (cast(:pid as uuid) is null or t.project_id = cast(:pid as uuid))
+      and (cast(:pm as text) is null or t.payment_method = cast(:pm as text))
       and (cast(:q as text) is null or t.note ilike cast(:q as text) or t.category ilike cast(:q as text))"""
     return sql, {"d0": start, "d1": end, "cat": category or None, "kind": kind or None, "pid": project_id,
-                 "q": f"%{q}%" if q else None}
+                 "q": f"%{q}%" if q else None, "pm": payment_method or None}
 
 
 # ------------------------------------------------------------------ transactions
 async def list_transactions(conn: AsyncConnection, *, workspace_id: uuid.UUID, viewer_id: uuid.UUID,
                             start: date | None, end: date | None, category: str | None, kind: str | None,
                             project_id: uuid.UUID | None, q: str | None, before: tuple[date, uuid.UUID] | None,
-                            limit: int) -> list[dict[str, Any]]:
-    where, params = _filters(start=start, end=end, category=category, kind=kind, project_id=project_id, q=q)
+                            limit: int, payment_method: str | None = None) -> list[dict[str, Any]]:
+    where, params = _filters(start=start, end=end, category=category, kind=kind, project_id=project_id, q=q,
+                             payment_method=payment_method)
     return await fetch_all(
         conn,
         f"""with f as (
@@ -52,8 +55,9 @@ async def list_transactions(conn: AsyncConnection, *, workspace_id: uuid.UUID, v
 
 async def totals(conn: AsyncConnection, *, workspace_id: uuid.UUID, viewer_id: uuid.UUID, start: date | None,
                  end: date | None, category: str | None, kind: str | None, project_id: uuid.UUID | None,
-                 q: str | None) -> list[dict[str, Any]]:
-    where, params = _filters(start=start, end=end, category=category, kind=kind, project_id=project_id, q=q)
+                 q: str | None, payment_method: str | None = None) -> list[dict[str, Any]]:
+    where, params = _filters(start=start, end=end, category=category, kind=kind, project_id=project_id, q=q,
+                             payment_method=payment_method)
     return await fetch_all(
         conn,
         f"""select t.currency,
@@ -80,16 +84,17 @@ async def get_transaction(conn: AsyncConnection, workspace_id: uuid.UUID, tx_id:
 async def insert_transaction(conn: AsyncConnection, *, workspace_id: uuid.UUID, project_id: uuid.UUID | None,
                              kind: str, amount_minor: int, currency: str, category: str,
                              account_id: uuid.UUID | None, to_account_id: uuid.UUID | None, occurred_on: date,
-                             note: str, source_ref: str | None, created_by: uuid.UUID | None) -> uuid.UUID | None:
+                             note: str, source_ref: str | None, created_by: uuid.UUID | None,
+                             payment_method: str = "other") -> uuid.UUID | None:
     """Returns the new id, or None when `source_ref` already exists in this workspace (idempotent import)."""
     return await fetch_val(
         conn,
         """insert into money.transactions (workspace_id, project_id, kind, amount_minor, currency, category,
-             account_id, to_account_id, occurred_on, note, source_ref, created_by)
-           values (:w, :p, :k, :a, :c, :cat, :acc, :to, :d, :n, :s, :u)
+             account_id, to_account_id, occurred_on, note, source_ref, created_by, payment_method)
+           values (:w, :p, :k, :a, :c, :cat, :acc, :to, :d, :n, :s, :u, :pm)
            on conflict (workspace_id, source_ref) do nothing returning id""",
         w=workspace_id, p=project_id, k=kind, a=amount_minor, c=currency, cat=category, acc=account_id,
-        to=to_account_id, d=occurred_on, n=note, s=source_ref, u=created_by,
+        to=to_account_id, d=occurred_on, n=note, s=source_ref, u=created_by, pm=payment_method,
     )
 
 
@@ -100,7 +105,7 @@ async def id_by_source_ref(conn: AsyncConnection, workspace_id: uuid.UUID, sourc
 
 async def update_transaction(conn: AsyncConnection, tx_id: uuid.UUID, changes: dict[str, Any]) -> None:
     allowed = {"kind", "amount_minor", "currency", "category", "account_id", "to_account_id", "occurred_on", "note",
-               "project_id"}
+               "project_id", "payment_method"}
     cols = [k for k in changes if k in allowed]
     if not cols:
         return
@@ -311,6 +316,66 @@ async def day_expense(conn: AsyncConnection, workspace_id: uuid.UUID, viewer_id:
            where t.workspace_id = :w and core.can_read_entity(t.workspace_id, t.project_id, :v)
              and t.kind = 'expense' and t.currency = :c and t.occurred_on = :d""",
         w=workspace_id, v=viewer_id, c=currency, d=day,
+    ) or 0)
+
+
+# ------------------------------------------------------------------ expense tracker
+_EXPENSE_SCOPE = """t.workspace_id = :w and core.can_read_entity(t.workspace_id, t.project_id, :v)
+      and t.kind = 'expense' and t.occurred_on >= :d0 and t.occurred_on < :d1
+      and (cast(:cat as text) is null or t.category = cast(:cat as text))
+      and (cast(:pm as text) is null or t.payment_method = cast(:pm as text))"""
+
+
+async def expense_breakdown(conn: AsyncConnection, workspace_id: uuid.UUID, viewer_id: uuid.UUID, start: date,
+                            end: date, currency: str, category: str | None,
+                            payment_method: str | None) -> list[dict[str, Any]]:
+    """Expenses in [start, end) in one currency, grouped by (day, category, payment method)."""
+    return await fetch_all(
+        conn,
+        f"""select t.occurred_on, coalesce(nullif(t.category, ''), 'Uncategorised') as category, t.payment_method,
+                   sum(t.amount_minor)::bigint as amount_minor, count(*)::int as count
+            from money.transactions t
+            where {_EXPENSE_SCOPE} and t.currency = :c
+            group by 1, 2, 3""",
+        w=workspace_id, v=viewer_id, d0=start, d1=end, c=currency, cat=category or None, pm=payment_method or None,
+    )
+
+
+async def expense_by_month(conn: AsyncConnection, workspace_id: uuid.UUID, viewer_id: uuid.UUID, start: date,
+                           end: date, currency: str, category: str | None,
+                           payment_method: str | None) -> list[dict[str, Any]]:
+    return await fetch_all(
+        conn,
+        f"""select date_trunc('month', t.occurred_on)::date as month, sum(t.amount_minor)::bigint as amount_minor,
+                   count(*)::int as count
+            from money.transactions t
+            where {_EXPENSE_SCOPE} and t.currency = :c
+            group by 1 order by 1""",
+        w=workspace_id, v=viewer_id, d0=start, d1=end, c=currency, cat=category or None, pm=payment_method or None,
+    )
+
+
+async def expense_by_day(conn: AsyncConnection, workspace_id: uuid.UUID, viewer_id: uuid.UUID, start: date,
+                         end: date, currency: str, category: str | None,
+                         payment_method: str | None) -> dict[date, int]:
+    rows = await fetch_all(
+        conn,
+        f"""select t.occurred_on, sum(t.amount_minor)::bigint as amount_minor
+            from money.transactions t
+            where {_EXPENSE_SCOPE} and t.currency = :c
+            group by 1""",
+        w=workspace_id, v=viewer_id, d0=start, d1=end, c=currency, cat=category or None, pm=payment_method or None,
+    )
+    return {r["occurred_on"]: int(r["amount_minor"]) for r in rows}
+
+
+async def expense_other_currency_count(conn: AsyncConnection, workspace_id: uuid.UUID, viewer_id: uuid.UUID,
+                                       start: date, end: date, currency: str, category: str | None,
+                                       payment_method: str | None) -> int:
+    return int(await fetch_val(
+        conn,
+        f"select count(*)::int from money.transactions t where {_EXPENSE_SCOPE} and t.currency <> :c",
+        w=workspace_id, v=viewer_id, d0=start, d1=end, c=currency, cat=category or None, pm=payment_method or None,
     ) or 0)
 
 

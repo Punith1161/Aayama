@@ -3,14 +3,14 @@ import * as React from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Bar, BarChart, CartesianGrid, Legend, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { Button, Card, CardContent, CardHeader, CardTitle } from "@aayama/ui";
-import { ErrorState, LoadingRows, PicoEmpty, formatMoney, type WorkspaceInfo } from "@aayama/sdk";
+import { ErrorState, LoadingRows, KiriEmpty, formatMoney, type WorkspaceInfo } from "@aayama/sdk";
 import { keys, monthLabel, moneyApi, type Summary } from "./api";
 
-const exp = (c: string) => (["JPY", "KRW"].includes(c) ? 0 : 2);
+export const exp = (c: string) => (["JPY", "KRW"].includes(c) ? 0 : 2);
 /** Chart axes need numbers; the conversion is for display only (storage stays integer minor units). */
-const major = (minor: number, c: string) => minor / 10 ** exp(c);
+export const major = (minor: number, c: string) => minor / 10 ** exp(c);
 
-function compact(v: number, c: string) {
+export function compact(v: number, c: string) {
   return new Intl.NumberFormat(undefined, { style: "currency", currency: c, notation: "compact", maximumFractionDigits: 1 }).format(v);
 }
 
@@ -21,7 +21,7 @@ export function InsightsView({ ws, month }: { ws: WorkspaceInfo; month: string }
   if (q.error) return <ErrorState error={q.error} retry={q.refetch} />;
   const s = q.data!;
   const empty = s.trend.every((t) => !t.income_minor && !t.expense_minor);
-  if (empty) return <PicoEmpty icon="wallet" title="No data to chart yet" description="Charts appear once you record some income or spending." />;
+  if (empty) return <KiriEmpty icon="wallet" title="No data to chart yet" description="Charts appear once you record some income or spending." />;
   return (
     <div className="grid gap-4">
       <div className="flex justify-end">

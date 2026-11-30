@@ -1,4 +1,4 @@
-// Frontend boundary rules (§8.3): a module's frontend may import only @aayama/sdk, @aayama/ui,
+// Frontend boundary rules: a module's frontend may import only @aayama/sdk, @aayama/ui,
 // third-party packages, and its own files. Never another module, never app internals.
 import { FlatCompat } from "@eslint/eslintrc";
 import boundaries from "eslint-plugin-boundaries";
@@ -34,7 +34,7 @@ export default [
           {
             from: "module",
             disallow: ["app", ["module", { moduleKey: "!${from.moduleKey}" }]],
-            message: "A module may import only @aayama/sdk, @aayama/ui and its own files (§8.3).",
+            message: "A module may import only @aayama/sdk, @aayama/ui and its own files.",
           },
           { from: "ui", disallow: ["app", "sdk", "module"], message: "@aayama/ui must not depend on the app or modules." },
         ],

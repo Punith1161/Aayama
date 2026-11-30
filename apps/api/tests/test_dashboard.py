@@ -1,4 +1,4 @@
-"""Dashboard layouts (§7) — the Phase 4 gate: layout survives reload and migrates from v1."""
+"""Dashboard layouts — the Phase 4 gate: layout survives reload and migrates from v1."""
 
 import json
 

@@ -15,21 +15,19 @@ import {
   availableModules, intendedType, recommendedModules, restrictToType, toggleModule, type CatalogueModule, type Template,
 } from "@/lib/module-selection";
 import { canManageOrg } from "@/lib/org-types";
-import type { DashLayout } from "@/components/dashboard/dashboard";
 import { InvitationsBanner } from "./invitations-banner";
-import { DoneStep, InviteStep, LayoutStep, ModulesStep, NameStep, OrgStep, TemplateStep } from "./steps";
+import { DoneStep, InviteStep, ModulesStep, NameStep, OrgStep, TemplateStep } from "./steps";
 import {
-  EMPTY, STEP_TITLES, defaultName, nextStep, orgUsable, prevStep, restore, resumeStep, visibleSteps, workspaceType,
+  EMPTY, LAST_STEP, STEP_TITLES, defaultName, nextStep, orgUsable, prevStep, restore, resumeStep, visibleSteps, workspaceType,
   type StepId, type WizardData,
 } from "./wizard-state";
 
 const STEP_DESCRIPTIONS: Partial<Record<StepId, string>> = {
-  2: "Pick the closest fit. It only pre-selects modules and a starting layout.",
+  2: "Pick the closest fit. It only pre-selects modules.",
   3: "Give it a name you'll recognise. It becomes part of the URL.",
   4: "Choose what this workspace needs. You can add or remove modules any time.",
   5: "Create an organisation for your team, or join one with a code.",
   6: "Optional — invite colleagues now or later.",
-  7: "Choose a starting dashboard.",
 };
 
 function useCatalogue() {
@@ -89,7 +87,6 @@ function Wizard({ me }: { me: Me }) {
 
   const catalogue = useCatalogue();
   const cat: CatalogueModule[] = React.useMemo(() => catalogue.data ?? (catalogue.isError ? MODULE_MANIFESTS : []), [catalogue.data, catalogue.isError]);
-  const titles = React.useMemo(() => new Map(cat.flatMap((m) => (m.widgets ?? []).map((w) => [w.id, w.title] as const))), [cat]);
   const wsTypeIntended = data.template ? intendedType(data.template) : "personal";
   const pickable = availableModules(cat, wsTypeIntended);
   const recommended = data.template ? recommendedModules(cat, data.template, wsTypeIntended) : [];
@@ -112,7 +109,7 @@ function Wizard({ me }: { me: Me }) {
   const title = STEP_TITLES[step];
   useDocumentTitle(`Set up · ${title}`);
 
-  // Focus the heading and announce on every step change (§2 accessibility).
+  // Focus the heading and announce on every step change.
   const first = React.useRef(true);
   React.useEffect(() => {
     if (first.current) { first.current = false; announce(`Step ${index} of ${steps.length}: ${title}`); return; }
@@ -124,7 +121,7 @@ function Wizard({ me }: { me: Me }) {
   const go = (s: StepId, d: WizardData = data) => { setNote(null); setStep(s); persist(s, d); };
   const update = (patch: Partial<WizardData>) => setData((d) => ({ ...d, ...patch }));
 
-  // ---------------------------------------------------------------- workspace creation (step 7)
+  // ---------------------------------------------------------------- workspace creation (final step)
   const create = useMutation({
     mutationFn: async (d: WizardData) => {
       const type = workspaceType(d);
@@ -151,21 +148,15 @@ function Wizard({ me }: { me: Me }) {
     create.mutate(d);
   }, [step, data, cat.length, create]);
 
-  const applyLayout = useMutation({
-    mutationFn: ({ wsId, layout }: { wsId: string; layout: DashLayout }) =>
-      api.put(`/workspaces/${wsId}/dashboard/layout`, { items: layout.items, md: layout.md ?? null, sm_order: layout.sm_order ?? [], hidden: layout.hidden ?? [] }),
-    onSuccess: (_r, v) => qc.invalidateQueries({ queryKey: ["workspace", v.wsId] }),
-  });
-
-  // ---------------------------------------------------------------- done (step 8)
+  // ---------------------------------------------------------------- done, once the workspace exists
   const complete = useMutation({ mutationFn: () => api.post("/onboarding/complete") });
   const completedOnce = React.useRef(false);
   React.useEffect(() => {
-    if (step !== 8 || completedOnce.current) return;
+    if (step !== LAST_STEP || !data.workspace || completedOnce.current) return;
     completedOnce.current = true;
     complete.mutate();
     try { localStorage.setItem("aayama.tour", "pending"); } catch { /* storage unavailable */ }
-  }, [step, complete]);
+  }, [step, data.workspace, complete]);
 
   const finishTo = async (slug: string) => {
     if (!completedOnce.current) {
@@ -183,16 +174,16 @@ function Wizard({ me }: { me: Me }) {
       case 2: return !!data.template;
       case 3: return data.name.trim().length > 0 && data.name.length <= 60;
       case 4: return (data.modules?.length ?? 0) > 0;
-      case 7: return !!data.workspace && !applyLayout.isPending;
+      case 7: return !!data.workspace;
       default: return true;
     }
   })();
-  const skippable = step === 2 || step === 5 || step === 6 || step === 7;
+  const skippable = step === 2 || step === 5 || step === 6;
   const back = prevStep(step, data, opts);
 
   const onContinue = () => {
     if (!canContinue) return;
-    if (step === 8) { if (data.workspace) void finishTo(data.workspace.slug); return; }
+    if (step === LAST_STEP) { if (data.workspace) void finishTo(data.workspace.slug); return; }
     if (step === 5 && !data.org) { onSkip(); return; }
     go(nextStep(step, data, opts));
   };
@@ -230,16 +221,10 @@ function Wizard({ me }: { me: Me }) {
       case 6: return orgUsable(data.org)
         ? <InviteStep org={data.org} isOwner={data.org.role === "owner"} code={newCode} invited={data.invited} onInvited={(n) => update({ invited: n })} />
         : <p className="text-sm text-[var(--muted)]">There's no organisation to invite people to yet.</p>;
-      case 7: return <LayoutStep data={data} creating={create.isPending} createError={create.error}
+      case 7: return <DoneStep name={data.workspace?.name ?? data.name} ready={!!data.workspace}
+        creating={create.isPending} createError={create.error}
         onRetry={() => { create.reset(); startedCreate.current = false; setData((d) => ({ ...d })); }}
-        onRename={() => { create.reset(); startedCreate.current = false; go(3); }}
-        selected={data.layout} widgetTitles={titles}
-        onSelect={(p) => {
-          update({ layout: p.id });
-          announce(`${p.name} layout selected.`);
-          if (data.workspace) applyLayout.mutate({ wsId: data.workspace.id, layout: p.layout });
-        }} />;
-      case 8: return <DoneStep name={data.workspace?.name ?? data.name} />;
+        onRename={() => { create.reset(); startedCreate.current = false; go(3); }} />;
       default: return null;
     }
   })();
@@ -273,7 +258,7 @@ function Wizard({ me }: { me: Me }) {
             const current = s === step;
             return (
               <li key={s}>
-                <button type="button" disabled={!done || step === 8} onClick={() => go(s)} aria-current={current ? "step" : undefined}
+                <button type="button" disabled={!done || step === LAST_STEP} onClick={() => go(s)} aria-current={current ? "step" : undefined}
                   className={cn("flex items-center gap-1 rounded-full px-2 py-0.5 text-xs", current ? "bg-[var(--accent-soft)] font-medium text-[var(--accent-strong)]" : done ? "text-[var(--fg-2)] hover:bg-[var(--surface-2)]" : "text-[var(--muted)]")}>
                   {done ? <Check className="size-3" aria-hidden /> : <span aria-hidden>{i + 1}.</span>} {STEP_TITLES[s]}
                   {done && <span className="sr-only">(completed, go back)</span>}
@@ -296,12 +281,12 @@ function Wizard({ me }: { me: Me }) {
 
       <div className="sticky bottom-0 -mx-4 flex flex-wrap items-center justify-between gap-2 border-t border-[var(--border)] bg-[var(--bg)] px-4 py-3">
         <div>
-          {back && step !== 8 && <Button variant="ghost" onClick={() => go(back)}><ArrowLeft /> Back</Button>}
+          {back && step !== LAST_STEP && <Button variant="ghost" onClick={() => go(back)}><ArrowLeft /> Back</Button>}
         </div>
         <div className="flex gap-2">
-          {skippable && <Button variant="ghost" onClick={onSkip} disabled={step === 7 && !data.workspace}>Skip for now</Button>}
-          <Button onClick={onContinue} disabled={!canContinue} loading={step === 8 && complete.isPending} data-testid="wizard-continue">
-            {step === 8 ? `Open ${data.workspace?.name ?? "workspace"}` : "Continue"} <ArrowRight />
+          {skippable && <Button variant="ghost" onClick={onSkip}>Skip for now</Button>}
+          <Button onClick={onContinue} disabled={!canContinue} loading={step === LAST_STEP && (complete.isPending || create.isPending)} data-testid="wizard-continue">
+            {step === LAST_STEP ? `Open ${data.workspace?.name ?? "workspace"}` : "Continue"} <ArrowRight />
           </Button>
         </div>
       </div>

@@ -42,7 +42,7 @@ for the platform, with each module versioned in its `module.yaml`.
 ### Changed
 - `.importlinter` is generated in CI instead of committed (avoids conflicts between parallel module
   branches).
-- `.gitignore` covers `node_modules` symlinks and local `.claude` worktrees.
+- `.gitignore` covers `node_modules` symlinks.
 
 ### Known gaps
-- See `docs/DECISIONS.md` §B (e.g. `/onboarding`, `/join`, `/account`, `/o/…` web routes not built yet).
+- See `docs/DECISIONS.md` section B (e.g. `/onboarding`, `/join`, `/account`, `/o/…` web routes not built yet).

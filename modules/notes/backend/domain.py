@@ -1,6 +1,6 @@
 """Pure note rules: TipTap JSON allow-list validation, plain text, tags, slugs. No framework imports.
 
-Rich text is stored ONLY as TipTap/ProseMirror JSON (§14). Anything outside the StarterKit allow-list
+Rich text is stored ONLY as TipTap/ProseMirror JSON. Anything outside the StarterKit allow-list
 (node types, mark types, link schemes) is rejected; unknown attributes are dropped, so stored content
 never carries raw HTML, scripts, event handlers or style attributes.
 """

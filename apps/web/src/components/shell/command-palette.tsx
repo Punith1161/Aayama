@@ -19,8 +19,8 @@ function useDebounced<T>(value: T, ms = 200) {
   return v;
 }
 
-const item = "flex cursor-pointer items-center gap-2 rounded-md px-2 py-2 text-sm aria-selected:bg-[var(--surface-2)] data-[selected=true]:bg-[var(--surface-2)]";
-const group = "px-1 py-1 [&_[cmdk-group-heading]]:px-2 [&_[cmdk-group-heading]]:py-1 [&_[cmdk-group-heading]]:text-xs [&_[cmdk-group-heading]]:font-medium [&_[cmdk-group-heading]]:text-[var(--muted)]";
+const item = "flex cursor-pointer items-center gap-2.5 rounded-[var(--radius-md)] px-2.5 py-2 text-sm text-[var(--fg-2)] [&_svg]:size-4 [&_svg]:shrink-0 [&_svg]:text-[var(--muted)] aria-selected:bg-[var(--surface-2)] aria-selected:text-[var(--fg)] data-[selected=true]:bg-[var(--surface-2)] data-[selected=true]:text-[var(--fg)] data-[disabled=true]:opacity-50";
+const group = "px-1 py-1 [&_[cmdk-group-heading]]:px-2 [&_[cmdk-group-heading]]:py-1 [&_[cmdk-group-heading]]:text-[11px] [&_[cmdk-group-heading]]:font-semibold [&_[cmdk-group-heading]]:uppercase [&_[cmdk-group-heading]]:tracking-[0.06em] [&_[cmdk-group-heading]]:text-[var(--muted)]";
 
 export function CommandPalette({ workspace }: { workspace: WorkspaceInfo | null }) {
   const router = useRouter();
@@ -73,8 +73,8 @@ export function CommandPalette({ workspace }: { workspace: WorkspaceInfo | null 
   return (
     <DialogPrimitive.Root open={open} onOpenChange={setCommandOpen}>
       <DialogPrimitive.Portal>
-        <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-black/40" />
-        <DialogPrimitive.Content className="fixed left-1/2 top-[12vh] z-50 w-[calc(100vw-2rem)] max-w-xl -translate-x-1/2 overflow-hidden rounded-[var(--radius-lg)] border border-[var(--border)] bg-[var(--surface)] shadow-[var(--shadow-lg)]">
+        <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-[var(--overlay)] backdrop-blur-[2px] data-[state=open]:animate-fade-in" />
+        <DialogPrimitive.Content className="fixed left-1/2 top-[12vh] z-50 w-[calc(100vw-2rem)] max-w-xl -translate-x-1/2 overflow-hidden rounded-[var(--radius-xl)] border border-[var(--border)] bg-[var(--surface)] shadow-[var(--shadow-lg)] data-[state=open]:animate-pop-in">
           <DialogPrimitive.Title className="sr-only">Command palette</DialogPrimitive.Title>
           <DialogPrimitive.Description className="sr-only">Search, navigate, or type something to capture it.</DialogPrimitive.Description>
           <Command shouldFilter={false} loop label="Command palette">
@@ -87,7 +87,7 @@ export function CommandPalette({ workspace }: { workspace: WorkspaceInfo | null 
                 <Command.Group heading="Capture — press Enter to confirm" className={group}>
                   {ranked.map(({ p }) => (
                     <Command.Item key={p.id} value={`capture-${p.id}`} onSelect={() => capture(p)} className={item} disabled={running}>
-                      <CornerDownLeft className="size-4 text-[var(--accent)]" aria-hidden />
+                      <CornerDownLeft className="size-4 !text-[var(--accent)]" aria-hidden />
                       <span className="flex-1">{p.preview(text.trim())}</span>
                       <span className="text-xs text-[var(--muted)]">{p.label}</span>
                     </Command.Item>

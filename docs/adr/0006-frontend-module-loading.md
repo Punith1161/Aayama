@@ -2,11 +2,10 @@
 
 - **Status:** Accepted (implemented on `main`)
 - **Date:** 2026-11-30
-- Shaped by skill: engineering:architecture (frontend structure), engineering:system-design
 
 ## Context
 
-§8.5 and §13 require: a generated manifest that feeds the module picker, nav and widget catalogue;
+The requirements call for a generated manifest that feeds the module picker, nav and widget catalogue;
 adding a module = adding a folder and running codegen; feature code lazy-loaded per module so the bundle
 grows only with enabled modules; frontend boundary lint. Modules live in `modules/<key>/frontend`,
 outside the Next.js app directory.
@@ -38,8 +37,8 @@ outside the Next.js app directory.
    files. `eslint-plugin-boundaries` (`eslint.config.mjs`) forbids importing `apps/web/src` app code or
    another module; `@aayama/ui` may not import app, sdk or modules. The SDK exports API client
    (`api`, `ApiError`, `newIdempotencyKey`, money helpers), hooks (`useMe`, `useWorkspace`,
-   `usePermission(s)`, `qk`, …), shared components (§9.4: `EntityPicker`, `LinkedItemsPanel`,
-   `ActivityFeed`, `CommentThread`, `OwnerAvatar`, `MemberStack`, `RoleChip`, `PicoEmpty`, …), `useUi`
+   `usePermission(s)`, `qk`, …), shared components (`EntityPicker`, `LinkedItemsPanel`,
+   `ActivityFeed`, `CommentThread`, `OwnerAvatar`, `MemberStack`, `RoleChip`, `KiriEmpty`, …), `useUi`
    and `toast`.
 7. **Workspace context from the URL.** `useWorkspace()` reads `wsSlug` from route params and finds it in
    `/me`; no global current-workspace state.
@@ -48,7 +47,7 @@ outside the Next.js app directory.
 
 - A module is added without touching `apps/web` code: folder + codegen.
 - All module UIs are client components (`"use client"`); there is no per-module server rendering or
-  per-route `metadata` (titles are set with `document.title`). Canonical URLs/`metadata` per route (§10.1)
+  per-route `metadata` (titles are set with `document.title`). Canonical URLs/`metadata` per route
   are _planned_.
 - Every manifest (not just enabled ones) is in the main bundle as data; only code is lazy.
 - Nav path collisions are caught by the backend registry at API startup, not by the codegen script.
@@ -61,4 +60,4 @@ outside the Next.js app directory.
 | One Next.js route folder per module inside `apps/web/app` | Module code would live outside its module folder; adding a module edits the app. |
 | Module federation / separately deployed micro-frontends | Operational overhead; no independent deploy need at stage 1. |
 | npm workspace package per module | Extra package.json/build per module for no runtime benefit; alias + externalDir is enough. |
-| Static imports of all modules | Bundle grows with every module regardless of what a workspace enables (§13). |
+| Static imports of all modules | Bundle grows with every module regardless of what a workspace enables. |

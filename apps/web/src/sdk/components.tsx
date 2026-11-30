@@ -1,5 +1,5 @@
 "use client";
-/* Shared UI contracts (§9.4). Any module may use these without importing another module. */
+/* Shared UI contracts. Any module may use these without importing another module. */
 import * as React from "react";
 import Link from "next/link";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -36,12 +36,12 @@ export function Icon({ name, className }: { name?: string; className?: string })
 // ------------------------------------------------------------------ page chrome
 export function PageHeader({ title, description, actions, icon }: { title: string; description?: string; actions?: React.ReactNode; icon?: string }) {
   return (
-    <header className="mb-6 flex flex-wrap items-start justify-between gap-3">
-      <div className="flex items-start gap-3">
-        {icon && <span className="mt-1 rounded-md bg-[var(--accent-soft)] p-1.5 text-[var(--accent-strong)]"><Icon name={icon} /></span>}
-        <div>
-          <h1 className="text-xl font-semibold tracking-tight" tabIndex={-1}>{title}</h1>
-          {description && <p className="mt-0.5 text-sm text-[var(--muted)]">{description}</p>}
+    <header className="mb-6 flex flex-wrap items-start justify-between gap-x-4 gap-y-3">
+      <div className="flex min-w-0 items-start gap-3">
+        {icon && <span className="mt-0.5 inline-flex size-8 shrink-0 items-center justify-center rounded-[var(--radius-md)] border border-[color-mix(in_srgb,var(--accent)_18%,transparent)] bg-[var(--accent-soft)] text-[var(--accent)]"><Icon name={icon} /></span>}
+        <div className="min-w-0">
+          <h1 className="text-xl font-semibold leading-tight tracking-[-0.018em] text-[var(--fg)] outline-none" tabIndex={-1}>{title}</h1>
+          {description && <p className="mt-1 text-sm text-[var(--muted)]">{description}</p>}
         </div>
       </div>
       {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
@@ -101,7 +101,7 @@ const ROLE_STYLE: Record<string, string> = {
   lead: "var(--role-admin)", contributor: "var(--role-member)",
 };
 
-/** Role chip: colour AND text, never colour alone (§18). */
+/** Role chip: colour AND text, never colour alone. */
 export function RoleChip({ role }: { role: string }) {
   const c = ROLE_STYLE[role] ?? "var(--muted)";
   return (
@@ -117,7 +117,7 @@ export function RoleChip({ role }: { role: string }) {
 export function EntityChip({ entity, onRemove }: { entity: EntitySummary; onRemove?: () => void }) {
   const href = useWsHref();
   return (
-    <span className="inline-flex max-w-full items-center gap-1.5 rounded-md border border-[var(--border)] bg-[var(--surface)] px-2 py-1 text-sm">
+    <span className="inline-flex max-w-full items-center gap-1.5 rounded-[var(--radius-sm)] border border-[var(--border)] bg-[var(--surface)] px-2 py-1 text-sm shadow-[var(--shadow-xs)]">
       <Icon name={entity.icon} className="text-[var(--muted)]" />
       <Link className="truncate hover:underline" href={href(entity.path)}>{entity.title}</Link>
       <span className="text-xs capitalize text-[var(--muted)]">{entity.type.replace("_", " ")}</span>
@@ -298,29 +298,85 @@ export function CommentThread({ queryKey, endpoint, canComment = true }: { query
   );
 }
 
-// ------------------------------------------------------------------ Pico, the optional mascot (§18)
-export function Pico({ size = 72, mood = "happy", className }: { size?: number; mood?: "happy" | "waiting" | "high-five"; className?: string }) {
+// ------------------------------------------------------------------ Kiri, the optional mascot
+// Kiri is a kingfisher: flat, geometric, coloured only through the --kiri-* tokens (globals.css) so it
+// follows light/dark themes. Motion (bob, blink, head tilt, wing flap) lives in globals.css and runs
+// only under `prefers-reduced-motion: no-preference`.
+// Export names `Kiri` / `KiriEmpty` are kept for compatibility until the codebase-wide rename to Kiri.
+
+export type KiriMood = "happy" | "waiting" | "high-five";
+
+function Sparkle({ x, y, r = 4, delay = 0 }: { x: number; y: number; r?: number; delay?: number }) {
+  const k = r * 0.3;
   return (
-    <svg width={size} height={size} viewBox="0 0 120 120" role="img" aria-label="Pico the rabbit" className={className}>
-      <g className="origin-bottom motion-safe:animate-[pico-bob_3s_ease-in-out_infinite]">
-        <ellipse cx="44" cy="28" rx="9" ry="24" fill="var(--surface)" stroke="var(--fg)" strokeWidth="3" transform="rotate(-10 44 28)" />
-        <ellipse cx="44" cy="30" rx="4" ry="15" fill="#f9a8d4" transform="rotate(-10 44 30)" />
-        <ellipse cx="76" cy="28" rx="9" ry="24" fill="var(--surface)" stroke="var(--fg)" strokeWidth="3" transform={mood === "waiting" ? "rotate(35 76 50)" : "rotate(10 76 28)"} />
-        <ellipse cx="60" cy="74" rx="32" ry="30" fill="var(--surface)" stroke="var(--fg)" strokeWidth="3" />
-        <circle cx="49" cy="70" r="3.5" fill="var(--fg)" />
-        <circle cx="71" cy="70" r="3.5" fill="var(--fg)" />
-        <ellipse cx="60" cy="79" rx="4" ry="3" fill="#f472b6" />
-        <path d={mood === "waiting" ? "M54 88 h12" : "M53 86 q7 6 14 0"} stroke="var(--fg)" strokeWidth="2.5" fill="none" strokeLinecap="round" />
-        <circle cx="42" cy="80" r="5" fill="#fbcfe8" opacity=".7" />
-        <circle cx="78" cy="80" r="5" fill="#fbcfe8" opacity=".7" />
-        {mood === "high-five" && <path d="M94 60 l12 -14 m-6 -2 l8 -4 m-2 12 l10 -2" stroke="var(--accent)" strokeWidth="3" strokeLinecap="round" />}
+    <path className="kiri-part kiri-twinkle" style={{ animationDelay: `${delay}ms` }} fill="var(--highlight)"
+      d={`M${x} ${y - r}L${x + k} ${y - k}L${x + r} ${y}L${x + k} ${y + k}L${x} ${y + r}L${x - k} ${y + k}L${x - r} ${y}L${x - k} ${y - k}Z`} />
+  );
+}
+
+/** Kiri the kingfisher. Decorative companion; never the only carrier of information. */
+export function Kiri({ size = 72, mood = "happy", className }: { size?: number; mood?: KiriMood; className?: string }) {
+  const celebrating = mood === "high-five";
+  return (
+    <svg width={size} height={size} viewBox="0 0 120 120" role="img" aria-label="Kiri the kingfisher" data-mascot=""
+      className={cn("shrink-0 overflow-visible", className)}>
+      {/* perch */}
+      <rect x="20" y="100" width="80" height="5" rx="2.5" fill="var(--kiri-perch)" />
+      <g className="kiri-part kiri-bob">
+        {/* tail + feet */}
+        <path d="M43 84 L27 101 L37 103 L53 89 Z" fill="var(--kiri-back-deep)" />
+        <path d="M55 93 v7 M63 93 v7" stroke="var(--kiri-feet)" strokeWidth="3" strokeLinecap="round" />
+        {/* body: amber breast */}
+        <ellipse cx="59" cy="72" rx="21" ry="24" fill="var(--kiri-belly)" />
+        {/* wing: folded, or raised in celebration */}
+        {celebrating ? (
+          <g className="kiri-part kiri-flap">
+            <path d="M46 68 C34 58 25 42 28 24 C40 30 51 44 56 62 Z" fill="var(--kiri-back)" />
+            <path d="M33 34 L46 56" stroke="var(--kiri-crest)" strokeWidth="2.5" strokeLinecap="round" />
+            <path d="M30 44 L40 60" stroke="var(--kiri-back-deep)" strokeWidth="2.5" strokeLinecap="round" />
+          </g>
+        ) : (
+          <g>
+            <path d="M39 60 C41 50 56 48 62 58 C66 68 60 84 46 93 C38 87 35 72 39 60 Z" fill="var(--kiri-back)" />
+            <path d="M43 61 Q51 55 59 61" stroke="var(--kiri-crest)" strokeWidth="2.5" fill="none" strokeLinecap="round" />
+            <path d="M45 71 Q50 79 49 87" stroke="var(--kiri-back-deep)" strokeWidth="2.5" fill="none" strokeLinecap="round" />
+          </g>
+        )}
+        {/* head: static offset for "waiting" (looking up), animated tilt inside */}
+        <g transform={mood === "waiting" ? "rotate(-8 62 50)" : undefined}>
+          <g className={cn("kiri-part", mood === "waiting" && "kiri-tilt")}>
+            <circle cx="64" cy="42" r="17" fill="var(--kiri-back)" />
+            <path d="M51 33 Q61 23 74 28" stroke="var(--kiri-crest)" strokeWidth="3" fill="none" strokeLinecap="round" />
+            <ellipse cx="70" cy="48" rx="8.5" ry="4.5" fill="var(--kiri-belly)" />
+            <ellipse cx="54" cy="50" rx="4.5" ry="3.5" fill="var(--kiri-throat)" />
+            <path d="M68 55 Q75 58 81 52 Q79 60 72 61 Q68 60 68 55 Z" fill="var(--kiri-throat)" />
+            {/* beak */}
+            <path d="M79 38 L109 44.5 L79 47.5 Z" fill="var(--kiri-beak)" />
+            {/* eye: a content closed arc when celebrating, otherwise open with a gentle blink */}
+            {celebrating ? (
+              <path d="M65.5 40 Q69 36 72.5 40" stroke="var(--kiri-eye)" strokeWidth="2.5" fill="none" strokeLinecap="round" />
+            ) : (
+              <g className="kiri-part kiri-eye">
+                <circle cx="69" cy="39" r="3.3" fill="var(--kiri-eye)" />
+                <circle cx="70.2" cy="37.8" r="1" fill="var(--kiri-throat)" />
+              </g>
+            )}
+          </g>
+        </g>
       </g>
-      <style>{`@keyframes pico-bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}`}</style>
+      {celebrating && (
+        <g aria-hidden="true">
+          <Sparkle x={92} y={20} r={5} />
+          <Sparkle x={106} y={31} r={3.5} delay={400} />
+          <Sparkle x={80} y={10} r={3} delay={800} />
+        </g>
+      )}
     </svg>
   );
 }
 
-export function PicoEmpty({ title, description, action, icon }: { title: string; description?: string; action?: React.ReactNode; icon?: string }) {
-  const pico = useUi((s) => s.picoEnabled);
-  return <EmptyState icon={pico ? <Pico size={64} mood="waiting" /> : icon ? <Icon name={icon} /> : undefined} title={title} description={description} action={action} />;
+/** Empty state with Kiri (when enabled in preferences), falling back to the module icon. */
+export function KiriEmpty({ title, description, action, icon }: { title: string; description?: string; action?: React.ReactNode; icon?: string }) {
+  const kiri = useUi((s) => s.kiriEnabled);
+  return <EmptyState icon={kiri ? <Kiri size={72} mood="waiting" /> : icon ? <Icon name={icon} /> : undefined} title={title} description={description} action={action} />;
 }

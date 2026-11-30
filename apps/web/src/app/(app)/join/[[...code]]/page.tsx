@@ -7,23 +7,23 @@ import { ArrowRight, Clock } from "lucide-react";
 import { Button, Card } from "@aayama/ui";
 import { AppShell } from "@/components/shell/app-shell";
 import { JoinPanel } from "@/components/org/join-panel";
-import { Pico, RoleChip } from "@/sdk/components";
+import { Kiri, RoleChip } from "@/sdk/components";
 import { useUi } from "@/sdk/ui-store";
 import { LiveRegion, useAnnouncer, useDocumentTitle, useFocusOnChange } from "@/lib/a11y";
 import type { JoinPreview, JoinResult } from "@/lib/org-types";
 
 function JoinSuccess({ result, preview }: { result: JoinResult; preview: JoinPreview }) {
   const reduce = useReducedMotion();
-  const pico = useUi((s) => s.picoEnabled);
+  const kiri = useUi((s) => s.kiriEnabled);
   const ref = useFocusOnChange<HTMLHeadingElement>(result.status);
   const pending = result.status === "pending";
   return (
     <Card className="grid justify-items-center gap-4 p-6 text-center">
-      {pico && (
+      {kiri && (
         <motion.div initial={reduce ? { opacity: 0 } : { scale: 0.6, rotate: -12, opacity: 0 }}
           animate={reduce ? { opacity: 1 } : { scale: 1, rotate: 0, opacity: 1 }}
           transition={reduce ? { duration: 0.15 } : { type: "spring", stiffness: 260, damping: 14 }}>
-          <Pico size={96} mood={pending ? "waiting" : "high-five"} />
+          <Kiri size={96} mood={pending ? "waiting" : "high-five"} />
         </motion.div>
       )}
       {pending ? (

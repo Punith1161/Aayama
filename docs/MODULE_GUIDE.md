@@ -213,7 +213,7 @@ export default defineModule({
 
 Import only `@aayama/sdk`, `@aayama/ui`, third-party packages, and your own files (ESLint boundaries).
 Use TanStack Query with keys `["workspace", ws.id, "<resource>", filters]`, optimistic updates with
-rollback for drags/checkboxes, and SDK components: `PageHeader`, `PicoEmpty`, `ErrorState`,
+rollback for drags/checkboxes, and SDK components: `PageHeader`, `KiriEmpty`, `ErrorState`,
 `LoadingRows`, `LinkedItemsPanel`, `EntityPicker`, `ActivityFeed`, `CommentThread`, `OwnerAvatar`,
 `MemberStack`, `RoleChip`, `usePermission(cap, {projectId})`. Design tokens are CSS variables
 (`var(--surface)`, `var(--muted)`, `var(--accent)` …) — see `docs/DESIGN_SYSTEM.md`.
@@ -243,7 +243,7 @@ Run one module: `cd apps/api && uv run pytest -c pyproject.toml --rootdir . ../.
 
 ## 6. Definition of Done
 
-See BUILD_PROMPT §22. In short: manifest + `docs/modules/<key>.md` (port, events, routes), boundaries
+Manifest + `docs/modules/<key>.md` (port, events, routes), boundaries
 pass, own-schema migration with RLS, permissions in manifest, four UI states, a11y, telemetry via the
 platform middleware, tests green.
 

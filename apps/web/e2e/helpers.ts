@@ -45,11 +45,9 @@ export async function onboard(page: Page, opts: { template: "Personal" | "Office
     }
   }
 
-  await expect(page.getByRole("heading", { level: 1, name: "Pick a starting layout" })).toBeVisible();
-  await page.getByRole("radio", { name: /Overview/ }).check({ timeout: 20_000 });
-  await page.getByTestId("wizard-continue").click();
-
+  // The final step creates the workspace (with the default dashboard), then offers to open it.
   await expect(page.getByRole("heading", { level: 1, name: "You're all set" })).toBeVisible();
+  await expect(page.getByTestId("wizard-continue")).toBeEnabled({ timeout: 20_000 });
   await page.getByTestId("wizard-continue").click();
   await page.waitForURL(/\/w\/[a-z0-9-]+$/);
   const slug = new URL(page.url()).pathname.split("/")[2]!;
@@ -57,7 +55,7 @@ export async function onboard(page: Page, opts: { template: "Personal" | "Office
   return { slug, joinCode, orgSlug };
 }
 
-/** Onboarding finishes by starting Pico's tour; close it so it doesn't cover the page. */
+/** Onboarding finishes by starting Kiri's tour; close it so it doesn't cover the page. */
 export async function dismissTour(page: Page) {
   const tour = page.getByRole("dialog").filter({ has: page.locator("#tour-title") });
   if (await tour.isVisible().catch(() => false)) {

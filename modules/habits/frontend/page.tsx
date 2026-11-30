@@ -7,7 +7,7 @@ import {
   NativeSelect, ProgressBar,
 } from "@aayama/ui";
 import {
-  ApiError, ErrorState, LoadingRows, PageHeader, PicoEmpty, toast, usePermission, type ModulePageProps,
+  ApiError, ErrorState, LoadingRows, PageHeader, KiriEmpty, toast, usePermission, type ModulePageProps,
   type WorkspaceInfo,
 } from "@aayama/sdk";
 import { habitsApi, hk, lastDays, useHabits, useToggleCheckIn, type Book, type Goal, type Habit } from "./api";
@@ -68,7 +68,7 @@ function HabitGrid({ ws, days, onAdd }: { ws: WorkspaceInfo; days: 7 | 30; onAdd
   if (q.error) return <ErrorState error={q.error} retry={q.refetch} />;
   const { today, items } = q.data!;
   if (!items.length) {
-    return <PicoEmpty icon="target" title="No habits yet" description="Start with one small daily habit — like a 10-minute walk."
+    return <KiriEmpty icon="target" title="No habits yet" description="Start with one small daily habit — like a 10-minute walk."
       action={onAdd ? <Button onClick={onAdd}><Plus /> Add your first habit</Button> : undefined} />;
   }
   const cols = lastDays(today, days);

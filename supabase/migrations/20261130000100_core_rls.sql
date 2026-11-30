@@ -41,7 +41,7 @@ language sql stable security definer set search_path = core, pg_temp as $$
 $$;
 
 -- Effective workspace role: explicit membership, else org owner/admin => manager.
--- Personal workspaces only ever have explicit members (privacy rule, §14).
+-- Personal workspaces only ever have explicit members (privacy rule).
 create or replace function core.workspace_role(p_ws_id uuid, p_user_id uuid default auth.uid()) returns text
 language sql stable security definer set search_path = core, pg_temp as $$
   select coalesce(

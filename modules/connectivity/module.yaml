@@ -1,0 +1,20 @@
+key: connectivity
+version: 1.0.0
+name: Connectivity
+category: system
+icon: link
+description: Connect outside services (Gmail, Hostinger Mail, Microsoft OneDrive) to the workspace.
+system: true
+requires: []
+scopes: [workspace]
+workspace_types: [personal, organisation]
+capabilities_provided: []
+events_emitted: []
+events_consumed: []
+nav: []
+widgets: []
+permissions:
+  - connectivity.read
+  - { key: connectivity.manage, min_workspace_role: manager }
+database_schema: connectivity
+phase: 7

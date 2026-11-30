@@ -1,19 +1,17 @@
 #!/usr/bin/env python3
 """Delete ALL application data from the database in DATABASE_URL, keeping the schema.
 
-Empties every table in the Aayama schemas, removes all auth users (and so every login session),
-and re-applies supabase/seed.sql. Run via ./clear.sh, which asks for confirmation first.
+Empties every table in the Aayama schemas and removes all auth users (and so every login session).
+Run via ./clear.sh, which asks for confirmation first.
 """
 import asyncio
 import os
 import sys
-from pathlib import Path
 
 import asyncpg
 
-ROOT = Path(__file__).resolve().parents[1]
 APP_SCHEMAS = ("core", "tasks", "calendar", "notes", "documents", "mailbox", "people", "worklogs", "whiteboards",
-               "money", "clients", "invoices", "reimbursements", "habits", "automations", "timeline")
+               "money", "clients", "invoices", "reimbursements", "habits", "automations", "timeline", "connectivity")
 
 
 async def main() -> int:
@@ -37,10 +35,7 @@ async def main() -> int:
             if has_auth:
                 users = int(await conn.fetchval("select count(*) from auth.users"))
                 await conn.execute("delete from auth.users")   # cascades to sessions, identities, refresh tokens
-            seed = ROOT / "supabase" / "seed.sql"
-            if seed.exists():
-                await conn.execute(seed.read_text())
-        print(f"Emptied {len(tables)} tables and removed {users} auth user(s). Schema kept; seed re-applied.")
+        print(f"Emptied {len(tables)} tables and removed {users} auth user(s). Schema kept.")
         return 0
     finally:
         await conn.close()

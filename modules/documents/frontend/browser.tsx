@@ -11,7 +11,7 @@ import {
   DropdownMenuSeparator, DropdownMenuTrigger, Field, Input, NativeSelect, ProgressBar, cn,
 } from "@aayama/ui";
 import {
-  ApiError, ErrorState, LinkedItemsPanel, LoadingRows, PicoEmpty, toast, usePermission, type WorkspaceInfo,
+  ApiError, ErrorState, LinkedItemsPanel, LoadingRows, KiriEmpty, toast, usePermission, type WorkspaceInfo,
 } from "@aayama/sdk";
 import { clientCheck, docsApi, humanSize, isImage, isPdf, uploadFile, type Doc, type Folder } from "./api";
 
@@ -369,8 +369,8 @@ export function DocumentsBrowser({ ws, projectId, folderId, onFolderChange, docI
         )}
 
         {loading ? <LoadingRows rows={6} /> : error ? <ErrorState error={error} retry={() => { foldersQ.refetch(); docsQ.refetch(); }} /> : empty ? (
-          search ? <PicoEmpty title="No files match" description={`Nothing called “${search}” here.`} icon="search" /> : (
-            <PicoEmpty title={folderId ? "This folder is empty" : "No files yet"} icon="file-text"
+          search ? <KiriEmpty title="No files match" description={`Nothing called “${search}” here.`} icon="search" /> : (
+            <KiriEmpty title={folderId ? "This folder is empty" : "No files yet"} icon="file-text"
               description={canCreate ? "Drop files here or use Upload. Files are private to people who can see this workspace or project." : "Files appear here once someone uploads them."}
               action={canCreate ? <Button onClick={() => fileInput.current?.click()}><Upload /> Upload files</Button> : undefined} />
           )

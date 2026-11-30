@@ -13,7 +13,7 @@ export default function SettingsLayout({ children }: { children: React.ReactNode
     { href: base, label: "General" },
     { href: `${base}/modules`, label: "Modules" },
     ...(ws.type === "organisation" ? [{ href: `${base}/members`, label: "Members" }] : []),
-    { href: `${base}/layout`, label: "Layout" },
+    { href: `${base}/connectivity`, label: "Connectivity" },
   ];
   return (
     <>

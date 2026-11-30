@@ -38,6 +38,15 @@ class Settings(BaseSettings):
     run_outbox_dispatcher: bool = True
     app_base_url: str = "http://localhost:3000"
 
+    # Connectivity (Settings -> Connectivity). Secrets are server-only and never sent to the browser.
+    # OAuth redirect URI for every provider: {app_base_url}/connect/callback
+    connectivity_encryption_key: str = ""   # long random string; encrypts stored tokens/passwords (Fernet)
+    google_client_id: str = ""              # Gmail (Google Cloud OAuth client, type "Web application")
+    google_client_secret: str = ""
+    ms_client_id: str = ""                  # OneDrive (Microsoft Entra app registration)
+    ms_client_secret: str = ""
+    ms_tenant: str = "common"               # "common", "organizations", "consumers" or a tenant id
+
     @field_validator("cors_origins", mode="before")
     @classmethod
     def _split_origins(cls, v: object) -> object:

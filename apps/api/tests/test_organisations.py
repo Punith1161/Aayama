@@ -1,4 +1,4 @@
-"""Organisations and join codes (§3): format, hashing, preview, join, approval, rotation."""
+"""Organisations and join codes: format, hashing, preview, join, approval, rotation."""
 
 import re
 

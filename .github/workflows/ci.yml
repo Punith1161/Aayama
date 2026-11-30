@@ -34,7 +34,7 @@ jobs:
         run: uv run ruff check src tests ../../modules
       - name: Mypy (strict for core + sdk)
         run: uv run mypy src/aayama_api
-      - name: Import boundaries (§8.3)
+      - name: Import boundaries
         run: python3 ../../scripts/gen-importlinter.py && uv run lint-imports
       - name: Tests (unit, contract, permission matrix, RLS, integration)
         run: uv run pytest --cov=aayama_api --cov-report=term-missing --cov-fail-under=60
@@ -48,7 +48,7 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: 22, cache: pnpm }
       - run: pnpm install --frozen-lockfile
-      - name: Migration ownership (§11)
+      - name: Migration ownership
         run: node scripts/check-migrations.mjs
       - name: Lint incl. module boundaries
         run: pnpm --filter @aayama/web lint

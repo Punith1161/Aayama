@@ -1,4 +1,4 @@
-# Staging on merge to main; production on a version tag with manual approval (§15).
+# Staging on merge to main; production on a version tag with manual approval.
 # Production promotes the SAME image digest built in CI — no rebuild. Migrations run first.
 name: Deploy
 on:

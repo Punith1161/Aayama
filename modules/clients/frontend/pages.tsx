@@ -8,7 +8,7 @@ import {
   Badge, Button, Card, CardContent, CardHeader, CardTitle, Dialog, DialogContent, DialogFooter, Field, Input, Switch,
 } from "@aayama/ui";
 import {
-  ActivityFeed, ApiError, ErrorState, LinkedItemsPanel, LoadingRows, PageHeader, PicoEmpty, formatMoney, toast,
+  ActivityFeed, ApiError, ErrorState, LinkedItemsPanel, LoadingRows, PageHeader, KiriEmpty, formatMoney, toast,
   usePermissions, type ModulePageProps, type WorkspaceInfo,
 } from "@aayama/sdk";
 import { clientKeys, clientsApi, type Client, type ContactInput } from "./api";
@@ -59,10 +59,10 @@ export function ClientList({ workspace: ws }: ModulePageProps) {
 
   let body: React.ReactNode;
   if (caps.loading || (caps.read && query.isLoading)) body = <LoadingRows rows={5} />;
-  else if (!caps.read) body = <PicoEmpty title="You don't have access to clients" description="Ask a workspace manager for access." icon="users" />;
+  else if (!caps.read) body = <KiriEmpty title="You don't have access to clients" description="Ask a workspace manager for access." icon="users" />;
   else if (query.error) body = <ErrorState error={query.error} retry={query.refetch} />;
   else if (items.length === 0 && !filtered) {
-    body = <PicoEmpty title="No clients yet" icon="users"
+    body = <KiriEmpty title="No clients yet" icon="users"
       description={caps.create ? "Add the people and companies you work for. Invoices pick up their currency and payment terms." : "Clients will appear here once someone adds them."}
       action={caps.create ? <Button onClick={() => setOpen(true)}><Plus /> Add a client</Button> : undefined} />;
   } else if (items.length === 0) {
@@ -161,7 +161,7 @@ export function ClientDetailView({ workspace: ws, clientId }: { workspace: Works
 
   const back = <nav aria-label="Breadcrumb" className="mb-2 text-sm text-[var(--muted)]"><Link href={`/w/${ws.slug}/clients`} className="inline-flex items-center gap-1 hover:underline"><ArrowLeft className="size-3" /> Clients</Link></nav>;
   if (isLoading || caps.loading) return <LoadingRows rows={6} />;
-  if (!caps.read) return <>{back}<PicoEmpty title="You don't have access to clients" icon="users" /></>;
+  if (!caps.read) return <>{back}<KiriEmpty title="You don't have access to clients" icon="users" /></>;
   if (error || !client) return <>{back}<ErrorState error={error} retry={refetch} /></>;
 
   return (

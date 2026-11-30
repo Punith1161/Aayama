@@ -1,4 +1,4 @@
-"""Virus-scanning hook (Strategy, §14). The provider is chosen later; until then every upload is
+"""Virus-scanning hook (Strategy). The provider is chosen later; until then every upload is
 recorded with scan_status 'skipped'. A real scanner returns 'clean' or 'infected' (or 'pending' if it
 reports asynchronously); 'infected' uploads are marked failed and never get a download URL."""
 

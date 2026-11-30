@@ -2,14 +2,13 @@
 
 - **Status:** Accepted (implemented on `main`)
 - **Date:** 2026-11-30
-- Shaped by skill: engineering:architecture (security review lens from engineering:code-review)
 
 ## Context
 
-§6 defines three scopes (organisation → workspace → project), named capabilities, a single `Authorizer`,
+The requirements define three scopes (organisation → workspace → project), named capabilities, a single `Authorizer`,
 RLS helper functions as a second line of defence, and a permission-matrix test. Modules add their own
 capabilities (`task.create`, `invoice.send`, …) without editing kernel code. Personal workspaces must be
-invisible to organisation admins (§14). Guests see only projects they are added to (§3).
+invisible to organisation admins. Guests see only projects they are added to.
 
 ## Decision
 
@@ -127,6 +126,6 @@ Members (workspace editors) hold `workspace.modules.request`, not `.manage`: the
 | Option | Why not |
 |---|---|
 | RLS as the only enforcement (Supabase-style) | Business invariants and outbox/audit coupling are awkward in policies; harder to test per capability. |
-| Role checks inline in routes (`if role == …`) | §6 forbids scattered `if`s; impossible to enumerate for the matrix test. |
+| Role checks inline in routes (`if role == …`) | The model forbids scattered `if`s; impossible to enumerate for the matrix test. |
 | External policy engine (OPA/Cedar) | Extra infrastructure; the table is small and pure-Python testable. |
 | Full read/write RLS + API with user-scoped connections | Doubles the work; the API would need per-request `set role` and JWT claims on every pooled connection. |

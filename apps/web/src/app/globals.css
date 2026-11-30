@@ -6,113 +6,227 @@
 
 @custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
 
+/* ------------------------------------------------------------------ theme (Tailwind v4)
+   System font stack only: no network font fetch, the build works offline. "Inter" is used when
+   installed locally. Animation utilities: animate-fade-in, animate-pop-in, animate-slide-up. */
+@theme {
+  --font-sans: "Inter", "InterVariable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto,
+    "Helvetica Neue", Arial, "Noto Sans", sans-serif, "Apple Color Emoji", "Segoe UI Emoji";
+  --font-mono: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, Consolas, "Liberation Mono", monospace;
+  --animate-fade-in: aay-fade-in 180ms ease-out;
+  --animate-pop-in: aay-pop-in 180ms ease-out;
+  --animate-slide-up: aay-slide-up 220ms ease-out;
+}
+
+@keyframes aay-fade-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes aay-pop-in { from { opacity: 0; scale: 0.97; } to { opacity: 1; scale: 1; } }
+@keyframes aay-slide-up { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+
 /* ------------------------------------------------------------------ tokens
-   See docs/DESIGN_SYSTEM.md. Components use tokens, never raw colours. */
+   See docs/DESIGN_SYSTEM.md. Components use tokens, never raw colours.
+   Palette: "kingfisher" — deep teal-blue accent, warm amber highlight (use sparingly), cool neutrals.
+   Light and dark blocks below MUST stay in sync (the dark set appears twice: media query + data-theme). */
 :root {
-  --bg: #f7f7f5;
+  --bg: #f6f8f9;
   --surface: #ffffff;
-  --surface-2: #f1f1ee;
-  --surface-3: #e6e6e1;
-  --fg: #1c1c1a;
-  --fg-2: #45453f;
-  --muted: #6b6b63;
-  --border: #e3e3de;
-  --border-strong: #c9c9c1;
+  --surface-2: #eff3f5;
+  --surface-3: #e2e8ec;
+  --fg: #0e1a22;
+  --fg-2: #364652;
+  --muted: #5b6975;
+  --border: #e2e7eb;
+  --border-strong: #c6d0d7;
+  --overlay: rgb(9 18 24 / 0.45);
 
-  --accent: #5046e5;
-  --accent-hover: #4338ca;
-  --accent-strong: #3730a3;
-  --accent-soft: #eceafe;
+  --accent: #0a6c88;
+  --accent-hover: #085a72;
+  --accent-strong: #064a5e;
+  --accent-soft: #e2f1f6;
   --accent-fg: #ffffff;
-  --ring: #6d64f0;
+  --ring: #1588ab;
+  --ring-soft: rgb(21 136 171 / 0.22);
 
-  --success: #15803d;
-  --success-soft: #dcfce7;
-  --warning: #b45309;
-  --warning-soft: #fef3c7;
-  --danger: #dc2626;
-  --danger-soft: #fee2e2;
+  /* warm secondary highlight — sparingly: badges, "new", celebration, mascot */
+  --highlight: #e07a2c;
+  --highlight-strong: #9c4a0e;
+  --highlight-soft: #fdefe2;
 
-  /* role chips: colour + text label, never colour alone (§18) */
+  --success: #13753c;
+  --success-soft: #dff5e7;
+  --warning: #a8520a;
+  --warning-soft: #fdf1dc;
+  --danger: #bf2b27;
+  --danger-hover: #a52420;
+  --danger-soft: #fde6e4;
+  --danger-fg: #ffffff;
+
+  /* role chips: colour + text label, never colour alone */
   --role-owner: #7c3aed;
   --role-admin: #2563eb;
   --role-member: #0f766e;
   --role-guest: #a16207;
 
+  /* Kiri the kingfisher (mascot illustration only) */
+  --kiri-back: #0b7fa3;
+  --kiri-back-deep: #075c78;
+  --kiri-crest: #2fb3d6;
+  --kiri-belly: #e8823a;
+  --kiri-throat: #fbf8f3;
+  --kiri-beak: #1d2a33;
+  --kiri-eye: #0b141a;
+  --kiri-feet: #d9573b;
+  --kiri-perch: var(--border-strong);
+
   --radius-sm: 6px;
   --radius-md: 8px;
   --radius-lg: 12px;
-  --shadow-sm: 0 1px 2px rgb(0 0 0 / 0.04), 0 1px 1px rgb(0 0 0 / 0.03);
-  --shadow-lg: 0 12px 32px -8px rgb(0 0 0 / 0.18), 0 2px 6px rgb(0 0 0 / 0.06);
+  --radius-xl: 16px;
+  --shadow-xs: 0 1px 2px rgb(16 32 44 / 0.05);
+  --shadow-sm: 0 1px 3px rgb(16 32 44 / 0.06), 0 1px 2px rgb(16 32 44 / 0.04);
+  --shadow-md: 0 4px 12px -2px rgb(16 32 44 / 0.08), 0 2px 4px rgb(16 32 44 / 0.04);
+  --shadow-lg: 0 16px 40px -12px rgb(16 32 44 / 0.22), 0 4px 10px rgb(16 32 44 / 0.06);
 
   --sidebar-w: 248px;
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
   --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
   color-scheme: light;
 }
 
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --bg: #111110;
-    --surface: #191918;
-    --surface-2: #222220;
-    --surface-3: #2c2c2a;
-    --fg: #ededea;
-    --fg-2: #c8c8c2;
-    --muted: #9a9a92;
-    --border: #2e2e2b;
-    --border-strong: #46463f;
-    --accent: #7c74ff;
-    --accent-hover: #918bff;
-    --accent-strong: #c7c3ff;
-    --accent-soft: #25224a;
-    --accent-fg: #0b0a1f;
-    --ring: #8f88ff;
-    --success: #4ade80;
-    --success-soft: #12301c;
-    --warning: #fbbf24;
-    --warning-soft: #36280a;
-    --danger: #f87171;
-    --danger-soft: #3b1414;
-    --shadow-lg: 0 12px 32px -8px rgb(0 0 0 / 0.6);
+    --bg: #0b1115;
+    --surface: #11191f;
+    --surface-2: #18232a;
+    --surface-3: #223039;
+    --fg: #e6edf1;
+    --fg-2: #bac6ce;
+    --muted: #8b9aa5;
+    --border: #1f2b33;
+    --border-strong: #33434e;
+    --overlay: rgb(0 0 0 / 0.6);
+    --accent: #3fb5d6;
+    --accent-hover: #62c6e2;
+    --accent-strong: #a9e2f2;
+    --accent-soft: #0f2e3a;
+    --accent-fg: #04161d;
+    --ring: #62c6e2;
+    --ring-soft: rgb(98 198 226 / 0.25);
+    --highlight: #f2994e;
+    --highlight-strong: #f7b882;
+    --highlight-soft: #3a2513;
+    --success: #4cc87e;
+    --success-soft: #12301f;
+    --warning: #f2b544;
+    --warning-soft: #35280c;
+    --danger: #f2706a;
+    --danger-hover: #f58b86;
+    --danger-soft: #3b1716;
+    --danger-fg: #1c0706;
+    --role-owner: #a78bfa;
+    --role-admin: #6ea8fe;
+    --role-member: #2dc7b4;
+    --role-guest: #e0b23a;
+    --kiri-back: #2aa7cc;
+    --kiri-back-deep: #17789a;
+    --kiri-crest: #74d3ec;
+    --kiri-belly: #f0954a;
+    --kiri-throat: #f4efe6;
+    --kiri-beak: #5a6a75;
+    --kiri-eye: #04161d;
+    --kiri-feet: #e8735a;
+    --shadow-xs: 0 1px 2px rgb(0 0 0 / 0.3);
+    --shadow-sm: 0 1px 3px rgb(0 0 0 / 0.35), 0 1px 2px rgb(0 0 0 / 0.25);
+    --shadow-md: 0 6px 16px -4px rgb(0 0 0 / 0.45);
+    --shadow-lg: 0 16px 40px -12px rgb(0 0 0 / 0.7), 0 0 0 1px rgb(255 255 255 / 0.03);
     color-scheme: dark;
   }
 }
 
 :root[data-theme="dark"] {
-  --bg: #111110;
-  --surface: #191918;
-  --surface-2: #222220;
-  --surface-3: #2c2c2a;
-  --fg: #ededea;
-  --fg-2: #c8c8c2;
-  --muted: #9a9a92;
-  --border: #2e2e2b;
-  --border-strong: #46463f;
-  --accent: #7c74ff;
-  --accent-hover: #918bff;
-  --accent-strong: #c7c3ff;
-  --accent-soft: #25224a;
-  --accent-fg: #0b0a1f;
-  --ring: #8f88ff;
-  --success: #4ade80;
-  --success-soft: #12301c;
-  --warning: #fbbf24;
-  --warning-soft: #36280a;
-  --danger: #f87171;
-  --danger-soft: #3b1414;
-  --shadow-lg: 0 12px 32px -8px rgb(0 0 0 / 0.6);
+  --bg: #0b1115;
+  --surface: #11191f;
+  --surface-2: #18232a;
+  --surface-3: #223039;
+  --fg: #e6edf1;
+  --fg-2: #bac6ce;
+  --muted: #8b9aa5;
+  --border: #1f2b33;
+  --border-strong: #33434e;
+  --overlay: rgb(0 0 0 / 0.6);
+  --accent: #3fb5d6;
+  --accent-hover: #62c6e2;
+  --accent-strong: #a9e2f2;
+  --accent-soft: #0f2e3a;
+  --accent-fg: #04161d;
+  --ring: #62c6e2;
+  --ring-soft: rgb(98 198 226 / 0.25);
+  --highlight: #f2994e;
+  --highlight-strong: #f7b882;
+  --highlight-soft: #3a2513;
+  --success: #4cc87e;
+  --success-soft: #12301f;
+  --warning: #f2b544;
+  --warning-soft: #35280c;
+  --danger: #f2706a;
+  --danger-hover: #f58b86;
+  --danger-soft: #3b1716;
+  --danger-fg: #1c0706;
+  --role-owner: #a78bfa;
+  --role-admin: #6ea8fe;
+  --role-member: #2dc7b4;
+  --role-guest: #e0b23a;
+  --kiri-back: #2aa7cc;
+  --kiri-back-deep: #17789a;
+  --kiri-crest: #74d3ec;
+  --kiri-belly: #f0954a;
+  --kiri-throat: #f4efe6;
+  --kiri-beak: #5a6a75;
+  --kiri-eye: #04161d;
+  --kiri-feet: #e8735a;
+  --shadow-xs: 0 1px 2px rgb(0 0 0 / 0.3);
+  --shadow-sm: 0 1px 3px rgb(0 0 0 / 0.35), 0 1px 2px rgb(0 0 0 / 0.25);
+  --shadow-md: 0 6px 16px -4px rgb(0 0 0 / 0.45);
+  --shadow-lg: 0 16px 40px -12px rgb(0 0 0 / 0.7), 0 0 0 1px rgb(255 255 255 / 0.03);
   color-scheme: dark;
 }
 
+/* ------------------------------------------------------------------ base */
 html, body { background: var(--bg); color: var(--fg); }
 body {
-  font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  font-family: var(--font-sans);
+  font-size: 14px;
+  line-height: 1.5;
+  font-feature-settings: "cv11", "ss01", "ss03";
   -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
 }
+h1, h2, h3 { letter-spacing: -0.011em; text-wrap: balance; }
+h1 { letter-spacing: -0.018em; }
+/* Figures line up: tables, times and anything marked numeric. */
+td, th, time, output, kbd, [data-numeric], .num { font-variant-numeric: tabular-nums; }
 :focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
-::selection { background: var(--accent-soft); }
+::selection { background: color-mix(in srgb, var(--accent) 22%, transparent); }
+* { scrollbar-color: var(--border-strong) transparent; }
+hr { border-color: var(--border); }
 
-/* ------------------------------------------------------------------ dashboard edit mode (§18) */
+/* ------------------------------------------------------------------ Kiri the kingfisher (mascot)
+   Subtle idle motion, only when the user has not asked for reduced motion. */
+.kiri-part { transform-box: fill-box; }
+@keyframes kiri-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-2.5px); } }
+@keyframes kiri-blink { 0%, 92%, 100% { transform: scaleY(1); } 95% { transform: scaleY(0.1); } }
+@keyframes kiri-tilt { 0%, 60%, 100% { transform: rotate(0deg); } 70%, 88% { transform: rotate(-7deg); } }
+@keyframes kiri-flap { 0%, 100% { transform: rotate(0deg); } 50% { transform: rotate(-12deg); } }
+@keyframes kiri-twinkle { 0%, 100% { opacity: 0.35; scale: 0.85; } 50% { opacity: 1; scale: 1; } }
+@media (prefers-reduced-motion: no-preference) {
+  .kiri-bob { transform-origin: 50% 100%; animation: kiri-bob 4s ease-in-out infinite; }
+  .kiri-eye { transform-origin: center; animation: kiri-blink 5s ease-in-out infinite; }
+  .kiri-tilt { transform-origin: 30% 80%; animation: kiri-tilt 6s ease-in-out infinite; }
+  .kiri-flap { transform-origin: 85% 90%; animation: kiri-flap 1.4s ease-in-out infinite; }
+  .kiri-twinkle { transform-origin: center; animation: kiri-twinkle 1.6s ease-in-out infinite; }
+}
+
+/* ------------------------------------------------------------------ dashboard edit mode */
 .dash-grid.editing {
   background-image: linear-gradient(to right, color-mix(in srgb, var(--accent) 10%, transparent) 1px, transparent 1px);
   background-size: calc(100% / 12) 100%;
@@ -120,16 +234,22 @@ body {
 }
 .dash-grid .react-grid-item { transition: transform 280ms var(--ease-spring), width 200ms, height 200ms; }
 .dash-grid .react-grid-item.react-grid-placeholder {
-  background: transparent !important;
+  background: var(--accent-soft) !important;
   border: 2px dashed var(--accent);
   border-radius: var(--radius-lg);
-  opacity: 1 !important;
+  opacity: 0.7 !important;
 }
 .dash-grid .react-grid-item.resizing, .dash-grid .react-grid-item.react-draggable-dragging { transition: none; z-index: 10; }
-.react-resizable-handle {
-  position: absolute; width: 16px; height: 16px; bottom: 4px; right: 4px; cursor: se-resize;
+.dash-grid .react-grid-item.react-draggable-dragging > * { box-shadow: var(--shadow-lg); }
+/* Customize mode: drag by the title bar, resize from the bottom-right corner. */
+.dash-grid .react-resizable-handle {
+  position: absolute; width: 18px; height: 18px; bottom: 4px; right: 4px; padding: 0; cursor: se-resize;
+  background-image: none; transform: none;
   border-right: 2px solid var(--muted); border-bottom: 2px solid var(--muted); border-radius: 0 0 4px 0;
 }
+.dash-grid .react-resizable-handle::after { display: none; }
+.dash-grid .react-grid-item:hover > .react-resizable-handle,
+.dash-grid .react-resizable-handle:hover { border-color: var(--accent); }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }

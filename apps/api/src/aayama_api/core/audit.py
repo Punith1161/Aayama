@@ -42,7 +42,7 @@ async def notify(
     link: str | None = None,
     workspace_id: uuid.UUID | None = None,
 ) -> None:
-    """In-app notification. Delivery to other channels is a Strategy added later (§12)."""
+    """In-app notification. Delivery to other channels is a Strategy added later."""
     await execute(
         conn,
         """insert into core.notifications (user_id, workspace_id, type, title, body, link)

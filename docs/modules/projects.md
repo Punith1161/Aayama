@@ -1,8 +1,8 @@
 # Module: projects
 
-Projects with exactly one owner and role-based members (§5). Unusual shape: **the data and API live in
+Projects with exactly one owner and role-based members. Unusual shape: **the data and API live in
 the kernel** (`core.projects`, `core.project_members`, `core/routers/projects.py`,
-`core/services/projects.py`) because other modules hold foreign keys to `core.projects` (§8.3 rule 3).
+`core/services/projects.py`) because other modules hold foreign keys to `core.projects`.
 The module folder (`modules/projects/`) contains only the manifest and the frontend; enabling it per
 workspace switches the feature on.
 
@@ -35,7 +35,7 @@ Web (`modules/projects/frontend`, via the catch-all route):
 
 | URL | View |
 |---|---|
-| `/w/[ws]/projects` | list: status filter, owner avatar, member stack (4 + count), progress bar, create dialog (`project.create`), Pico empty state |
+| `/w/[ws]/projects` | list: status filter, owner avatar, member stack (4 + count), progress bar, create dialog (`project.create`), Kiri empty state |
 | `/w/[ws]/projects/[slug]` | detail: Overview (linked items, activity), module-contributed tabs (`projectTabs` from enabled modules), Members, Settings (`project.update`, sends `If-Match`) |
 | `/w/[ws]/projects/[slug]/<tab>` | tab deep link |
 

@@ -8,7 +8,7 @@ import {
   Avatar, Badge, Button, Card, Dialog, DialogContent, DialogFooter, Field, Input, NativeSelect, Textarea, cn,
 } from "@aayama/ui";
 import {
-  ActivityFeed, ApiError, ErrorState, LinkedItemsPanel, LoadingRows, PageHeader, PicoEmpty, api, defineModule,
+  ActivityFeed, ApiError, ErrorState, LinkedItemsPanel, LoadingRows, PageHeader, KiriEmpty, api, defineModule,
   newIdempotencyKey, toast, usePermission, type ModulePageProps, type WidgetProps, type WorkspaceInfo,
 } from "@aayama/sdk";
 import { csvToRows, parseCsv, peopleApi, type ImportResult, type Person, type PersonInput } from "./api";
@@ -247,8 +247,8 @@ function PeoplePage({ workspace: ws, searchParams }: ModulePageProps) {
         </div>
       </div>
       {listQ.isLoading ? <LoadingRows rows={6} /> : listQ.error ? <ErrorState error={listQ.error} retry={listQ.refetch} /> : people.length === 0 ? (
-        filtered ? <PicoEmpty title="Nobody matches" description="Try a different search or tag." icon="search" /> : (
-          <PicoEmpty title="No contacts yet" icon="users"
+        filtered ? <KiriEmpty title="Nobody matches" description="Try a different search or tag." icon="search" /> : (
+          <KiriEmpty title="No contacts yet" icon="users"
             description={canCreate ? "Add the people you work with, or import them from a CSV export." : "Contacts appear here once someone adds them."}
             action={canCreate ? <Button onClick={() => setNewOpen(true)}><Plus /> Add a person</Button> : undefined} />
         )

@@ -5,7 +5,7 @@ import type { FrontendModule, ModuleManifest, WorkspaceInfo } from "@/sdk/types"
 
 const cache = new Map<string, Promise<FrontendModule>>();
 
-/** Lazy-load a module's frontend bundle (§13: bundle grows only with enabled modules). */
+/** Lazy-load a module's frontend bundle (bundle grows only with enabled modules). */
 export function loadModule(key: string): Promise<FrontendModule | null> {
   const loader = MODULE_LOADERS[key];
   if (!loader) return Promise.resolve(null);
