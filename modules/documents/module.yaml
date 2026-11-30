@@ -1,0 +1,30 @@
+key: documents
+version: 1.0.0
+name: Documents
+category: collaboration
+icon: file-text
+description: Folders and file uploads with previews, private storage and short-lived download links.
+system: false
+requires: []
+optional_with: [projects]
+scopes: [workspace, project]
+workspace_types: [personal, organisation]
+recommended_for: [office, freelance]
+capabilities_provided:
+  - linkable:document
+  - search:provider
+events_emitted:
+  - document.uploaded@1
+  - document.deleted@1
+events_consumed: []
+nav:
+  - { label: Documents, path: documents, icon: file-text, order: 40 }
+widgets:
+  - { id: documents.recent, title: Recent documents, description: Files uploaded most recently, default_size: [4, 4], min_size: [3, 3], max_size: [8, 8], capabilities_required: [document.read] }
+permissions:
+  - document.read
+  - document.create
+  - document.update
+  - document.delete
+database_schema: documents
+phase: 7
