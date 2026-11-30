@@ -1,4 +1,4 @@
-node_modules/
+node_modules
 .next/
 dist/
 coverage/
@@ -16,3 +16,4 @@ __pycache__/
 apps/web/src/generated/
 .pgdata/
 apps/api/.importlinter
+.claude/
