@@ -1,0 +1,29 @@
+key: invoices
+version: 1.0.0
+name: Invoices
+category: money
+icon: receipt
+description: Bill clients with numbered invoices, track what's outstanding and chase what's overdue.
+system: false
+requires: [clients]
+optional_with: [projects, money]
+scopes: [workspace, project]
+workspace_types: [personal, organisation]
+recommended_for: [freelance, office]
+capabilities_provided: [linkable:invoice, search:provider, timeline:source]
+events_emitted: [invoice.created@1, invoice.sent@1, invoice.paid@1, invoice.overdue@1, invoice.voided@1]
+events_consumed: []
+nav:
+  - { label: Invoices, path: invoices, icon: receipt, order: 41 }
+widgets:
+  - { id: invoices.outstanding, title: Outstanding invoices, description: Sent and overdue invoices awaiting payment, default_size: [4, 4], min_size: [3, 3], max_size: [8, 8], capabilities_required: [invoice.read] }
+  - { id: invoices.overdue, title: Overdue invoices, description: Invoices past their due date, default_size: [4, 4], min_size: [3, 3], max_size: [8, 8], capabilities_required: [invoice.read] }
+permissions:
+  - invoice.read
+  - invoice.create
+  - invoice.update
+  - invoice.delete
+  - { key: invoice.send, min_workspace_role: editor }
+  - { key: invoice.mark_paid, min_workspace_role: editor }
+database_schema: invoices
+phase: 6
