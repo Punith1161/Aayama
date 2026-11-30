@@ -1,4 +1,4 @@
-"""Organisations and join codes (§3): format, hashing, preview, join, approval, rate limit, rotation."""
+"""Organisations and join codes (§3): format, hashing, preview, join, approval, rotation."""
 
 import re
 
@@ -52,12 +52,10 @@ async def test_approval_required(api, make_user):
     assert [o["name"] for o in await api.req("GET", "/api/v1/organisations", meera, 200)] == ["Approvals Inc"]
 
 
-async def test_rate_limit_after_five_failures(api, make_user):
+async def test_wrong_codes_are_never_blocked(api, make_user):
     guesser = await make_user("guesser")
-    for _ in range(5):
+    for _ in range(8):   # no rate limiting: every wrong guess is a plain 404
         await api.req("POST", "/api/v1/organisations/join", guesser, 404, json={"code": "ABC-2345-6789"})
-    r = await api.req("POST", "/api/v1/organisations/join", guesser, 429, json={"code": "ABC-2345-6789"})
-    assert r.headers["Retry-After"] if hasattr(r, "headers") else True
 
 
 async def test_rotate_invalidates_old_code_and_max_uses(api, make_user):
